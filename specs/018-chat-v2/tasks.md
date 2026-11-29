@@ -27,10 +27,20 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   once more with buttons (`route="clarify"` → `wait_limit`, payload `clarify: true`), a second UNCLEAR → stop. Cost
   card: a whole yes/no = the button, the rest → interpreter (never approves). Intake card unchanged: only a button
   confirms (spec 013 T012, G16 — its "stop" button confirms the cars, so a typed "нет" must not map to it).
-- [ ] T303 **B2**: approval is `Approval(plan_key, max_eur)` in the case's dialog state, not `cost_approved` of the
+- [x] T303 **B2**: approval is `Approval(plan_key, max_eur)` in the case's dialog state, not `cost_approved` of the
   turn: `plan_key` = hash of the planned jobs (variant × area); a policy pass confirms the cost again when the plan
   key differs or the estimate exceeds `max_eur`. Absorbs 015 PL5 (`research_declined` vs done split). Test: approve
   €X → limit → "добавь X5" → a new confirmation.
+  Done: `chat/domain/case/approval.py` `Approval` on `CaseFile.approval` (no migration: case JSON, default None); a
+  plan is covered when its jobs ⊆ the approved ones (a round's remainder, a removed car) and its estimate ≤ `max_eur`;
+  `after_research` uses the approval up. `chat/domain/decision/research.py` `ResearchStatus` + `research_status`
+  (015 T240/T241): `Situation.research` replaces `cost_approved` + `research_declined`; `StaleData`/`IntakeCard`
+  match with `assert_never`; `research_declined` has one owner (assess, from `declined_plan`). Today "добавь X5"
+  already re-shows the intake card (a new car resets it), so the graph test drives the live gap instead: yes at
+  €0.40 → limit → typed message → the plan left costs €0.90 → cost card again (`tests/graph/
+  test_approval_bound_to_plan.py`; on the old code it researched without asking). Limit: `plan_key` ignores depth
+  and rounds, so a deeper plan of the same jobs within the approved sum is covered. 015 T242 (legacy regression
+  removal) stays open: `decide` changed no outcome, the old flags map 1:1 onto the status in the test builder.
 - [ ] T304 **B3 + B4**: guard fail-closed — a number token the reader cannot read is a violation; the allowed pool is
   built from the report's typed numbers only (no JSON dump: ids, UUIDs, dates, URLs, fingerprints excluded). xfails
   of B3/B4 removed. (The guard is deleted at F4b; this keeps pre-prod safe until then.)

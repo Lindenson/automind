@@ -112,12 +112,12 @@ differs 0.
 
 ## PL5 — Honest facts (PR 4, after 013 S3, before 013 S4)
 
-- [ ] T240 `ResearchStatus` (`domain/decision/`: NOT_NEEDED, PENDING, APPROVED, DECLINED, DONE) and
+- [x] T240 (done in spec 018 T303) `ResearchStatus` (`domain/decision/`: NOT_NEEDED, PENDING, APPROVED, DECLINED, DONE) and
   `research_status(...)` (pure; precedence DONE > DECLINED > APPROVED > PENDING > NOT_NEEDED over `research_done`,
   `research_declined` from assess / `apply_cost` / `apply_intake`, `cost_approved`; one test per row);
   `Situation.research` replaces `cost_approved` + `research_declined`; the glue at `nodes/understand.py:112` (verify)
   removed.
-- [ ] T241 `StaleData` and `IntakeCard` decide with `match s.research` + `assert_never`; reasons name DONE vs DECLINED.
+- [x] T241 (done in spec 018 T303) `StaleData` and `IntakeCard` decide with `match s.research` + `assert_never`; reasons name DONE vs DECLINED.
 - [ ] T242 Behaviour diff: every changed outcome listed in the PR; golden situations updated explicitly;
   `legacy_policy.py` and its regression removed.
 

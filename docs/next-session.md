@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T302 done; next = F0 T303 B2)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T303 done; next = F0 T304 B3+B4)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -26,6 +26,15 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
   the rest → interpreter (never approves). Intake card unchanged (button only, G16). Golden
   `text_helpers/typed_answer.yaml` 99 cases, 0 false yes; B1 xfails gone. Lexicon moves to `locales/` at T314/T315.
   Open: `word|research.py|apply_limit:choice` and `route_after_limit:route` stay in the ratchet (F2/F3 typed answers).
+- **T303 done** (B2): a yes to the research cost is `CaseFile.approval = Approval(plan_key, max_eur)`
+  (`chat/domain/case/approval.py`), not the turn flag; a plan is covered when its jobs ⊆ the approved ones and its
+  estimate ≤ `max_eur`, else the cost is asked again; `after_research` uses it up. `Situation.research:
+  ResearchStatus` (015 PL5 T240/T241) replaces `cost_approved` + `research_declined`. Graph test
+  `tests/graph/test_approval_bound_to_plan.py` (yes €0.40 → limit → plan now €0.90 → cost card again). Behaviour
+  diff: 89 cases differ only by the new `"approval": null` in `case_file` events; without it 2 differ — `car_edit`
+  case versions +1 (the "research approval used" save) and `feasibility_flow` research events in another order.
+  Note: "добавь X5" at the limit already re-showed the intake card (a new car resets it) — the live gap was a
+  dearer plan of the same jobs. Open: `plan_key` ignores depth/rounds; 015 T242 (legacy regression) stays.
 - T302 live replay (pre-prod `259acef`, chat fbab8a14, €0.03): intake card (≈ €0.24) answered by typed "давайте
   остановимся" → "Хорошо, остановился…", 0 research jobs. Cost card and limit not replayed live yet (a cost card needs
   an estimate ≥ €0.30; below it research runs at once, ≈ €0.3–1) — that is T306, ask the owner before the paid run.
