@@ -1,0 +1,11 @@
+# chat.domain.understanding.ownership.replaces_a_car: the words say the purchase replaces a car → bool.
+# B15: a stem anywhere counts ("замена масла" is an oil change).
+cases:
+  - {text: "вместо моего Prado", expect: true, lang: ru, tags: [positive]}
+  - {text: "to replace my Prado 150", expect: true, lang: en, tags: [positive]}
+  - {text: "en lugar de mi Golf", expect: true, lang: es, tags: [positive]}
+  - {text: "cambiar mi coche", expect: true, lang: es, tags: [positive]}
+  - {text: "хочу первую машину", expect: false, lang: ru, tags: [negative]}
+  - {text: "замена масла", expect: false, lang: ru, tags: [negative], bug: B15}
+  - {text: "заменить шины", expect: false, lang: ru, tags: [negative], bug: B15}
+  - {text: "replacement parts", expect: false, lang: en, tags: [negative], bug: B15}

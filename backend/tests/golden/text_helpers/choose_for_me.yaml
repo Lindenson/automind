@@ -1,0 +1,15 @@
+# chat.dialog.phrases.choose_for_me: "any" / "choose for me" → bool (the base version is taken).
+# N2: no negation ("мне не всё равно" is "I do care").
+cases:
+  - {text: "любой", expect: true, lang: ru, tags: [positive]}
+  - {text: "выбери сам", expect: true, lang: ru, tags: [positive]}
+  - {text: "any", expect: true, lang: en, tags: [positive]}
+  - {text: "whatever", expect: true, lang: en, tags: [positive]}
+  - {text: "cualquiera", expect: true, lang: es, tags: [positive]}
+  - {text: "me da igual", expect: true, lang: es, tags: [positive]}
+  - {text: "да", expect: false, lang: ru, tags: [negative]}
+  - {text: "the diesel one", expect: false, lang: en, tags: [negative]}
+  - {text: "", expect: false, tags: [boundary]}
+  - {text: "мне не всё равно", expect: false, lang: ru, tags: [negation], bug: N2}
+  - {text: "не любой", expect: false, lang: ru, tags: [negation], bug: N2}
+  - {text: "any of them is fine but not red", expect: false, lang: en, tags: [negation], bug: N2}

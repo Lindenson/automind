@@ -1,0 +1,21 @@
+# chat.domain.understanding.amounts_in: every amount written in a text, multipliers applied → sorted list.
+# B5: years, generation numbers, engine figures and mileage count as amounts; decimals after thousands are lost.
+# N4: a range "25-30 тыс" applies the multiplier to its upper end only.
+cases:
+  - {text: "бюджет 25.000", expect: [25000.0], lang: ru, tags: [positive, number_format]}
+  - {text: "25 000 €", expect: [25000.0], lang: ru, tags: [positive, number_format]}
+  - {text: "до 20 тыщ", expect: [20000.0], lang: ru, tags: [positive]}
+  - {text: "до 30к", expect: [30000.0], lang: ru, tags: [positive]}
+  - {text: "30 тыс", expect: [30000.0], lang: ru, tags: [positive]}
+  - {text: "1,5 млн", expect: [1500000.0], lang: ru, tags: [positive, number_format]}
+  - {text: "25k", expect: [25000.0], lang: en, tags: [positive]}
+  - {text: "$30,000", expect: [30000.0], lang: en, tags: [positive, number_format]}
+  - {text: "25 mil", expect: [25000.0], lang: es, tags: [positive]}
+  - {text: "25.000 euros", expect: [25000.0], lang: es, tags: [positive, number_format]}
+  - {text: "нет бюджета", expect: [], lang: ru, tags: [negative]}
+  - {text: "€ 25.000,50", expect: [25000.5], lang: es, tags: [number_format], bug: B5}
+  - {text: "Golf 7 2015", expect: [], lang: en, tags: [negative], bug: B5}
+  - {text: "2.0 TDI 150", expect: [], lang: en, tags: [negative], bug: B5}
+  - {text: "пробег 80 000 км", expect: [], lang: ru, tags: [negative], bug: B5}
+  - {text: "20 км", expect: [], lang: ru, tags: [negative], bug: B5}
+  - {text: "бюджет 25-30 тыс", expect: [25000.0, 30000.0], lang: ru, tags: [boundary], bug: N4}

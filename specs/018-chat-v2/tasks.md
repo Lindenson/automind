@@ -14,7 +14,7 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
 - [x] T300 ADR-044 (src ADR-12, test strategy): levels of src §18 mapped onto today's harness (V1); mutation testing
   with `mutmut` nightly on new domain packages (`scripts/mutation.sh`, host crontab like `eval_understanding.sh`);
   N-run LLM evals; where golden files live (`backend/tests/golden/<area>/`).
-- [ ] T301 Golden files of today's text helpers and guard, each bug of src §19 as a strict xfail with its example:
+- [x] T301 Golden files of today's text helpers and guard, each bug of src §19 as a strict xfail with its example:
   `dialog/phrases.yes_or_no/go_ahead/choose_for_me`, `domain/understanding/{amounts,distance,condition,
   energy_figures,cars_in_text,region}`, `replaces_a_car`, `dialog/guard.{numbers_in,_token_ok,sentences,_aliases,
   _subject}` (B1, B3–B5, B7, B8, B15–B17). One PR, tests only.

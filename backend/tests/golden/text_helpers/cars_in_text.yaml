@@ -1,0 +1,9 @@
+# chat.domain.understanding.cars_in_text with the makes of config/makes.yaml → [[words, make], ...].
+# B7: one car per make.
+cases:
+  - {text: "Сравни BYD Seal U и SEAT Ateca", expect: [["BYD Seal U", "BYD"], ["SEAT Ateca", "SEAT"]], lang: ru, tags: [positive]}
+  - {text: "мерседес c 200дизель 2026 и БМВ 220д 2024", expect: [["мерседес c 200дизель 2026", "Mercedes-Benz"], ["БМВ 220д 2024", "BMW"]], lang: ru, tags: [positive]}
+  - {text: "Kia Sorento or Toyota Prado", expect: [["Kia Sorento", "Kia"], ["Toyota Prado", "Toyota"]], lang: en, tags: [positive]}
+  - {text: "Mazda CX-60 y Mercedes Clase C", expect: [["Mazda CX-60", "Mazda"], ["Mercedes Clase C", "Mercedes-Benz"]], lang: es, tags: [positive]}
+  - {text: "Golf vs Octavia", expect: [], lang: en, tags: [negative]}
+  - {text: "BMW 320d vs BMW 520d", expect: [["BMW 320d", "BMW"], ["BMW 520d", "BMW"]], lang: en, tags: [positive], bug: B7}

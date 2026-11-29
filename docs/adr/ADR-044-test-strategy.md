@@ -109,7 +109,7 @@ A failing example that nightly finds becomes an `@example` of that test.
   The dialogues G1–G17 stay at the top of `tests/golden/` until F3 replaces them with scenario tests. Then they are
   deleted together with their cassettes.
 - **Case.** `{text, expect, tags}`. Tags name the class: `positive`, `negative`, `boundary`, `negation`,
-  `number_format`, `mixed_language`. A case may add `bug: B<n>` with the source's bug id.
+  `number_format`, `mixed_language`. A case may add `bug:` with the source's bug id `B<n>`, or `N<n>` for a defect the goldens found that the register lacks (listed in `tests/golden/README.md`).
 - **Bugs.** A case with `bug:` is a **strict xfail**. `xfail_strict = true` is set in `pyproject.toml` (T301), so a
   fix that makes it pass fails the run until the marker is removed. The fixing PR removes the `bug:` key.
 - **Performance.** Each extractor also has a regex performance test: 10 000 characters of adversarial input

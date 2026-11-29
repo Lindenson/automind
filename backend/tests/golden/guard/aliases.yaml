@@ -1,0 +1,11 @@
+# chat.dialog.guard._aliases: how a text may write a car.
+# B17: aliases shorter than 3 characters are dropped ("X5", "Q5").
+cases:
+  - {name: "Kia Sorento", expect: ["Kia Sorento", "Sorento"], tags: [positive]}
+  - {name: "Toyota Land Cruiser Prado", expect: ["Toyota Land Cruiser Prado", "Land Cruiser Prado", "Prado"], tags: [positive]}
+  - {name: "Mazda CX-60", expect: ["Mazda CX-60", "CX-60"], tags: [positive]}
+  - {name: "Kia EV9", expect: ["Kia EV9", "EV9"], tags: [positive]}
+  - {name: "Mini", expect: ["Mini"], tags: [boundary]}
+  - {name: "MG 4", expect: ["MG 4"], tags: [boundary]}
+  - {name: "BMW X5", expect: ["BMW X5", "X5"], tags: [boundary], bug: B17}
+  - {name: "Audi Q5", expect: ["Audi Q5", "Q5"], tags: [boundary], bug: B17}

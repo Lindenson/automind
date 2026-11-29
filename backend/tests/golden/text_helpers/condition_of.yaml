@@ -1,0 +1,17 @@
+# chat.domain.understanding.condition_of: "NEW" | "USED" from a short answer, null when it says neither or both.
+# B15: no negation scope ("не б/у" counts as used).
+cases:
+  - {text: "новые", expect: "NEW", lang: ru, tags: [positive]}
+  - {text: "нужна новая машина", expect: "NEW", lang: ru, tags: [positive]}
+  - {text: "б/у", expect: "USED", lang: ru, tags: [positive]}
+  - {text: "new", expect: "NEW", lang: en, tags: [positive]}
+  - {text: "used", expect: "USED", lang: en, tags: [positive]}
+  - {text: "0 km", expect: "NEW", lang: es, tags: [positive]}
+  - {text: "de segunda mano", expect: "USED", lang: es, tags: [positive]}
+  - {text: "seminuevo", expect: "USED", lang: es, tags: [positive]}
+  - {text: "new or used", expect: null, lang: en, tags: [boundary]}
+  - {text: "", expect: null, tags: [boundary]}
+  - {text: "нужен новый, не б/у", expect: "NEW", lang: ru, tags: [negation], bug: B15}
+  - {text: "не новый", expect: "USED", lang: ru, tags: [negation], bug: B15}
+  - {text: "used, not new", expect: "USED", lang: en, tags: [negation], bug: B15}
+  - {text: "nuevo, no de ocasión", expect: "NEW", lang: es, tags: [negation], bug: B15}
