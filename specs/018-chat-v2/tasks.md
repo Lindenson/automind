@@ -41,9 +41,11 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   test_approval_bound_to_plan.py`; on the old code it researched without asking). Limit: `plan_key` ignores depth
   and rounds, so a deeper plan of the same jobs within the approved sum is covered. 015 T242 (legacy regression
   removal) stays open: `decide` changed no outcome, the old flags map 1:1 onto the status in the test builder.
-- [ ] T304 **B3 + B4**: guard fail-closed — a number token the reader cannot read is a violation; the allowed pool is
+- [x] T304 **B3 + B4**: guard fail-closed — a number token the reader cannot read is a violation; the allowed pool is
   built from the report's typed numbers only (no JSON dump: ids, UUIDs, dates, URLs, fingerprints excluded). xfails
-  of B3/B4 removed. (The guard is deleted at F4b; this keeps pre-prod safe until then.)
+  of B3/B4 removed. (The guard is deleted at F4b; this keeps pre-prod safe until then.) Done (#182): `numbers_in`
+  walks typed facts (keys never count; service keys and UUID/ISO-date/URL/hex tokens skipped); a written date such
+  as "31.12.2026" is now dropped (fail-closed).
 - [ ] T305 **B10**: `dialog/runner.py` keeps follow-up tasks in a set cleaned by `add_done_callback`; no overwrite of
   `_follow_up`; test with many chats. **B21**: delete `dialog/agents.py` scopes, `scoped_tools`, `graph.MCP_TOOLS` if
   no caller (verify `delivery/mcp`).
