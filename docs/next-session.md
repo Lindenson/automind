@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T303 done; next = F0 T304 B3+B4)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T304 done; next = F0 T305 B10+B21)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -35,6 +35,11 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
   case versions +1 (the "research approval used" save) and `feasibility_flow` research events in another order.
   Note: "добавь X5" at the limit already re-showed the intake card (a new car resets it) — the live gap was a
   dearer plan of the same jobs. Open: `plan_key` ignores depth/rounds; 015 T242 (legacy regression) stays.
+- **T304 done** (B3+B4, #182): `chat/dialog/guard.py` fails closed — a number token no reading parses ("99.99.99",
+  "1.2.3", a date "31.12.2026") is a violation; `numbers_in` walks the facts (no JSON dump): typed numbers, text of
+  strings, keys never count, values under service keys (`id`, `key`, `url`, `source`, `as_of`, `*_id`, `*_at`, …) and
+  UUID / ISO date / URL / hex-hash tokens skipped. B3/B4 xfails gone, +7 goldens. Behaviour diff 0. Trade-off: a
+  subsidy deadline (`valid_to`) no longer allows its year/day — such a sentence is removed with the quiet notice.
 - T302 live replay (pre-prod `259acef`, chat fbab8a14, €0.03): intake card (≈ €0.24) answered by typed "давайте
   остановимся" → "Хорошо, остановился…", 0 research jobs. Cost card and limit not replayed live yet (a cost card needs
   an estimate ≥ €0.30; below it research runs at once, ≈ €0.3–1) — that is T306, ask the owner before the paid run.
