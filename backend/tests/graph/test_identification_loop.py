@@ -21,7 +21,7 @@ NOTHING = {"request": "compare", "language": "en", "delta": {}}
 
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def test_nonsense_answer_to_a_car_question_is_asked_again(saver):

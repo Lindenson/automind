@@ -33,7 +33,7 @@ async def _count(model, chat_id=None):
 
 def _runner(saver, llm, search=None):
     ports = make_ports(llm=llm, search=search or FixtureSearch("racer"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def test_delete_removes_chat_scope_keeps_knowledge_and_tombstones(saver):

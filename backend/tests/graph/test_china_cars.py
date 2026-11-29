@@ -63,7 +63,7 @@ async def _runner(saver, llm, scenario: str = "china"):
     for make in ("Deepal", "Li Auto"):
         await forget_make(make)
     ports = replace(make_ports(llm=llm, search=FixtureSearch(scenario)), lineup=lineup.get_lineup)
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def _llm() -> FakeLLM:

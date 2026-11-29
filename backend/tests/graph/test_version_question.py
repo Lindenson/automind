@@ -85,7 +85,7 @@ def _runner(saver, llm: FakeLLM) -> tuple[ChatRunner, FixtureSearch, EmptyStore]
     store = EmptyStore()
     ports.versions = store  # type: ignore[assignment]
     engine(ports).datasets = kia_rows
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo()), search, store
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo()), search, store
 
 
 def _chips(r) -> list[str]:  # noqa: ANN001

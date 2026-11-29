@@ -32,7 +32,7 @@ async def test_a_dearer_plan_after_the_yes_is_confirmed_again(saver, chat_id):
     llm = llm_for_research().queue("interpreter", INTERPRET).queue("reporter", "Report.")
     ports = make_ports(llm=llm, search=FixtureSearch("racer"))
     ports.estimator = price = Priced(0.40)
-    rn = ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(max_llm_calls=4), messages=MessageRepo())
+    rn = ChatRunner(build_graph(saver), ports, budget_factory(max_llm_calls=4), messages=MessageRepo())
     w = await rn.run_turn(chat_id, "FixtureMake Racer for a race enthusiast")
     assert w.confirm["kind"] == "intake" and w.confirm["estimate"]["eur"] == 0.40, w.reply_text
     w = await rn.resume(chat_id, {"choice": "yes"})  # the yes: this plan, €0.40

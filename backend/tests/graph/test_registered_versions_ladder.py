@@ -69,7 +69,7 @@ async def test_used_land_cruiser_diesel_ladder_from_registrations(saver) -> None
     store = EmptyStore()
     ports.versions = store  # type: ignore[assignment]
     engine(ports).datasets = toyota_rows
-    rn = ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    rn = ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
     chat = str(uuid.uuid4())
     r = await rn.run_turn(chat, "б/у Land Cruiser J150 2016, дизель")
     assert "мощность: ?" not in r.reply_text, r.reply_text  # no empty power question

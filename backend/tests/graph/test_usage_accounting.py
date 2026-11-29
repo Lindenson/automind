@@ -79,7 +79,7 @@ async def test_turn_usage_matches_recorded_rows_including_agent(saver, chat_id):
             return out
 
     ports = make_ports(llm=rec, search=CountingSearch("racer"))
-    r = await ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo()).run_turn(
+    r = await ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo()).run_turn(
         chat_id, "FixtureMake Racer for a race enthusiast"
     )
     totals = await UsageRepo().turn_totals(r.turn_id)
@@ -142,7 +142,7 @@ async def test_cached_turn_counts_only_interpreter_and_answerer(saver, chat_id):
         for role, outs in json.loads((GOLDEN / "cassettes" / "g6_no_repeat" / f"turn{t}.json").read_text()).items():
             rec.queue(role, *outs)
     run = ChatRunner(
-        build_graph(saver, tools=[]),
+        build_graph(saver),
         make_ports(llm=rec, search=FixtureSearch("empty")),
         budget_factory(),
         messages=MessageRepo(),

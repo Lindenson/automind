@@ -68,7 +68,7 @@ async def _search_rows(turn_id):
 def _runner(saver, llm, searcher, fx):
     ports = make_ports(llm=llm, search=searcher)
     engine(ports).pages = fx
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 @pytest.mark.usefixtures("fresh_variant")

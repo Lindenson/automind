@@ -54,7 +54,7 @@ async def test_lifespan_creates_only_the_retention_task(monkeypatch: pytest.Monk
     monkeypatch.setattr(app_mod, "_mcp_tools", _nothing)
     monkeypatch.setattr(app_mod, "seed_if_empty", _nothing)
     monkeypatch.setattr(app_mod, "ChatRunner", _Runner)
-    monkeypatch.setattr(app_mod.hub, "build_graph", lambda saver, tools: None)
+    monkeypatch.setattr(app_mod.hub, "build_graph", lambda saver: None)
     monkeypatch.setattr(app_mod, "live_ports", lambda bus, prompts: None)
     monkeypatch.setattr(app_mod, "load_prompts", lambda: {})
     monkeypatch.setattr(app_mod, "retention_loop", retention_loop)

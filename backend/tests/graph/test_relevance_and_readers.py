@@ -83,7 +83,7 @@ async def test_gate_reader_and_market_validator(saver):
         favourites=[KM77], favourite_queries={"specs": "{make} {model} {generation} {variant} {sites}"}
     ))  # fmt: skip
     engine(ports).readers = parsing_wiring.yaml_registry([KM77])
-    r = await ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo()).run_turn(
+    r = await ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo()).run_turn(
         str(uuid.uuid4()), "BMW 520d G30 for a race enthusiast"
     )
     assert r.status == "DONE", r.reply_text

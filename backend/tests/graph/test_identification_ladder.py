@@ -31,7 +31,7 @@ async def test_octavia_diesel_power_asked_then_choose_for_me_settles(saver):
     llm.queue("interpreter", _ru({"add_cars": [car]}), _ru({}))
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
     ports.versions = Store()  # type: ignore[assignment]
-    rn = ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    rn = ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
     chat = str(uuid.uuid4())
     r1 = await rn.run_turn(chat, "Оцени новую Skoda Octavia 2.0 дизель")
     assert r1.action == "ASK", r1.reply_text

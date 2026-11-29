@@ -54,7 +54,7 @@ class ChatRunner:
         self.execution = TurnExecution(graph, ports, new_budget, self.journal, replies, outcomes, recursion_limit,
                                        report_saved=self._report_saved_later)  # fmt: skip
         self._tasks: dict[str, asyncio.Task[TurnResult]] = {}
-        self._follow_up: asyncio.Task[None] | None = None
+        self._follow_ups: set[asyncio.Task[None]] = set()  # B10: every running follow-up is held until it ends
 
     async def run_turn(self, chat_id: str, text: str, message_id: str | None = None,
                        preset: dict[str, Any] | None = None) -> TurnResult:  # fmt: skip
@@ -98,7 +98,7 @@ class ChatRunner:
         for record in await self.ports.turns.running():
             if chat_ids is None or record.chat_id in chat_ids:
                 turn = LiveTurn(record.chat_id, record.id, TurnStatus.RUNNING)
-                self._tasks[turn.chat_id] = asyncio.create_task(self._execute(turn, None))
+                self._track(turn.chat_id, asyncio.create_task(self._execute(turn, None)))
                 resumed.append(record.id)
         return resumed
 
@@ -107,9 +107,16 @@ class ChatRunner:
         task = self._tasks.get(chat_id)
         return task is not None and not task.done()
 
-    def task(self, chat_id: str) -> asyncio.Task[TurnResult] | None:
-        """The chat's current (or last) turn task in this process."""
-        return self._tasks.get(chat_id)
+    def _track(self, chat_id: str, task: asyncio.Task[TurnResult]) -> None:
+        """Hold the chat's turn task while it runs; an ended task leaves the registry unless a newer one replaced it
+        (B10: the registry grew by one finished task per chat)."""
+        self._tasks[chat_id] = task
+
+        def forget(ended: asyncio.Task[TurnResult]) -> None:
+            if self._tasks.get(chat_id) is ended:
+                del self._tasks[chat_id]
+
+        task.add_done_callback(forget)
 
     async def _open_turn(self, chat_id: str) -> LiveTurn | None:
         record: TurnRecord | None = await self.ports.turns.active(chat_id)
@@ -136,7 +143,7 @@ class ChatRunner:
 
     async def _spawn(self, turn: LiveTurn, inputs: Any) -> TurnResult:
         task = asyncio.create_task(self._execute(turn, inputs))
-        self._tasks[turn.chat_id] = task
+        self._track(turn.chat_id, task)
         try:
             return await asyncio.shield(task)
         except asyncio.CancelledError:
@@ -148,7 +155,11 @@ class ChatRunner:
         return await self.execution.run(turn, inputs)
 
     def _report_saved_later(self, chat_id: str, lang: str | None) -> None:
-        self._follow_up = asyncio.create_task(self._report_saved(chat_id, lang))
+        """Start the follow-up turn of a timed-out report. The task is kept in a set until it ends (B10: one shared
+        slot let a second chat's follow-up overwrite the first, which the event loop could then collect)."""
+        task = asyncio.create_task(self._report_saved(chat_id, lang))
+        self._follow_ups.add(task)
+        task.add_done_callback(self._follow_ups.discard)
 
     async def _report_saved(self, chat_id: str, lang: str | None) -> None:
         """A hidden follow-up turn that writes the report from the saved data (never researches again)."""

@@ -26,7 +26,7 @@ async def test_incident_first_message_profile_and_one_condition_question(saver):
         "set_profile": {"family": "FAMILY", "evidence": {"family": "семейной"}}, "set_usage": ["CITY", "MOTORWAY", "FAMILY"],
         "add_cars": [{"request_text": "byd", "make": "BYD"}, {"request_text": "сеат атека", "make": "SEAT", "model": "Ateca"}]}})  # fmt: skip
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    rn = ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    rn = ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
     chat = str(uuid.uuid4())
     r = await rn.run_turn(chat, FIRST)
     assert r.action == "ASK", (r.action, r.reply_text)

@@ -24,7 +24,7 @@ def turn(n):
 
 def runner(saver, llm):
     return ChatRunner(
-        build_graph(saver, tools=[]),
+        build_graph(saver),
         make_ports(llm=llm, search=FixtureSearch("empty")),
         budget_factory(),
         messages=MessageRepo(),

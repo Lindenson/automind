@@ -35,7 +35,7 @@ WET = {
 
 def runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def race(result):
@@ -120,7 +120,7 @@ def _watched_runner(saver, llm, guard: Guard) -> ChatRunner:
         if getattr(ports, port) is not None:
             setattr(ports, port, Watched(getattr(ports, port), guard, writes))
     ports.llm = Watched(ports.llm, guard, set(), model=True)
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def test_a_retried_node_writes_nothing_before_its_model_call(saver, chat_id, monkeypatch):
@@ -154,7 +154,7 @@ async def test_a_case_moving_twice_under_a_node_fails_the_turn_with_a_notice(sav
         llm.queue(role, *outs)
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
     ports.cases = MovingCases()
-    rn = ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    rn = ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
     with pytest.raises(VersionConflict):
         await rn.run_turn(chat_id, "Golf GTI Mk8 vs i30 N for a race enthusiast")
     events = await EventRepo().since(chat_id, 0)

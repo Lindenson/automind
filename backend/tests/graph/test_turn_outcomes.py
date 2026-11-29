@@ -23,7 +23,7 @@ from .conftest import budget_factory, make_ports
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
     ports.outcomes = OutcomeRepo(ports.ref.outcome, "test")
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def _general(relation: str = "continues") -> dict:

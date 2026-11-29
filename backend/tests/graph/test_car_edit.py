@@ -25,7 +25,7 @@ def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
     ports.estimator = FixedEstimator(eur_per_job=0.2)
     ports.outcomes = OutcomeRepo(ports.ref.outcome, "test")
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def _llm() -> FakeLLM:
