@@ -53,6 +53,11 @@ the fix that makes it pass must remove the key. `B<n>` = the bug register of `sp
 
 A key name such as `l100` putting 100 into the guard's pool is filed under B4 (a service number).
 
+`text_helpers/typed_answer.yaml` (spec 018 T302) is the money question's set: a typed reply on the research limit
+or the cost card → `yes | no | unclear | other` (`chat.domain.understanding.typed_answer`), 99 cases, ≥ 18 per
+language; `test_typed_answer_never_a_false_yes` is the F0 acceptance (0 false "yes"). B1 is fixed: its cases in
+`yes_or_no.yaml` are plain cases now.
+
 ## Running
 
 ```bash

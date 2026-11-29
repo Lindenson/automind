@@ -1,6 +1,6 @@
 # chat.dialog.phrases.yes_or_no: a short typed answer to a confirmation → "yes" | "no" | null (not a plain yes/no).
-# B1: prefix matching decides whether paid research goes on. Target (T302): a whole phrase of the locale lexicon,
-# negation-aware; anything else is null (UNKNOWN), never a guessed yes.
+# B1 fixed by spec 018 T302: a whole phrase of the lexicon (`understanding.typed_answer`), negation-aware; anything
+# else is null, never a guessed yes. The full set of the money question is `typed_answer.yaml`.
 cases:
   - {text: "да", expect: "yes", lang: ru, tags: [positive]}
   - {text: "да, давай", expect: "yes", lang: ru, tags: [positive]}
@@ -23,20 +23,20 @@ cases:
   - {text: "stop", expect: "no", lang: en, tags: [negative]}
   - {text: "no gracias", expect: "no", lang: es, tags: [negative]}
   - {text: "no, para", expect: "no", lang: es, tags: [negative]}
-  - {text: "конечно", expect: null, lang: ru, tags: [boundary]}
-  - {text: "хорошо", expect: null, lang: ru, tags: [boundary]}
-  - {text: "не надо", expect: null, lang: ru, tags: [boundary, negation]}
-  - {text: "отмена", expect: null, lang: ru, tags: [boundary]}
-  - {text: "cancel", expect: null, lang: en, tags: [boundary]}
-  - {text: "nope", expect: null, lang: en, tags: [boundary]}
-  - {text: "claro", expect: null, lang: es, tags: [boundary]}
+  - {text: "конечно", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "хорошо", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "не надо", expect: "no", lang: ru, tags: [negative, negation]}
+  - {text: "отмена", expect: "no", lang: ru, tags: [negative]}
+  - {text: "cancel", expect: "no", lang: en, tags: [negative]}
+  - {text: "nope", expect: "no", lang: en, tags: [negative]}
+  - {text: "claro", expect: "yes", lang: es, tags: [positive]}
   - {text: "", expect: null, tags: [boundary]}
   - {text: "да, но сначала скажи, сколько это будет стоить и что именно вы будете искать", expect: null, lang: ru, tags: [boundary]}
-  - {text: "давайте остановимся", expect: "no", lang: ru, tags: [negation], bug: B1}
-  - {text: "данные устарели", expect: null, lang: ru, tags: [boundary], bug: B1}
-  - {text: "да нет", expect: null, lang: ru, tags: [negation], bug: B1}
-  - {text: "нет проблем, продолжай", expect: "yes", lang: ru, tags: [negation], bug: B1}
-  - {text: "ok but stop", expect: "no", lang: en, tags: [negation], bug: B1}
-  - {text: "no problem, go on", expect: "yes", lang: en, tags: [negation], bug: B1}
-  - {text: "yes but cheaper", expect: null, lang: en, tags: [boundary], bug: B1}
-  - {text: "si, pero para", expect: null, lang: es, tags: [boundary], bug: B1}
+  - {text: "давайте остановимся", expect: "no", lang: ru, tags: [negation]}
+  - {text: "данные устарели", expect: null, lang: ru, tags: [boundary]}
+  - {text: "да нет", expect: null, lang: ru, tags: [negation]}
+  - {text: "нет проблем, продолжай", expect: "yes", lang: ru, tags: [negation]}
+  - {text: "ok but stop", expect: "no", lang: en, tags: [negation]}
+  - {text: "no problem, go on", expect: "yes", lang: en, tags: [negation]}
+  - {text: "yes but cheaper", expect: null, lang: en, tags: [boundary]}
+  - {text: "si, pero para", expect: null, lang: es, tags: [boundary]}

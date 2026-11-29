@@ -29,7 +29,8 @@ PROBLEM_TABLE: tuple[str, ...] = (
 )  # fmt: skip
 DIESEL = "все равно хочу дизель"
 
-# chat/dialog/phrases.py as of interpreter v5 / spec 013 S2 (the test compares them with the module)
+# chat/dialog/phrases.py as of interpreter v5 / spec 013 S2 (the test compares them with the module; YES / NO were
+# replaced by understanding.typed_answer in spec 018 T302 and stay here as the record the cases name)
 WORD_LISTS: dict[str, tuple[str, ...]] = {
     "YES": ("continue", "go on", "go ahead", "keep going", "yes", "ok", "okay", "sure", "proceed", "run",
             "да", "давай", "продолж", "дальше", "ок", "поехали", "запуск", "sí", "si", "sigue", "continúa", "continua",

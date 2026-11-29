@@ -42,8 +42,9 @@ from automind.chat.dialog.phrases import PHRASES, t
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
-from automind.chat.domain.case import Choice, Pending
+from automind.chat.domain.case import CaseFile, Choice, Pending
 from automind.chat.domain.turn import Role
+from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.chat.domain.understanding.open_question import Asked
 from automind.shared.contracts.json import JsonObject
 from automind.shared.vehicle import markets
@@ -270,15 +271,19 @@ async def prepare_cost(inp: CostIn, c: TurnContext) -> ConfirmOut:
 
 @node("apply_cost", reads=CostResumeIn, writes=ResearchAnsweredOut)
 async def apply_cost(inp: CostResumeIn, c: TurnContext) -> ResearchAnsweredOut:
-    """The cost answer: typed words go to the interpreter; a button approves or declines (remembered per plan)."""
+    """The cost answer: a button, or a typed whole yes / no phrase, approves or declines (a refusal is remembered per
+    plan); any other typed words go to the interpreter, which never approves (spec 018 T302, B1)."""
     case = await c.case()
     answer = inp.resume or {}
     choice = str(answer.get("choice") or "")
     case.pending = None
     await c.save_case(case, [], publish=False)
     if choice in ("text", "edit") or (not choice and answer.get("text")):
-        return ResearchAnsweredOut(user_text=answer.get("text") or "", confirm_payload=None, resume=None,
-                                   route="interpret")  # fmt: skip
+        typed = typed_answer(str(answer.get("text") or ""))
+        if typed not in (TypedAnswer.YES, TypedAnswer.NO):
+            return ResearchAnsweredOut(user_text=answer.get("text") or "", confirm_payload=None, resume=None,
+                                       route="interpret")  # fmt: skip
+        choice = "run" if typed is TypedAnswer.YES else "skip"
     approved = choice in ("run", "yes", "confirm")
     if not approved:  # remember the refusal for this plan, so the same offer is not repeated every turn
         case.declined_plan = (inp.research_plan or {}).get("key")
@@ -322,7 +327,7 @@ def route_after_candidates(state: TurnState) -> str:
     return "identify" if state.get("route") == "identify" else "general"
 
 
-def _candidate_lines(case: Any, lang: str) -> str:
+def _candidate_lines(case: CaseFile, lang: str) -> str:
     """One line per proposed candidate still in the case: the reason by code, the price or "price to check"."""
     keys = {x.key for x in case.cars}
     lines = []
@@ -335,11 +340,11 @@ def _candidate_lines(case: Any, lang: str) -> str:
         lines.append(f"• {x['make']} {x['model']} — {why or t('cand_fits', lang)}; {cost}")
     if not lines:
         return ""
-    make = getattr(case, "wanted_make", None)
+    make = case.wanted_make
     if not make:
         return t("cand_intro", lang) + "\n" + "\n".join(lines)
     # 009 FR-022: "a Kia to replace my Prado": the make's candidates, compared with the user's own car
-    own = [x.display_name + (f" (~{x.year})" if x.year else "") for x in case.cars if getattr(x, "replaced", False)]
+    own = [x.display_name + (f" (~{x.year})" if x.year else "") for x in case.cars if x.replaced]
     replaces = t("cand_replaces", lang, car=", ".join(own)) if own else ""
     return t("cand_intro_make", lang, make=make, replaces=replaces) + "\n" + "\n".join(lines)
 

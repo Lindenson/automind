@@ -129,6 +129,11 @@
    true
   ],
   [
+   "apply_limit",
+   "wait_limit",
+   true
+  ],
+  [
    "apply_variants",
    "__end__",
    true

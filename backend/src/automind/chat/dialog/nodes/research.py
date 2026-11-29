@@ -35,10 +35,12 @@ from automind.chat.dialog.nodes.research_io import (
     ResearchJobIn,
     ResearchJobOut,
 )
-from automind.chat.dialog.phrases import t, yes_or_no
+from automind.chat.dialog.phrases import t
 from automind.chat.dialog.report_wording import WORDING
 from automind.chat.dialog.state import RESET, TurnState
 from automind.chat.dialog.turn.context import TurnContext
+from automind.chat.domain.understanding import TypedAnswer, typed_answer
+from automind.shared.contracts.json import JsonObject
 
 
 @node("plan_research", reads=PlanResearchIn, writes=PlanResearchOut)
@@ -89,44 +91,31 @@ def route_round(state: TurnState) -> str:
 @node("prepare_limit", reads=LimitIn, writes=ConfirmOut)
 async def prepare_limit(inp: LimitIn, c: TurnContext) -> ConfirmOut:
     """Research paused at a limit: offer to continue with one more allowance, or answer now."""
-    hit = inp.limit_hit or LimitHit(reasons=[], jobs=[])
-    b = c.budget
-    lang = inp.language
-    reasons = ", ".join(t(f"limit_{r}", lang) for r in hit.get("reasons", []))
-    minutes = (time.monotonic() - b.started) / 60
-    text = t("limit_reached", lang, reasons=reasons, eur=f"{b.cost_eur:.2f}", calls=b.calls,
-             minutes=f"{minutes:.0f}", left=len(hit.get("jobs", [])), more=f"{b.limits.hard_cap_eur:.2f}")  # fmt: skip
-    if "daily" in hit.get("reasons", []):
-        text += t("limit_daily_note", lang, spent=f"{b.day_spent_eur + b.cost_eur:.2f}",
-                  cap=f"{b.limits.daily_cap_eur:.2f}")  # fmt: skip
-    payload = {
-        "kind": "limit",
-        "action": "CONFIRM_LIMIT",
-        "request_id": str(uuid.uuid4()),
-        "text": text,
-        "options": [
-            {"id": "continue", "label": t("limit_continue", lang)},
-            {"id": "stop", "label": t("limit_stop", lang)},
-        ],
-    }
-    await c.status("estimating", text)
+    payload = _limit_payload(inp.limit_hit or LimitHit(reasons=[], jobs=[]), c, inp.language)
+    await c.status("estimating", str(payload["text"]))
     return ConfirmOut(confirm_payload=payload)
 
 
 @node("apply_limit", reads=ApplyLimitIn, writes=ApplyLimitOut)
 async def apply_limit(inp: ApplyLimitIn, c: TurnContext) -> ApplyLimitOut:
     """The limit answer: continue with one more allowance, stop and answer with what was collected, or (typed words
-    that are not a yes/no) stop and read them as a new message."""
+    without a yes/no) stop and read them as a new message. Typed words continue only as a whole "yes" phrase; a
+    reply with a yes/no word that is not one is asked about once with buttons, then taken as a stop (spec 018 T302,
+    B1: never a guessed yes on money)."""
     answer = inp.resume or {}
     choice = str(answer.get("choice") or "")
     hit = inp.limit_hit or LimitHit(reasons=[], jobs=[])
-    if choice in ("text", "edit", "") and answer.get("text"):
-        typed = yes_or_no(answer.get("text"))  # "Continue", "да", "продолжай" … or a new request
-        if typed is None:
+    if choice in ("text", "edit", "") and (text := str(answer.get("text") or "")):
+        typed = typed_answer(text)
+        if typed is TypedAnswer.OTHER:
             c.budget.allow_answer()
-            return ApplyLimitOut(jobs=[], limit_hit=None, confirm_payload=None, resume=None,
-                                 user_text=answer.get("text") or "", route="interpret")  # fmt: skip
-        choice = "continue" if typed == "yes" else "stop"
+            return ApplyLimitOut(jobs=[], limit_hit=None, confirm_payload=None, resume=None, user_text=text,
+                                 route="interpret")  # fmt: skip
+        if typed is TypedAnswer.UNCLEAR and not (inp.confirm_payload or {}).get("clarify"):
+            lead = t("limit_unclear", inp.language, answer=" ".join(text.split())[:60])
+            return ApplyLimitOut(jobs=[], limit_hit=hit, confirm_payload=_limit_payload(hit, c, inp.language,
+                                 lead=lead), resume=None, route="clarify")  # fmt: skip
+        choice = "continue" if typed is TypedAnswer.YES else "stop"
     if choice in ("continue", "run", "yes", "confirm"):
         n = int(inp.limit_extensions or 0) + 1
         c.budget.extend(n)
@@ -141,8 +130,8 @@ async def apply_limit(inp: ApplyLimitIn, c: TurnContext) -> ApplyLimitOut:
 
 
 def route_after_limit(state: TurnState) -> str:
-    if state.get("route") == "interpret":
-        return "interpret"
+    if state.get("route") in ("interpret", "clarify"):
+        return "interpret" if state.get("route") == "interpret" else "wait_limit"
     return "next_round" if state.get("jobs") else "after_research"
 
 
@@ -172,3 +161,26 @@ async def after_research(inp: AfterResearchIn, c: TurnContext) -> AfterResearchO
 
 def _service(c: TurnContext) -> ResearchService:
     return ResearchService(c.ports, c.budget, c, c.chat_id, c.turn_id)
+
+
+def _limit_payload(hit: LimitHit, c: TurnContext, lang: str | None, *, lead: str = "") -> JsonObject:
+    """The limit question: what was spent, what is left, continue or answer now (`lead`: a line before it)."""
+    b = c.budget
+    reasons = ", ".join(t(f"limit_{r}", lang) for r in hit.get("reasons", []))
+    minutes = (time.monotonic() - b.started) / 60
+    text = t("limit_reached", lang, reasons=reasons, eur=f"{b.cost_eur:.2f}", calls=b.calls,
+             minutes=f"{minutes:.0f}", left=len(hit.get("jobs", [])), more=f"{b.limits.hard_cap_eur:.2f}")  # fmt: skip
+    if "daily" in hit.get("reasons", []):
+        text += t("limit_daily_note", lang, spent=f"{b.day_spent_eur + b.cost_eur:.2f}",
+                  cap=f"{b.limits.daily_cap_eur:.2f}")  # fmt: skip
+    return {
+        "kind": "limit",
+        "action": "CONFIRM_LIMIT",
+        "request_id": str(uuid.uuid4()),
+        "text": f"{lead}\n\n{text}" if lead else text,
+        "options": [
+            {"id": "continue", "label": t("limit_continue", lang)},
+            {"id": "stop", "label": t("limit_stop", lang)},
+        ],
+        "clarify": bool(lead),
+    }

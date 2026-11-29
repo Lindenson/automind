@@ -220,6 +220,30 @@ async def test_apply_cost_approves_or_remembers_the_refusal() -> None:
     assert (out["route"], out["user_text"]) == ("interpret", "only specs")
 
 
+TYPED_COST_ANSWERS = [("да", True), ("Sí, por favor", True), ("no problem, go on", True),
+                      ("давайте остановимся", False), ("ok but stop", False), ("no", False)]  # fmt: skip
+
+
+@pytest.mark.parametrize(("text", "approved"), TYPED_COST_ANSWERS)
+async def test_apply_cost_a_typed_whole_yes_or_no_answers_like_a_button(text: str, approved: bool) -> None:
+    """Spec 018 T302 (B1): a typed whole yes / no phrase is the button; a refusal is remembered for the plan."""
+    store = Store()
+    pending = CaseFile(cars=[_car()], pending=Pending(kind="CONFIRM_COST", items=[]))
+    out = await confirm.apply_cost({"resume": {"choice": "text", "text": text}, "research_plan": {"key": "plan-1"}},
+                                   _runtime(store, pending))  # type: ignore[arg-type]  # fmt: skip
+    assert (out["route"], out["cost_approved"], out["research_declined"]) == ("assess", approved, not approved)
+    assert _case(store).declined_plan == (None if approved else "plan-1")
+
+
+@pytest.mark.parametrize("text", ["данные устарели", "да нет", "yes but cheaper", "si, pero para", "да, но дешевле"])
+async def test_apply_cost_other_typed_words_never_approve(text: str) -> None:
+    """Spec 018 T302 (B1): anything but a whole yes / no phrase goes to the interpreter — never a silent yes."""
+    store = Store()
+    pending = CaseFile(cars=[_car()], pending=Pending(kind="CONFIRM_COST", items=[]))
+    out = await confirm.apply_cost({"resume": {"choice": "text", "text": text}}, _runtime(store, pending))  # type: ignore[arg-type]
+    assert (out["route"], out["user_text"], out.get("cost_approved", False)) == ("interpret", text, False)
+
+
 def test_routes_after_prepare_and_apply() -> None:
     assert confirm.route_after_prepare({"confirm_payload": {"kind": "cost"}}) == "wait"  # type: ignore[typeddict-item]
     assert confirm.route_after_prepare({}) == "assess"  # type: ignore[typeddict-item]

@@ -282,7 +282,6 @@ doc|chat/domain/intake/steps.py|is_repeat
 doc|chat/domain/intake/steps.py|next_step
 doc|chat/domain/intake/steps.py|progress
 doc|chat/domain/intake/steps.py|question_hash
-doc|chat/domain/understanding/energy_figures.py|EnergyFigure
 doc|chat/domain/verdict/insights.py|AttributeRule
 doc|chat/domain/verdict/insights.py|AttributeRule.from_config
 doc|chat/domain/verdict/insights.py|CarValue
@@ -358,8 +357,6 @@ duck|chat/application/services/report/stages/verdict.py|judge:make
 duck|chat/application/services/report/stages/verdict.py|judge:t_0_100
 duck|chat/application/services/report/stages/verdict.py|verdict_extras:region_code
 duck|chat/dialog/agents.py|scoped_tools:name
-duck|chat/dialog/nodes/confirm.py|_candidate_lines:replaced
-duck|chat/dialog/nodes/confirm.py|_candidate_lines:wanted_make
 duck|chat/domain/case/fit.py|Fit.from_case:price_eur
 duck|chat/domain/identification/ladder/model.py|wanted_of:displacement_l
 duck|chat/domain/identification/ladder/model.py|wanted_of:family

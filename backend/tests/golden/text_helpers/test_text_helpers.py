@@ -14,7 +14,7 @@ from automind.chat.domain import understanding
 from automind.chat.domain.understanding.ownership import replaces_a_car
 from automind.shared.infrastructure.config.loader import load_yaml
 from automind.shared.vehicle.makes import MakeRegistry
-from tests.golden.cases import Adapter, Case, params
+from tests.golden.cases import Adapter, Case, load, params
 
 
 @cache
@@ -53,9 +53,19 @@ ADAPTERS: dict[str, Adapter] = {
     "cars_in_text": _cars,
     "replaces_a_car": lambda c: replaces_a_car(c["text"]),
     "region_of": _region,
+    "typed_answer": lambda c: understanding.typed_answer(c["text"]).value,
 }
 
 
 @pytest.mark.parametrize(("adapter", "case"), params(Path(__file__).parent, ADAPTERS))
 def test_text_helper(adapter: Adapter, case: Case) -> None:
     assert adapter(case) == case["expect"], case["text"]
+
+
+def test_typed_answer_never_a_false_yes() -> None:
+    """Spec 018 T302 acceptance: on a question that spends money no reply outside the "yes" cases reads as yes."""
+    cases = load(Path(__file__).parent / "typed_answer.yaml")
+    false_yes = [c["text"] for c in cases if c["expect"] != "yes" and understanding.typed_answer(c["text"]) == "yes"]
+    assert false_yes == []
+    per_lang = {lang: sum(c.get("lang") == lang for c in cases) for lang in ("ru", "en", "es")}
+    assert min(per_lang.values()) >= 18, per_lang

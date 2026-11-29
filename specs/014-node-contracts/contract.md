@@ -43,7 +43,7 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | apply_feasibility | none | resume, feasibility | route!, confirm_payload!, resume!, user_text | ?alternatives, ?assess, ?interpret |
 | prepare_limit | none | limit_hit, language | confirm_payload! | wait_limit |
 | wait_limit | none | confirm_payload! | resume! | apply_limit |
-| apply_limit | none | resume, limit_hit, limit_extensions | jobs!, limit_hit!, confirm_payload!, resume!, route!, user_text, limit_extensions | ?after_research, ?interpret, ?next_round |
+| apply_limit | none | resume, confirm_payload, limit_hit, limit_extensions, language | jobs!, limit_hit!, confirm_payload!, resume!, route!, user_text, limit_extensions | ?after_research, ?interpret, ?next_round, ?wait_limit |
 
 ## Owners
 

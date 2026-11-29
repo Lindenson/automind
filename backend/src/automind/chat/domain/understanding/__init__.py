@@ -3,7 +3,8 @@ net under the interpreter: new or used, region, yearly distance, home charging a
 consumption figures, and one text segment per car.
 
 Owns: `condition`, `region`, `distance`, `charging`, `energy_figures`, `cars_in_text`, `amounts` (numbers a person
-  wrote), `ownership` ("my" car, "to replace") — one concept each.
+  wrote), `ownership` ("my" car, "to replace"), `typed_answer` (a typed yes / no to a money question) —
+  one concept each.
 Depends on: chat.domain.case, shared.vehicle. Must not depend on: sqlalchemy, langgraph, fastapi, the application,
   the dialog.
 Patterns and word tables are named module constants of the concept they belong to (T053).
@@ -44,6 +45,10 @@ from automind.chat.domain.understanding.ownership import (
 from automind.chat.domain.understanding.region import (
     region_of,
 )
+from automind.chat.domain.understanding.typed_answer import (
+    TypedAnswer,
+    typed_answer,
+)
 
 __all__ = [
     "APPLIES",
@@ -64,4 +69,6 @@ __all__ = [
     "replaces_a_car",
     "says_own",
     "stated_for_cars",
+    "TypedAnswer",
+    "typed_answer",
 ]
