@@ -52,6 +52,9 @@ BOUNDS = {"FUEL": (2.0, 30.0), "CS": (2.0, 20.0), "KWH": (8.0, 45.0), "RANGE": (
 
 @dataclass(frozen=True)
 class EnergyFigure:
+    """A consumption figure the person wrote: its kind (fuel l/100 km, charge-sustaining, kWh/100 km, range), the
+    value, the clause it was read from and where the number starts in the message."""
+
     kind: Literal["FUEL", "CS", "KWH", "RANGE"]
     value: float
     words: str  # the clause it was read from
