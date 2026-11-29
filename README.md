@@ -277,34 +277,15 @@ step:
 
 ## Architecture
 
-```text
-backend/src/automind
-├── domain/          pure rules: case file, policy, identity, criteria, TCO, drag race, evidence, units, verdict
-├── application/     use cases: interpret, identify, resolve, research, extraction, compose (report blocks)
-├── orchestration/   LangGraph: graph.py, nodes/, runner.py (turn lifecycle), guard.py, prompts/*.md
-├── infrastructure/  LLM gateway, search providers, fetch + page store, site readers, Postgres, checkpointer
-├── acquisition/     acquisition engine: acquire() facade, pipeline, worker + queue, parsers, gold, replay, agents
-├── api/             FastAPI: ws.py (protocol v2 with replay), rest.py (/api/v1), app.py (composition)
-└── mcp_server.py    read-only analysis tools over validated data
-frontend/src         React chat, case panel, report blocks (ECharts), i18n ru / es / en
-backend/config       models per role, sources, queries, criteria, rates, rules — data, not code
-```
+AutoMind is a stateful decision-support system, not a free-running LLM agent: **the LLM assists the system, it
+does not govern it.** The user's problem lives in a structured, versioned `Case`; each message becomes a validated
+`CaseDelta`, and a LangGraph workflow (`load_case → interpret → apply_delta → identify → assess → policy`) runs
+the turn, with parallel research rounds, confirmations as suspendable interrupts, and checkpoints for recovery.
+The next action is always chosen by a deterministic, ordered policy engine, never by the model; reports compute
+every number in code, and the LLM only explains them under a numeric guard. Hexagonal ports keep the application
+independent of PostgreSQL, the LLM gateway and the acquisition engine.
 
-Principles the code holds to:
-
-- **The domain is pure.** `domain/` imports no framework, HTTP or database code; `import-linter` enforces it.
-- **The LLM proposes, code decides.** Every LLM output is a typed schema that code validates before it changes
-  anything.
-- **Evidence before conclusions.** No value without a source and a quote; no comparison on missing data.
-- **Ask only what changes the answer.** Questions come from localized templates and are never repeated.
-- **Configuration is data.** Models per role, prices, sources, query templates, criteria, rates and thresholds
-  live in `backend/config/*.yaml`.
-- **Every turn is accounted for.** AI calls, tokens, searches and euros are counted per turn and per role, with
-  limits on calls, time and cost.
-
-Where to start reading: `domain/policy.py` (what happens next), `domain/casefile.py` (the memory),
-`orchestration/graph.py` (the turn), `acquisition/api.py` (the acquisition engine's entry point),
-`application/compose.py` (the report blocks).
+> **Full description:** [docs/architecture.md](docs/architecture.md)
 
 ### Acquisition engine
 
