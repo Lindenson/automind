@@ -5,6 +5,7 @@ Owns:
   `enums` — closed vocabularies (criteria keys, personas, conditions, usages, resolutions, question/intake kinds).
   `person` — profile, budget, running-cost limit, needs, rates, priorities, the person's own energy figures.
   `car` — a car in the case: request, constraints, options offered, identification outcome, ladder memo.
+  `approval` — `Approval`: the person's yes to a research cost, bound to the plan and the sum (spec 018 B2).
   `casefile` — `CaseFile`, the aggregate root, with the dialogue state it keeps (intake attempts, pending, shown).
   `rejections` — `CarRejection` and `record_rejections`: "not this" about a car, kept on it (spec 013 I3).
   `delta` — `CaseDelta` (the interpreter's typed proposal) and `apply`, the only way a case changes (FR-003).
@@ -16,6 +17,7 @@ Depends on: shared.vehicle (engine), pydantic. Must not depend on: sqlalchemy, l
 Public API: the names below (`from automind.chat.domain.case import CaseFile, CaseCar, apply`).
 """
 
+from automind.chat.domain.case.approval import Approval, plan_jobs
 from automind.chat.domain.case.car import (
     CaseCar,
     Choice,
@@ -85,6 +87,7 @@ from automind.chat.domain.case.weights import (
 
 __all__ = [
     "BASIS_RANK",
+    "Approval",
     "Budget",
     "BudgetIntent",
     "CRITERION_KEYS",
@@ -114,6 +117,7 @@ __all__ = [
     "PROFILE_FIELDS",
     "Pending",
     "Persona",
+    "plan_jobs",
     "PersonaChange",
     "PersonaSource",
     "Prediction",

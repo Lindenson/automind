@@ -1,13 +1,13 @@
 """Stage RESEARCH: data stale or missing for the current criteria — confirm the cost when the estimate reaches the
-threshold, else research."""
+threshold and no yes covers this plan and sum (spec 018 T303), else research."""
 
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import ClassVar
+from typing import ClassVar, assert_never
 
 from automind.chat.dialog.policy.contracts import RuleOutcome, Situation, Stage, fire, skip
-from automind.chat.domain.decision import Action, PolicyConfig
+from automind.chat.domain.decision import Action, PolicyConfig, ResearchStatus
 
 
 class StaleData:
@@ -21,11 +21,16 @@ class StaleData:
         stale = [c.key for c in s.case.cars if not s.car(c.key).data_fresh]
         if not stale:
             return skip(self, "data fresh for every car")
-        if s.research_declined:
-            return skip(self, "research declined or done this turn")
         est = s.cost_estimate_eur or Decimal(0)
-        if est >= cfg.confirm_threshold_eur and not s.cost_approved:
-            return fire(
-                self, Action.confirm_cost(stale, over_cap=est > cfg.hard_cap_eur, reason=f"estimated €{est:.2f}")
-            )
-        return fire(self, Action.research(stale, "data stale or missing for the current criteria"))
+        match s.research:
+            case ResearchStatus.DONE:
+                return skip(self, "research done this turn")
+            case ResearchStatus.DECLINED:
+                return skip(self, "research of this plan declined")
+            case ResearchStatus.PENDING | ResearchStatus.NOT_NEEDED if est >= cfg.confirm_threshold_eur:
+                return fire(self, Action.confirm_cost(stale, over_cap=est > cfg.hard_cap_eur,
+                                                      reason=f"estimated €{est:.2f}"))  # fmt: skip
+            case ResearchStatus.APPROVED | ResearchStatus.PENDING | ResearchStatus.NOT_NEEDED:
+                return fire(self, Action.research(stale, "data stale or missing for the current criteria"))
+            case _:
+                assert_never(s.research)

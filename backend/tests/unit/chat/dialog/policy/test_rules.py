@@ -10,7 +10,7 @@ import pytest
 from automind.chat.dialog.policy import RULES, Situation
 from automind.chat.dialog.policy.rules import answer, confirm, general, intake, limits, research, stop
 from automind.chat.domain.case import CaseCar, CaseFile, IdentifyOutcome
-from automind.chat.domain.decision import CarState
+from automind.chat.domain.decision import CarState, ResearchStatus
 from automind.chat.domain.fingerprint import fingerprint
 from automind.chat.domain.understanding.intent import Goal, Intent, IntentSource
 from automind.chat.domain.understanding.intent import GoalKind as G
@@ -133,16 +133,17 @@ TABLE: list[tuple[type, str, Callable[[], Situation], bool, str | None, str]] = 
     (confirm.IntakeCard, "research above the threshold",
      lambda: stale(identified(NEW_GOLF, cost_estimate_eur=0.5)), True, "CONFIRM_INTAKE", "confirm"),
     (confirm.IntakeCard, "research declined", lambda: stale(identified(NEW_GOLF, cost_estimate_eur=0.5,
-     research_declined=True)), False, None, "nothing to confirm"),
+     research=ResearchStatus.DECLINED)), False, None, "nothing to confirm"),
     (confirm.Variants, "every version settled", lambda: settled(NEW_GOLF), False, None, "settled"),
     (confirm.Variants, "used car", lambda: situation(case(USED_PRADO), "compare", {"car#1": CarState(in_catalog=True)}),
      True, "CONFIRM_VARIANTS", "used"),
     (research.StaleData, "fresh", lambda: settled(NEW_GOLF), False, None, "fresh"),
-    (research.StaleData, "declined", lambda: stale(settled(NEW_GOLF, research_declined=True)), False, None,
+    (research.StaleData, "declined", lambda: stale(settled(NEW_GOLF, research=ResearchStatus.DECLINED)), False, None,
      "declined"),
     (research.StaleData, "cost to confirm", lambda: stale(settled(NEW_GOLF, cost_estimate_eur=0.30)), True,
      "CONFIRM_COST", "estimated"),
-    (research.StaleData, "cost approved", lambda: stale(settled(NEW_GOLF, cost_estimate_eur=0.5, cost_approved=True)),
+    (research.StaleData, "cost approved",
+     lambda: stale(settled(NEW_GOLF, cost_estimate_eur=0.5, research=ResearchStatus.APPROVED)),
      True, "RESEARCH", "stale"),
     (research.StaleData, "below the threshold", lambda: stale(settled(NEW_GOLF, cost_estimate_eur=0.29)), True,
      "RESEARCH", "stale"),

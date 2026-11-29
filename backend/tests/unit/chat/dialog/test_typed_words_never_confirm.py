@@ -50,10 +50,11 @@ async def test_an_unknown_button_id_never_confirms() -> None:
 async def test_the_yes_button_confirms_and_not_now_keeps_the_cars() -> None:
     store = Store()
     out = await confirm.apply_intake({"resume": {"choice": "yes"}, "language": "en"}, _runtime(store, _card_case()))  # type: ignore[arg-type]
-    assert out["cost_approved"] and _case(store).car("car#1").resolution == "CONFIRMED"
+    assert _case(store).approval is not None and _case(store).car("car#1").resolution == "CONFIRMED"
     store = Store()
     out = await confirm.apply_intake({"resume": {"choice": "stop"}, "language": "en"}, _runtime(store, _card_case()))  # type: ignore[arg-type]
-    assert out["research_declined"] and _case(store).intake.card_confirmed
+    assert _case(store).intake.card_confirmed
+    assert _case(store).approval is None and out["route"] == "assess"
 
 
 @pytest.mark.parametrize(("resume", "kind"), [

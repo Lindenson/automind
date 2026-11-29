@@ -10,7 +10,7 @@ from automind.chat.dialog.policy import CarFacts, Decision, Situation, decide
 from automind.chat.dialog.policy.goals import intent_of_request
 from automind.chat.domain import intake
 from automind.chat.domain.case import CaseFile
-from automind.chat.domain.decision import Action, CarState, PolicyConfig, RequestKind
+from automind.chat.domain.decision import Action, CarState, PolicyConfig, RequestKind, ResearchStatus, research_status
 from automind.chat.domain.understanding.intent import Intent
 
 THRESHOLD, CAP, MAX_PASSES = 0.30, 1.00, 8
@@ -41,8 +41,7 @@ def situation(
     *,
     cost_estimate_eur: float | None = None,
     last_fingerprint: str | None = None,
-    cost_approved: bool = False,
-    research_declined: bool = False,
+    research: ResearchStatus = ResearchStatus.PENDING,
     case_changed: bool = True,
     feasibility_pending: bool = False,
     pass_no: int = 1,
@@ -51,9 +50,8 @@ def situation(
     """The situation; `intent` (spec 013 T041) when given, else the old path's `request` read as an intent."""
     cost = None if cost_estimate_eur is None else eur(cost_estimate_eur)
     return Situation(case=case, intent=intent or intent_of_request(request), cars=facts(case, cars),
-                     cost_estimate_eur=cost, last_fingerprint=last_fingerprint, cost_approved=cost_approved,
-                     research_declined=research_declined, case_changed=case_changed,
-                     feasibility_pending=feasibility_pending, pass_no=pass_no)  # fmt: skip
+                     cost_estimate_eur=cost, last_fingerprint=last_fingerprint, research=research,
+                     case_changed=case_changed, feasibility_pending=feasibility_pending, pass_no=pass_no)  # fmt: skip
 
 
 def decision(
@@ -73,10 +71,12 @@ def decision(
     hops: int = 0,
     max_hops: int = MAX_PASSES,
 ) -> Decision:
-    """The new `decide` over the old call's arguments (`hops` passes done → `pass_no = hops + 1`)."""
+    """The new `decide` over the old call's arguments (`hops` passes done → `pass_no = hops + 1`; the old flags
+    `cost_approved` and `research_declined` — declined or done — read as a `ResearchStatus` with jobs planned)."""
+    research = research_status(done=False, declined=research_declined, approved=cost_approved, planned=True)
     s = situation(case, request, cars, cost_estimate_eur=cost_estimate_eur, last_fingerprint=last_fingerprint,
-                  cost_approved=cost_approved, research_declined=research_declined, case_changed=case_changed,
-                  feasibility_pending=feasibility_pending, pass_no=hops + 1)  # fmt: skip
+                  research=research, case_changed=case_changed, feasibility_pending=feasibility_pending,
+                  pass_no=hops + 1)  # fmt: skip
     return decide(s, config(threshold=confirm_threshold_eur, cap=hard_cap_eur, max_passes=max_hops,
                             limits=intake_limits))  # fmt: skip
 

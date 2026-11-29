@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from decimal import Decimal
 from types import SimpleNamespace
 from typing import Any
 
@@ -19,7 +20,7 @@ from automind.chat.application.services.identification.contracts import VariantI
 from automind.chat.dialog.nodes import confirm
 from automind.chat.dialog.prompts import load_all
 from automind.chat.dialog.turn.context import TurnContext
-from automind.chat.domain.case import CaseCar, CaseFile, Pending
+from automind.chat.domain.case import Approval, CaseCar, CaseFile, Pending
 from automind.delivery.bootstrap import reference
 from automind.shared.infrastructure import db
 from tests.unit.chat.dialog.policy.builder import config
@@ -210,11 +211,13 @@ async def test_prepare_cost_states_the_estimate_and_the_cap() -> None:
 async def test_apply_cost_approves_or_remembers_the_refusal() -> None:
     store = Store()
     pending = CaseFile(cars=[_car()], pending=Pending(kind="CONFIRM_COST", items=[]))
-    out = await confirm.apply_cost({"resume": {"choice": "run"}}, _runtime(store, pending))  # type: ignore[arg-type]
-    assert (out["cost_approved"], out["research_declined"]) == (True, False) and _case(store).pending is None
+    out = await confirm.apply_cost({"resume": {"choice": "run"}, "research_plan": {"key": "plan-1"},
+                                    "cost_estimate": 0.456}, _runtime(store, pending))  # type: ignore[arg-type]  # fmt: skip
+    assert out["route"] == "assess" and _case(store).pending is None and _case(store).declined_plan is None
+    assert _case(store).approval == Approval(plan_key="plan-1", max_eur=Decimal("0.46"))  # spec 018 T303: plan + sum
     out = await confirm.apply_cost({"resume": {"choice": "stop"}, "research_plan": {"key": "plan-1"}},
                                    _runtime(store, pending))  # type: ignore[arg-type]  # fmt: skip
-    assert (out["cost_approved"], out["research_declined"]) == (False, True)
+    assert out["route"] == "assess" and _case(store).approval is None
     assert _case(store).declined_plan == "plan-1" and store.versions[-1] == ["research declined"]
     out = await confirm.apply_cost({"resume": {"choice": "text", "text": "only specs"}}, _runtime(store, pending))  # type: ignore[arg-type]
     assert (out["route"], out["user_text"]) == ("interpret", "only specs")
@@ -231,7 +234,7 @@ async def test_apply_cost_a_typed_whole_yes_or_no_answers_like_a_button(text: st
     pending = CaseFile(cars=[_car()], pending=Pending(kind="CONFIRM_COST", items=[]))
     out = await confirm.apply_cost({"resume": {"choice": "text", "text": text}, "research_plan": {"key": "plan-1"}},
                                    _runtime(store, pending))  # type: ignore[arg-type]  # fmt: skip
-    assert (out["route"], out["cost_approved"], out["research_declined"]) == ("assess", approved, not approved)
+    assert out["route"] == "assess" and (_case(store).approval is not None) is approved
     assert _case(store).declined_plan == (None if approved else "plan-1")
 
 
@@ -241,7 +244,7 @@ async def test_apply_cost_other_typed_words_never_approve(text: str) -> None:
     store = Store()
     pending = CaseFile(cars=[_car()], pending=Pending(kind="CONFIRM_COST", items=[]))
     out = await confirm.apply_cost({"resume": {"choice": "text", "text": text}}, _runtime(store, pending))  # type: ignore[arg-type]
-    assert (out["route"], out["user_text"], out.get("cost_approved", False)) == ("interpret", text, False)
+    assert (out["route"], out["user_text"]) == ("interpret", text) and _case(store).approval is None
 
 
 def test_routes_after_prepare_and_apply() -> None:

@@ -49,7 +49,6 @@ class TurnState(TypedDict, total=False):
     research_plan: PlanState
     jobs: list[JobState]
     round: int
-    cost_approved: bool
     research_declined: bool
     research_done: bool
     confirm_payload: dict[str, Any] | None
@@ -86,7 +85,6 @@ PER_TURN_RESET: dict[str, Any] = {
     "research_plan": {},
     "jobs": [],
     "round": 0,
-    "cost_approved": False,
     "research_declined": False,
     "research_done": False,
     "limit_hit": None,

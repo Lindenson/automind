@@ -21,7 +21,7 @@ from automind.chat.dialog.policy import (
 )
 from automind.chat.dialog.policy.contracts import RuleOutcome, skip
 from automind.chat.domain.case import CaseFile
-from automind.chat.domain.decision import ActionKind, PolicyConfig
+from automind.chat.domain.decision import ActionKind, PolicyConfig, ResearchStatus, research_status
 
 from .builder import MAX_PASSES, config, situation
 from .strategies import old_arguments
@@ -34,9 +34,14 @@ PROPERTY = settings(max_examples=300, derandomize=True, deadline=None, database=
 
 def _situation(args: dict[str, Any]) -> Situation:
     return situation(args["case"], args["request"], args["cars"], cost_estimate_eur=args["cost_estimate_eur"],
-                     last_fingerprint=args["last_fingerprint"], cost_approved=args["cost_approved"],
-                     research_declined=args["research_declined"], case_changed=args["case_changed"],
+                     last_fingerprint=args["last_fingerprint"], research=_research(args),
+                     case_changed=args["case_changed"],
                      feasibility_pending=args["feasibility_pending"], pass_no=args["hops"] + 1)  # fmt: skip
+
+
+def _research(args: dict[str, Any]) -> ResearchStatus:
+    return research_status(done=False, declined=args["research_declined"], approved=args["cost_approved"],
+                           planned=True)  # fmt: skip
 
 
 def _config(args: dict[str, Any]) -> PolicyConfig:
@@ -137,7 +142,7 @@ def _after(s: Situation, kind: ActionKind) -> Situation:
     candidates become the case's cars, settled and to confirm."""
     if kind == "RESEARCH":
         cars = tuple(f.model_copy(update={"data_fresh": True}) for f in s.cars)
-        return s.model_copy(update={"cars": cars, "research_declined": True, "pass_no": s.pass_no + 1})
+        return s.model_copy(update={"cars": cars, "research": ResearchStatus.DONE, "pass_no": s.pass_no + 1})
     c = case(NEW_GOLF, persona="BUYER")
     c.candidates = [{"make": "Volkswagen", "model": "Golf"}]
     return situation(c, cars=ready(c), pass_no=s.pass_no + 1, intent=s.intent)

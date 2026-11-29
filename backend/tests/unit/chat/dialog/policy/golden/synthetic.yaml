@@ -161,8 +161,7 @@
       gearbox_mixed: false
     cost_estimate_eur: null
     last_fingerprint: null
-    cost_approved: false
-    research_declined: false
+    research: PENDING
     case_changed: true
     feasibility_pending: false
     pass_no: 1
@@ -337,8 +336,7 @@
       gearbox_mixed: false
     cost_estimate_eur: '0.42'
     last_fingerprint: null
-    cost_approved: false
-    research_declined: false
+    research: PENDING
     case_changed: true
     feasibility_pending: false
     pass_no: 2
@@ -514,8 +512,7 @@
       gearbox_mixed: false
     cost_estimate_eur: '0.05'
     last_fingerprint: null
-    cost_approved: false
-    research_declined: false
+    research: PENDING
     case_changed: true
     feasibility_pending: false
     pass_no: 1
@@ -691,8 +688,7 @@
       gearbox_mixed: false
     cost_estimate_eur: '1.50'
     last_fingerprint: null
-    cost_approved: false
-    research_declined: false
+    research: PENDING
     case_changed: true
     feasibility_pending: false
     pass_no: 1
@@ -868,8 +864,7 @@
       gearbox_mixed: false
     cost_estimate_eur: null
     last_fingerprint: null
-    cost_approved: false
-    research_declined: false
+    research: PENDING
     case_changed: true
     feasibility_pending: false
     pass_no: 1
@@ -1047,8 +1042,7 @@
       gearbox_mixed: false
     cost_estimate_eur: '0.05'
     last_fingerprint: null
-    cost_approved: false
-    research_declined: false
+    research: PENDING
     case_changed: true
     feasibility_pending: false
     pass_no: 9

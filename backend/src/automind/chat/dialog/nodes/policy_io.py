@@ -21,7 +21,7 @@ class PolicyIn(NodeIn):
     assessments: SkipValidation[dict[str, JsonObject]] = {}
     assessed_version: int | None = None
     cost_estimate: float | None = None
-    cost_approved: bool | None = None
+    research_plan: SkipValidation[JsonObject | None] = None  # its key: what a yes on the case must cover (T303)
     research_declined: bool | None = None
     research_done: bool | None = None
     case_changed: bool | None = True

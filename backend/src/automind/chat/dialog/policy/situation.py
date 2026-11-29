@@ -18,8 +18,8 @@ from typing import Protocol
 
 from automind.chat.dialog.policy.contracts import CarFacts, PolicyInputError, Situation
 from automind.chat.dialog.policy.goals import intent_of_request
-from automind.chat.domain.case import CaseFile
-from automind.chat.domain.decision import CarState, RequestKind
+from automind.chat.domain.case import CaseFile, plan_jobs
+from automind.chat.domain.decision import CarState, RequestKind, ResearchStatus, research_status
 from automind.chat.domain.understanding.intent import Intent
 from automind.shared.contracts.json import JsonObject
 
@@ -42,7 +42,7 @@ class PolicyFacts(Protocol):
     @property
     def cost_estimate(self) -> float | None: ...
     @property
-    def cost_approved(self) -> bool | None: ...
+    def research_plan(self) -> Mapping[str, object] | None: ...
     @property
     def research_declined(self) -> bool | None: ...
     @property
@@ -64,14 +64,12 @@ class SituationRead:
 def situation_from(
     inp: PolicyFacts, *, case: CaseFile, case_version: int, last_fingerprint: str | None, pass_no: int
 ) -> SituationRead:
-    """The situation of pass `pass_no` over `case` (at `case_version`); research done this turn counts as declined
-    (spec 015 PL5 splits the two). The cost is rounded half-up to the cent."""
+    """The situation of pass `pass_no` over `case` (at `case_version`). The cost is rounded half-up to the cent."""
     cost = None if inp.cost_estimate is None else Decimal(str(inp.cost_estimate)).quantize(CENT, ROUND_HALF_UP)
     situation = Situation(
         case=case, intent=intent_of(inp), cars=_facts(inp.assessments, case),
-        cost_estimate_eur=cost, last_fingerprint=last_fingerprint, cost_approved=bool(inp.cost_approved),
-        research_declined=bool(inp.research_declined or inp.research_done), case_changed=bool(inp.case_changed),
-        feasibility_pending=bool(inp.feasibility_pending), pass_no=pass_no,
+        cost_estimate_eur=cost, last_fingerprint=last_fingerprint, research=research_of(inp, case, cost),
+        case_changed=bool(inp.case_changed), feasibility_pending=bool(inp.feasibility_pending), pass_no=pass_no,
     )  # fmt: skip
     return SituationRead(situation, (*_car_errors(inp.assessments, case), *_version_errors(inp, case_version)))
 
@@ -82,6 +80,15 @@ def intent_of(inp: PolicyFacts) -> Intent:
     if inp.intent:
         return Intent.model_validate(inp.intent)
     return intent_of_request(inp.request_kind or "compare", inp.language or "en")
+
+
+def research_of(inp: PolicyFacts, case: CaseFile, cost: Decimal | None) -> ResearchStatus:
+    """Where the turn's research stands (spec 018 T303, B2): a yes counts only when the case's `Approval` covers the
+    plan assess made and its estimate — a plan grown after the yes ("добавь X5" at a limit) is asked again."""
+    key = str((inp.research_plan or {}).get("key") or "")
+    approved = case.approval is not None and case.approval.covers(key, cost or Decimal(0))
+    return research_status(done=bool(inp.research_done), declined=bool(inp.research_declined), approved=approved,
+                           planned=bool(plan_jobs(key)))  # fmt: skip
 
 
 def _facts(assessments: Mapping[str, JsonObject], case: CaseFile) -> tuple[CarFacts, ...]:

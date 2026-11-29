@@ -41,7 +41,6 @@ class LoadCaseOut(NodeOut):
     research_plan: SkipValidation[PlanState]
     jobs: SkipValidation[list[JobState]]
     round: int
-    cost_approved: bool
     research_declined: bool
     research_done: bool
     limit_hit: SkipValidation[LimitHit | None]
