@@ -53,6 +53,7 @@ automind-api = "automind.delivery.web.app:main"
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 addopts = "-m 'not live and not bench'"
+xfail_strict = true  # spec 018 ADR-044: a known bug that starts passing fails the run until its marker goes
 markers = [
     "live: calls real models and web search (costs money; opt-in with -m live)",
     "bench: timing benchmarks (slow, not a pass/fail gate; opt-in with -m bench)",

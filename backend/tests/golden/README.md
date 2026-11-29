@@ -35,6 +35,24 @@ G8 also found two real bugs: in a two-car message the engine words of one car we
 DM-i or SEAT Ateca 1.5 TSI" gave the Ateca a DM-i engine), and G11 found the feasibility range check applied to
 a plug-in hybrid. Both are fixed.
 
+## Text helpers and guard (spec 018 T301, ADR-044 §4)
+
+`text_helpers/<function>.yaml` and `guard/<function>.yaml`: one file per function, cases
+`{<inputs>, expect, tags, lang?, bug?}` (loader `cases.py`, runners `text_helpers/test_text_helpers.py`,
+`guard/test_guard_golden.py`). A case with `bug:` is a strict xfail (`xfail_strict = true`, `raises=AssertionError`):
+the fix that makes it pass must remove the key. `B<n>` = the bug register of `specs/018-chat-v2/source-spec.md` §19;
+`N<n>` = defects these goldens found that the register lacks:
+
+| ID | Function | Defect | Example | Fixed by |
+|---|---|---|---|---|
+| N1 | `phrases.go_ahead` | no negation: a "go" word anywhere moves on | "не надо дальше", "don't continue" → true | F1 `YesNo` / T353 fast path |
+| N2 | `phrases.choose_for_me` | no negation | "мне не всё равно", "не любой" → true | F1 T315 |
+| N3 | `understanding.region_of` | inflected Russian names not read | "живу в Мадриде" → null | F1 `Region` |
+| N4 | `understanding.amounts_in` | a range applies the multiplier to its upper end only | "25-30 тыс" → {25, 30000} | F1 `Amount` |
+| N5 | `understanding.parse_distance` | a daily distance is not read | "50 км в день" → null | F1 `Distance` |
+
+A key name such as `l100` putting 100 into the guard's pool is filed under B4 (a service number).
+
 ## Running
 
 ```bash

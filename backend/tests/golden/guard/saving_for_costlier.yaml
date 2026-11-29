@@ -1,0 +1,7 @@
+# chat.dialog.guard.saving_for_costlier: a sentence calls the costlier car a saving → bool (a violation).
+# B17: the subject is taken for the whole sentence, so a clause about the other car is blamed on the first.
+cases:
+  - {sentence: "Prado экономит больше", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], costlier: ["Toyota Land Cruiser Prado"], expect: true, lang: ru, tags: [positive]}
+  - {sentence: "Sorento экономит больше", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], costlier: ["Toyota Land Cruiser Prado"], expect: false, lang: ru, tags: [negative]}
+  - {sentence: "Prado экономит больше", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], costlier: [], expect: false, lang: ru, tags: [boundary]}
+  - {sentence: "Prado дороже, чем Sorento, но Sorento экономит", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], costlier: ["Toyota Land Cruiser Prado"], expect: false, lang: ru, tags: [negative], bug: B17}

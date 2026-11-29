@@ -1,0 +1,13 @@
+# chat.domain.understanding.region_of with config/regions.yaml → [code, climate] | null (the words matched are not compared).
+# N3: inflected Russian names are not read ("в Мадриде").
+cases:
+  - {text: "живу в мадрид", expect: ["MD", "COLD"], lang: ru, tags: [positive]}
+  - {text: "на юге", expect: ["SOUTH", "HOT"], lang: ru, tags: [positive]}
+  - {text: "I live in Barcelona", expect: ["CT", "MILD"], lang: en, tags: [positive]}
+  - {text: "Madrid", expect: ["MD", "COLD"], lang: en, tags: [positive]}
+  - {text: "vivo en Sevilla", expect: ["AN", "HOT"], lang: es, tags: [positive]}
+  - {text: "Canarias", expect: ["CN", "HOT"], lang: es, tags: [positive]}
+  - {text: "costa del sol, málaga", expect: ["AN", "HOT"], lang: es, tags: [boundary]}
+  - {text: "леонид", expect: null, lang: ru, tags: [negative]}
+  - {text: "granadas", expect: null, lang: es, tags: [negative]}
+  - {text: "живу в Мадриде", expect: ["MD", "COLD"], lang: ru, tags: [positive], bug: N3}

@@ -1,0 +1,9 @@
+# chat.dialog.guard.sentences: the sentences of one line (no split after an abbreviation of ABBREVIATIONS).
+# B16: an abbreviation outside the list cuts the sentence ("тыс." → "евро." is left alone).
+cases:
+  - {text: "204 л.с. и 9,9 л. Хорошо.", expect: ["204 л.с. и 9,9 л.", "Хорошо."], lang: ru, tags: [positive]}
+  - {text: "Цена 45 000 €! Дорого? Да.", expect: ["Цена 45 000 €!", "Дорого?", "Да."], lang: ru, tags: [positive]}
+  - {text: "e.g. this one. And that.", expect: ["e.g. this one.", "And that."], lang: en, tags: [positive]}
+  - {text: "Sin datos", expect: ["Sin datos"], lang: es, tags: [boundary]}
+  - {text: "Около 40 тыс. евро. Дальше дешевле.", expect: ["Около 40 тыс. евро.", "Дальше дешевле."], lang: ru, tags: [boundary], bug: B16}
+  - {text: "Около 2 млн. руб. Нет.", expect: ["Около 2 млн. руб.", "Нет."], lang: ru, tags: [boundary], bug: B16}

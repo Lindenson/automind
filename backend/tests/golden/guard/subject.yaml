@@ -1,0 +1,9 @@
+# chat.dialog.guard._subject: the car a sentence is about (the first named that is not a comparison's reference).
+# B17: a car written with a short alias is never the subject.
+cases:
+  - {sentence: "Sorento дешевле, чем Prado", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], expect: "Kia Sorento", lang: ru, tags: [positive]}
+  - {sentence: "В сравнении с Prado Sorento экономнее", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], expect: "Kia Sorento", lang: ru, tags: [boundary]}
+  - {sentence: "Sorento saves more than Prado", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], expect: "Kia Sorento", lang: en, tags: [positive]}
+  - {sentence: "Prado is pricier than the Sorento", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], expect: "Toyota Land Cruiser Prado", lang: en, tags: [positive]}
+  - {sentence: "Nada que comparar", names: ["Toyota Land Cruiser Prado", "Kia Sorento"], expect: null, lang: es, tags: [negative]}
+  - {sentence: "X5 дороже, чем Sorento", names: ["BMW X5", "Kia Sorento"], expect: "BMW X5", lang: ru, tags: [positive], bug: B17}

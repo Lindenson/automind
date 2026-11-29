@@ -1,0 +1,14 @@
+# chat.dialog.guard.check_numbers (through _token_ok) → the number of sentences dropped for a number not in `allowed`.
+# B3: fail-open — a number token the reader cannot read counts as checked.
+cases:
+  - {text: "Цена 45 000 €", allowed: [45000.0], expect: 0, lang: ru, tags: [positive, number_format]}
+  - {text: "Цена 45 000 €", allowed: [44980.0], expect: 0, lang: ru, tags: [positive, number_format]}
+  - {text: "расход 9,8 л", allowed: [9.75], expect: 0, lang: ru, tags: [positive, number_format]}
+  - {text: "за 7 лет", allowed: [7.0], expect: 0, lang: ru, tags: [positive]}
+  - {text: "D-4D и J250", allowed: [], expect: 0, lang: ru, tags: [boundary]}
+  - {text: "мощность 205 л.с.", allowed: [204.0], expect: 1, lang: ru, tags: [negative]}
+  - {text: "10 л/100 км", allowed: [6.7], expect: 1, lang: ru, tags: [negative]}
+  - {text: "10 лет", allowed: [6.7], expect: 1, lang: ru, tags: [negative]}
+  - {text: "Цена 99.99.99 €", allowed: [], expect: 1, lang: ru, tags: [negative, number_format], bug: B3}
+  - {text: "12.34.5 л", allowed: [], expect: 1, lang: ru, tags: [negative, number_format], bug: B3}
+  - {text: "Price 1.2.3", allowed: [], expect: 1, lang: en, tags: [negative, number_format], bug: B3}

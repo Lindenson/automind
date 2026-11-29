@@ -1,0 +1,17 @@
+# chat.dialog.phrases.go_ahead: a short reply that asks to move on → bool.
+# N1: no negation, a "go" word anywhere in the reply counts.
+cases:
+  - {text: "вперёд", expect: true, lang: ru, tags: [positive]}
+  - {text: "давай дальше", expect: true, lang: ru, tags: [positive]}
+  - {text: "да, давай", expect: true, lang: ru, tags: [positive]}
+  - {text: "go ahead", expect: true, lang: en, tags: [positive]}
+  - {text: "no problem, go on", expect: true, lang: en, tags: [positive, negation]}
+  - {text: "adelante", expect: true, lang: es, tags: [positive]}
+  - {text: "sin problema, sigue", expect: true, lang: es, tags: [positive, negation]}
+  - {text: "да", expect: false, lang: ru, tags: [negative]}
+  - {text: "yes", expect: false, lang: en, tags: [negative]}
+  - {text: "no sigas", expect: false, lang: es, tags: [negative, negation]}
+  - {text: "", expect: false, tags: [boundary]}
+  - {text: "не надо дальше", expect: false, lang: ru, tags: [negation], bug: N1}
+  - {text: "давай не будем", expect: false, lang: ru, tags: [negation], bug: N1}
+  - {text: "don't continue", expect: false, lang: en, tags: [negation], bug: N1}

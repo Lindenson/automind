@@ -1,0 +1,14 @@
+# chat.domain.understanding.energy_figures_of: the person's own consumption figures → [[kind, value], ...].
+# B8: no digit boundary ("1120 km" → 120); a second figure in the phrase is lost.
+cases:
+  - {text: "в гибридном режиме 5,5 л", expect: [["CS", 5.5]], lang: ru, tags: [positive, number_format]}
+  - {text: "18 кВт·ч на 100", expect: [["KWH", 18.0]], lang: ru, tags: [positive]}
+  - {text: "на электричестве проезжаю 70 км", expect: [["RANGE", 70.0]], lang: ru, tags: [positive]}
+  - {text: "real consumption 6.5 l/100km", expect: [["FUEL", 6.5]], lang: en, tags: [positive]}
+  - {text: "Ateca gasta 7,5 l/100 km", expect: [["FUEL", 7.5]], lang: es, tags: [positive, number_format]}
+  - {text: "мотор 1.5 л", expect: [], lang: ru, tags: [negative]}
+  - {text: "батарея 18 кВт·ч", expect: [], lang: ru, tags: [negative]}
+  - {text: "on battery I do 50 km a day", expect: [], lang: en, tags: [negative]}
+  - {text: "на электричестве 1120 km", expect: [], lang: ru, tags: [boundary], bug: B8}
+  - {text: "расход 7 л по трассе, 9 в городе", expect: [["FUEL", 7.0], ["FUEL", 9.0]], lang: ru, tags: [positive], bug: B8}
+  - {text: "Ateca gasta 7,5 l, а у Kia 8 л", expect: [["FUEL", 7.5], ["FUEL", 8.0]], lang: ru, tags: [positive, mixed_language], bug: B8}
