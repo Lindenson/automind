@@ -143,7 +143,7 @@ def runner(saver, llm, search, estimator=None):
     ports = make_ports(llm=llm, search=search)
     if estimator is not None:
         ports.estimator = estimator
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def llm_for_research():

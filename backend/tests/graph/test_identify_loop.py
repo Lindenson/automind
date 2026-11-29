@@ -25,7 +25,7 @@ def _ru(delta: dict) -> dict:
 
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def _questions(text: str) -> str:

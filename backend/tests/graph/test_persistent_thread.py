@@ -22,7 +22,7 @@ def new_runner(saver, llm):
     from tests.fakes.fixture_search import FixtureSearch
 
     return ChatRunner(
-        build_graph(saver, tools=[]),
+        build_graph(saver),
         make_ports(llm=llm, search=FixtureSearch("empty")),
         budget_factory(),
         messages=MessageRepo(),

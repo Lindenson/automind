@@ -31,7 +31,7 @@ async def _seed_ateca() -> None:
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
     ports.estimator = FixedEstimator(eur_per_job=0.2)  # research waits for a cost confirmation: nothing runs
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def test_engine_in_trim_hint_moves_to_engine_hint() -> None:

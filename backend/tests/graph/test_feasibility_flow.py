@@ -54,7 +54,7 @@ async def _seed_cached_racer(price: float = 45000):
 
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def test_over_budget_new_car_gets_a_verdict_before_the_report(saver):

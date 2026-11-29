@@ -15,7 +15,7 @@ from .conftest import budget_factory, forget_make, make_ports
 
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def test_brand_explanation_while_a_question_is_pending_stays_in_the_intake(saver):

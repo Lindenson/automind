@@ -16,7 +16,7 @@ pytestmark = pytest.mark.usefixtures("fresh_variant")
 
 def runner(saver, llm, **limits):
     ports = make_ports(llm=llm, search=FixtureSearch("racer"))
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(**limits), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(**limits), messages=MessageRepo())
 
 
 async def test_limit_asks_and_continue_finishes_the_research(saver, chat_id):

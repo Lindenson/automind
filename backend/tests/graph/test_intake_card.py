@@ -21,7 +21,7 @@ from .test_corrections import _seed_ateca
 def _runner(saver, llm):
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
     ports.estimator = FixedEstimator(eur_per_job=0.2)
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def _item(card: dict, key: str, field: str) -> dict:

@@ -103,7 +103,7 @@ async def test_advice_without_cars_gives_a_card_with_candidates(saver):
     llm.queue("interpreter", {"request": "compare", "language": "ru",
                               "delta": {"set_budget": {"max_eur": 25000, "intent": "NEW"}, "set_usage": ["FAMILY"]}})  # fmt: skip
     ports = make_ports(llm=llm, search=FixtureSearch("empty"))
-    rn = ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    rn = ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
     chat = str(uuid.uuid4())
     r = await rn.run_turn(chat, "посоветуй семейный кроссовер до 25к")
     assert "general" not in llm.roles_called()

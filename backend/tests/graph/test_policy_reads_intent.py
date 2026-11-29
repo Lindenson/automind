@@ -24,7 +24,7 @@ STOP = {"language": "ru", "goals": [{"kind": "stop"}], "reaction": "complaint"}
 def _runner(saver, llm: FakeLLM) -> ChatRunner:  # noqa: ANN001
     ports = dataclasses.replace(make_ports(llm=llm, search=FixtureSearch("empty")), understanding_shadow=True,
                                 understanding_decides=True)  # fmt: skip
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 def _llm() -> FakeLLM:

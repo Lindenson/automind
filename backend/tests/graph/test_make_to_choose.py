@@ -66,7 +66,7 @@ async def test_a_kia_to_replace_my_prado_proposes_kia_candidates(saver, reading)
     llm = FakeLLM()
     llm.responders["asker"] = lambda s, u: "Понял: подберу Kia на замену вашему Prado."
     llm.queue("interpreter", {"request": "compare", "language": "ru", "delta": READINGS[reading]})
-    rn = ChatRunner(build_graph(saver, tools=[]), make_ports(llm=llm, search=FixtureSearch("empty")),
+    rn = ChatRunner(build_graph(saver), make_ports(llm=llm, search=FixtureSearch("empty")),
                     budget_factory(), messages=MessageRepo())  # fmt: skip
     chat = str(uuid.uuid4())
     r = await rn.run_turn(chat, TEXT)

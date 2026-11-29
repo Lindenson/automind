@@ -356,7 +356,6 @@ duck|chat/application/services/report/stages/verdict.py|_reg_year:model_year_fro
 duck|chat/application/services/report/stages/verdict.py|judge:make
 duck|chat/application/services/report/stages/verdict.py|judge:t_0_100
 duck|chat/application/services/report/stages/verdict.py|verdict_extras:region_code
-duck|chat/dialog/agents.py|scoped_tools:name
 duck|chat/domain/case/fit.py|Fit.from_case:price_eur
 duck|chat/domain/identification/ladder/model.py|wanted_of:displacement_l
 duck|chat/domain/identification/ladder/model.py|wanted_of:family

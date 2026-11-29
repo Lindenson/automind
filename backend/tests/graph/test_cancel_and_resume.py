@@ -35,7 +35,7 @@ pytestmark = pytest.mark.usefixtures("fresh_variant")
 
 def runner(saver, llm, search):
     ports = make_ports(llm=llm, search=search)
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def jobs_of(turn_id):

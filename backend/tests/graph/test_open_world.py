@@ -38,7 +38,7 @@ def _ru(delta: dict, request: str = "compare") -> dict:
 async def _runner(saver, llm):
     await forget_make("BYD")
     ports = replace(make_ports(llm=llm, search=FixtureSearch("byd")), lineup=lineup.get_lineup)
-    return ChatRunner(build_graph(saver, tools=[]), ports, budget_factory(), messages=MessageRepo())
+    return ChatRunner(build_graph(saver), ports, budget_factory(), messages=MessageRepo())
 
 
 async def test_brand_only_offers_its_spanish_lineup_family_suvs_first(saver):

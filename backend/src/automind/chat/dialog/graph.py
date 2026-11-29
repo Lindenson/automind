@@ -26,8 +26,6 @@ from automind.chat.dialog.policy import policy_targets, route_of
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
 
-MCP_TOOLS: list[Any] = []  # set by the API lifespan (persistent MCP stdio session)
-
 # --- nodes outside the confirmations (each declares its id, contract and retry with @node, chat.dialog.contract) ---
 NODES: tuple[AnyNode, ...] = (
     understand.load_case_node,
@@ -78,7 +76,7 @@ def contracted_nodes() -> tuple[AnyNode, ...]:
     return NODES + tuple(n for c in CONFIRMATIONS for n in c.nodes(confirm.wait_node))
 
 
-def build_graph(checkpointer: Any = None, tools: list[Any] | None = None) -> Any:
+def build_graph(checkpointer: Any = None) -> Any:
     """The compiled turn graph on `checkpointer` (None: in memory). Every node records itself in the turn's path and
     checks its contract (`@node`); a node with `Retry.PROVIDER` retries a transient provider failure once."""
     g = StateGraph(TurnState, context_schema=TurnContext)

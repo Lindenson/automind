@@ -69,7 +69,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with AsyncExitStack() as stack:
         saver = await stack.enter_async_context(checkpointer())
         tools = await _mcp_tools(stack)
-        hub.MCP_TOOLS[:] = tools
         bus = EventBus(EventRepo())
         messages = MessageRepo()
         app.state.mcp_tools = tools
@@ -80,7 +79,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.cases = CaseRepo()
         app.state.turns = TurnRepo()
         app.state.runner = ChatRunner(
-            hub.build_graph(saver, tools), live_ports(bus, load_prompts()), new_budget, messages=messages
+            hub.build_graph(saver), live_ports(bus, load_prompts()), new_budget, messages=messages
         )
         try:  # spec 010 US8: the source registry starts from favourites and the 009 survey
             seeded = await seed_if_empty()

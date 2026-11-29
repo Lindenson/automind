@@ -19,7 +19,7 @@ async def _first(saver, text, interpretation):
     for role in ("asker", "reporter", "answerer", "general"):
         llm.responders[role] = lambda s, u: "Понял."
     llm.queue("interpreter", interpretation)
-    rn = ChatRunner(build_graph(saver, tools=[]), make_ports(llm=llm, search=FixtureSearch("empty")), budget_factory(),
+    rn = ChatRunner(build_graph(saver), make_ports(llm=llm, search=FixtureSearch("empty")), budget_factory(),
                     messages=MessageRepo())  # fmt: skip
     chat = str(uuid.uuid4())
     await rn.run_turn(chat, text)
