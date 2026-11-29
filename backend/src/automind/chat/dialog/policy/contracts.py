@@ -13,7 +13,7 @@ from typing import ClassVar, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from automind.chat.domain.case import CaseFile
-from automind.chat.domain.decision import Action, CarState, PolicyConfig
+from automind.chat.domain.decision import Action, CarState, PolicyConfig, ResearchStatus
 from automind.chat.domain.understanding.intent import Intent
 
 MAX_QUESTIONS = 3
@@ -74,8 +74,7 @@ class Situation(BaseModel):
     cars: tuple[CarFacts, ...]
     cost_estimate_eur: Decimal | None = Field(ge=0)  # the research estimate in euros, to the cent
     last_fingerprint: str | None
-    cost_approved: bool
-    research_declined: bool  # declined by the person or already done this turn (spec 015 PL5 splits the two)
+    research: ResearchStatus  # where the research stands: done, declined, approved for this plan and sum, pending
     case_changed: bool
     feasibility_pending: bool
     pass_no: int = Field(ge=1)

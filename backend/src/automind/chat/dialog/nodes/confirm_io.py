@@ -75,16 +75,18 @@ class ResumeIn(NodeIn):
 
 
 class PlanResumeIn(ResumeIn):
-    """An answer to a question about the research plan: the plan (its key remembers a refusal)."""
+    """An answer to a question about the research plan: the plan and its estimate (a yes or a no is bound to them)."""
 
     research_plan: SkipValidation[PlanState | None] = None
+    cost_estimate: float | None = None
 
 
 class CostResumeIn(NodeIn):
-    """The cost answer and the plan it answers (its key remembers a refusal)."""
+    """The cost answer and the plan and estimate it answers (a yes or a no is bound to them)."""
 
     resume: SkipValidation[JsonObject | None] = None
     research_plan: SkipValidation[PlanState | None] = None
+    cost_estimate: float | None = None
 
 
 class VariantsAppliedOut(NodeOut):
@@ -107,8 +109,6 @@ class ResearchAnsweredOut(NodeOut):
     confirm_payload: SkipValidation[JsonObject | None]
     resume: SkipValidation[JsonObject | None]
     user_text: str = ""
-    cost_approved: bool = False
-    research_declined: bool = False
 
 
 class CostIn(NodeIn):

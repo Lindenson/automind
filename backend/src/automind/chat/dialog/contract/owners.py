@@ -89,8 +89,7 @@ OWNERS: Final[Mapping[str, Owner]] = {
     "assessed_version": Owner.one("assess"),
     "decision": Owner.one("policy"),
     "hops": Owner.one("policy"),
-    "cost_approved": Owner.shared("015 PL5: ResearchStatus", "apply_cost", "apply_intake"),
-    "research_declined": Owner.shared("015 PL5: ResearchStatus", "assess", "apply_cost", "apply_intake"),
+    "research_declined": Owner.one("assess"),  # a no is kept as `CaseFile.declined_plan` (spec 018 T303)
     # confirmations
     "confirm_payload": Owner.shared("C3: confirm section of each confirmation", *PREPARES, *APPLIES),
     "resume": Owner.shared("C3: confirm section of each confirmation", *WAITS, *APPLIES),

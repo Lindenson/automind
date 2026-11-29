@@ -10,8 +10,8 @@ import pytest
 
 from automind.chat.dialog.policy import situation_from
 from automind.chat.dialog.policy.goals import lead
-from automind.chat.domain.case import CaseCar, CaseFile
-from automind.chat.domain.decision import CarState, RequestKind
+from automind.chat.domain.case import Approval, CaseCar, CaseFile
+from automind.chat.domain.decision import CarState, RequestKind, ResearchStatus
 from automind.chat.domain.understanding.intent import Goal, GoalKind, Intent, IntentSource
 from automind.shared.contracts.json import JsonObject
 
@@ -26,7 +26,7 @@ class Facts:
     assessments: dict[str, JsonObject] = field(default_factory=lambda: {"car#1": FRESH})
     assessed_version: int | None = 3
     cost_estimate: float | None = None
-    cost_approved: bool | None = None
+    research_plan: JsonObject | None = None
     research_declined: bool | None = None
     research_done: bool | None = None
     case_changed: bool | None = True
@@ -48,7 +48,7 @@ def test_the_facts_of_a_consistent_pass() -> None:
     s = read.situation
     assert read.errors == ()
     assert s.car("car#1").data_fresh and s.pass_no == 2 and s.last_fingerprint == "fp"
-    assert s.research_declined and s.feasibility_pending and lead(s.intent) is GoalKind.COMPARE
+    assert s.research is ResearchStatus.DONE and s.feasibility_pending and lead(s.intent) is GoalKind.COMPARE
     assert s.intent.source is IntentSource.TEXT and s.intent.language == "ru"
 
 
@@ -89,3 +89,27 @@ def test_an_assessment_of_a_car_the_case_does_not_have_is_an_error() -> None:
 def test_cars_assessed_on_another_case_version_are_an_error(assessed: int | None) -> None:
     read = _read(Facts(assessed_version=assessed))
     assert [e.field for e in read.errors] == ["assessed_version"]
+
+
+PLAN = "x:price|x:specs"
+APPROVED = Approval(plan_key=PLAN, max_eur=Decimal("0.50"))
+
+
+@pytest.mark.parametrize(("approval", "key", "estimate", "declined", "done", "status"), [
+    (None, "", None, False, False, ResearchStatus.NOT_NEEDED),
+    (None, PLAN, 0.5, False, False, ResearchStatus.PENDING),
+    (APPROVED, PLAN, 0.5, False, False, ResearchStatus.APPROVED),
+    (APPROVED, "x:price", 0.2, False, False, ResearchStatus.APPROVED),  # what a round left of the approved plan
+    (APPROVED, PLAN, 0.51, False, False, ResearchStatus.PENDING),  # dearer than the yes
+    (APPROVED, f"{PLAN}|y:price", 0.5, False, False, ResearchStatus.PENDING),  # a car added after the yes (B2)
+    (APPROVED, PLAN, 0.5, True, False, ResearchStatus.DECLINED),
+    (APPROVED, PLAN, 0.5, True, True, ResearchStatus.DONE),
+])  # fmt: skip
+def test_research_status_binds_the_yes_to_the_plan_and_the_sum(
+    approval: Approval | None, key: str, estimate: float | None, declined: bool, done: bool, status: ResearchStatus
+) -> None:
+    """Spec 018 T303 (B2): a yes on the case covers only its plan's jobs (or fewer) at no more than its sum."""
+    case = _case()
+    case.approval = approval
+    facts = Facts(research_plan={"key": key}, cost_estimate=estimate, research_declined=declined, research_done=done)
+    assert _read(facts, case).situation.research is status

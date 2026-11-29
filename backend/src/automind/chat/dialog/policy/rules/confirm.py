@@ -4,11 +4,11 @@ R7), then any variant that is ambiguous, used or new to the catalogue."""
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import ClassVar
+from typing import ClassVar, assert_never
 
 from automind.chat.dialog.policy.contracts import CarFacts, RuleOutcome, Situation, Stage, fire, skip
 from automind.chat.domain.case import CaseCar
-from automind.chat.domain.decision import Action, PolicyConfig
+from automind.chat.domain.decision import Action, PolicyConfig, ResearchStatus
 
 
 class IntakeCard:
@@ -32,7 +32,7 @@ class IntakeCard:
         chosen_by_us = bool(case.candidates)  # spec 007 US7: candidates the person did not name are confirmed
         stale = any(not s.car(c.key).data_fresh for c in case.cars)
         asked = bool(case.intake.last_questions)
-        research_ahead = stale and not s.research_declined and (asked or est >= cfg.confirm_threshold_eur)
+        research_ahead = stale and _research_open(s.research) and (asked or est >= cfg.confirm_threshold_eur)
         if not (proposed or chosen_by_us or research_ahead):
             return skip(self, "nothing to confirm: no proposal, no candidates, no research ahead")
         return fire(self, Action.confirm_intake([c.key for c in case.cars], over_cap=est > cfg.hard_cap_eur,
@@ -62,3 +62,14 @@ def needs_confirmation(car: CaseCar, facts: CarFacts) -> bool:
     if car.resolution == "PROPOSED":
         return True  # a proposed variant (catalog or resolver) is confirmed by the person, never silently (spec 005)
     return facts.ambiguous or car.condition == "USED" or not facts.in_catalog
+
+
+def _research_open(status: ResearchStatus) -> bool:
+    """Whether research may still start this turn: not done and not declined."""
+    match status:
+        case ResearchStatus.DONE | ResearchStatus.DECLINED:
+            return False
+        case ResearchStatus.APPROVED | ResearchStatus.PENDING | ResearchStatus.NOT_NEEDED:
+            return True
+        case _:
+            assert_never(status)

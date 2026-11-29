@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
+from automind.chat.domain.case.approval import Approval
 from automind.chat.domain.case.car import CaseCar, Choice
 from automind.chat.domain.case.enums import (
     BASIS_RANK,
@@ -87,6 +88,7 @@ class CaseFile(BaseModel):
     prediction: Prediction | None = None
     asked: list[QuestionKind] = Field(default_factory=list)  # question kinds already asked (one round, FR-005)
     declined_plan: str | None = None  # research plan the user declined; not offered again until it changes
+    approval: Approval | None = None  # the yes to a research cost: its plan and sum (spec 018 B2), until it runs
     pending: Pending | None = None
     # spec 004 FR-029: all cars are compared at one equipment level (base unless the user named a version)
     compare_level: Literal["BASE", "MID", "TOP"] = "BASE"

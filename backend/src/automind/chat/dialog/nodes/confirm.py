@@ -42,7 +42,7 @@ from automind.chat.dialog.phrases import PHRASES, t
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
-from automind.chat.domain.case import CaseFile, Choice, Pending
+from automind.chat.domain.case import Approval, CaseFile, Choice, Pending
 from automind.chat.domain.turn import Role
 from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.chat.domain.understanding.open_question import Asked
@@ -284,12 +284,28 @@ async def apply_cost(inp: CostResumeIn, c: TurnContext) -> ResearchAnsweredOut:
             return ResearchAnsweredOut(user_text=answer.get("text") or "", confirm_payload=None, resume=None,
                                        route="interpret")  # fmt: skip
         choice = "run" if typed is TypedAnswer.YES else "skip"
-    approved = choice in ("run", "yes", "confirm")
-    if not approved:  # remember the refusal for this plan, so the same offer is not repeated every turn
-        case.declined_plan = (inp.research_plan or {}).get("key")
+    if choice in ("run", "yes", "confirm"):
+        _approve(case, inp.research_plan, inp.cost_estimate)
+        await c.save_case(case, ["research approved"], publish=False)
+    else:
+        _decline(case, inp.research_plan)
         await c.save_case(case, ["research declined"], publish=False)
-    return ResearchAnsweredOut(route="assess", cost_approved=approved, research_declined=not approved,
-                               confirm_payload=None, resume=None)  # fmt: skip
+    return ResearchAnsweredOut(route="assess", confirm_payload=None, resume=None)
+
+
+def _approve(case: CaseFile, plan: PlanState | None, estimate: float | None) -> None:
+    """The person's yes to the research of `plan` at `estimate`, kept on the case: it covers this plan and this sum
+    only (spec 018 T303, B2)."""
+    case.approval, case.declined_plan = Approval.of(_plan_key(plan), estimate), None
+
+
+def _decline(case: CaseFile, plan: PlanState | None) -> None:
+    """The person's no to the research of `plan`, remembered so the same offer is not repeated every turn."""
+    case.approval, case.declined_plan = None, _plan_key(plan) or None
+
+
+def _plan_key(plan: PlanState | None) -> str:
+    return str((plan or {}).get("key") or "")
 
 
 def _areas(plan: PlanState | None) -> list[str]:
@@ -453,13 +469,14 @@ async def _card_confirmed(c: TurnContext, case: Any, inp: PlanResumeIn, *, resea
     case.pending = None
     await record_intake(c, "CONFIRMED")
     if research:
+        _approve(case, inp.research_plan, inp.cost_estimate)
         await c.save_case(case, ["cars and research confirmed"])
         await agreed(c, case, inp.language)
-        return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess", cost_approved=True)
-    case.declined_plan = (inp.research_plan or {}).get("key")  # "not now": the cars stay, no research
+        return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess")
+    _decline(case, inp.research_plan)  # "not now": the cars stay, no research
     await c.save_case(case, ["cars confirmed, research declined"])
     await agreed(c, case, inp.language)
-    return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess", research_declined=True)
+    return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess")
 
 
 # --- the "Agreed" entry (spec 010 FR-035) ---------------------------------------------------------------------

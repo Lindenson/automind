@@ -26,7 +26,7 @@ from automind.chat.dialog.policy.goals import intent_of_request
 from automind.chat.domain.case import CaseFile
 from automind.chat.domain.case.car import CaseCar, Constraints
 from automind.chat.domain.case.casefile import Pending, Shown
-from automind.chat.domain.decision import PolicyConfig
+from automind.chat.domain.decision import PolicyConfig, ResearchStatus
 from automind.chat.domain.understanding.intent import Intent
 from tests.eval.understanding.fixture_models import CarFixture, CaseFixture, PendingFixture
 from tests.eval.understanding.schema import Case
@@ -199,7 +199,7 @@ def _situation(case: CaseFile, intent: Intent, fx: CaseFixture, pending: Pending
     return Situation(
         case=case, intent=intent, cars=tuple(_car_facts(c, known.get(c.key), fx.report_shown) for c in case.cars),
         cost_estimate_eur=Decimal(cost.group(1).replace(",", ".")) if cost else None,
-        last_fingerprint="eval-report" if fx.report_shown else None, cost_approved=False, research_declined=False,
+        last_fingerprint="eval-report" if fx.report_shown else None, research=ResearchStatus.PENDING,
         case_changed=bool(changes), feasibility_pending=False, pass_no=1,
     )  # fmt: skip
 

@@ -143,9 +143,13 @@ async def next_round(inp: NothingIn, c: TurnContext) -> NothingOut:
 
 @node("after_research", reads=AfterResearchIn, writes=AfterResearchOut)
 async def after_research(inp: AfterResearchIn, c: TurnContext) -> AfterResearchOut:
-    """The research done: its notices (incomplete jobs, areas short of data); a "find it" that found nothing more
-    remembers the car and area so it is not offered again."""
+    """The research done: its notices (incomplete jobs, areas short of data); the yes to its cost is used up (a later
+    plan is asked again, spec 018 T303); a "find it" that found nothing more remembers the car and area so it is not
+    offered again."""
     case = await c.case()
+    if case.approval is not None:
+        case.approval = None
+        await c.save_case(case, ["research approval used"], publish=False)
     notices, short = _service(c).conclude(case, inp.research_results, list(inp.notices), inp.language,
                                           WORDING)  # fmt: skip
     if not (inp.request_kind in ("research_more", "critique") and short):
