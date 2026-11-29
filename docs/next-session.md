@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; next = F0, task T300)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300 done (ADR-044); next = F0 T301)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -11,6 +11,10 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
 
 - Specs 013 (S4c on), 014 (C3, C4), 015 (PL4, PL5), 016 (N2–N5), 017 are **frozen**; their open items are mapped in
   018 spec §E. 012 stays parked.
+- **T300 done**: `docs/adr/ADR-044-test-strategy.md` — source §18 levels on today's harness; golden data in
+  `backend/tests/golden/<area>/` (`text_helpers/`, `guard/`, `extract/<x>/<lang>.yaml`), bugs as strict xfail with
+  `xfail_strict = true` (set in T301); mutmut nightly via `scripts/mutation.sh` from T313; LLM evals N = 5 on prompt/
+  schema/model changes, N = 1 nightly.
 - Order: **F0 → F1 → F2 → F4a → F3 → F4b → F5**. Start: T300 (ADR-044 test strategy), T301 (golden files + strict
   xfails for the bugs of source §19), then T302 B1, T303 B2, T304 B3+B4, T305 B10+B21, T306.
 - Checked on main `daa39d0`: B1 present (run: "давайте остановимся" → yes, "ok but stop" → yes, "no problem, go on"

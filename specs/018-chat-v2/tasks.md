@@ -11,7 +11,7 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
 
 ## F0 — Safety net and critical bugs
 
-- [ ] T300 ADR-044 (src ADR-12, test strategy): levels of src §18 mapped onto today's harness (V1); mutation testing
+- [x] T300 ADR-044 (src ADR-12, test strategy): levels of src §18 mapped onto today's harness (V1); mutation testing
   with `mutmut` nightly on new domain packages (`scripts/mutation.sh`, host crontab like `eval_understanding.sh`);
   N-run LLM evals; where golden files live (`backend/tests/golden/<area>/`).
 - [ ] T301 Golden files of today's text helpers and guard, each bug of src §19 as a strict xfail with its example:
