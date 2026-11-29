@@ -1,5 +1,5 @@
 # chat.dialog.guard.check_numbers (through _token_ok) → the number of sentences dropped for a number not in `allowed`.
-# B3: fail-open — a number token the reader cannot read counts as checked.
+# B3 (fixed, T304): fail-closed — a number token the reader cannot read is a violation.
 cases:
   - {text: "Цена 45 000 €", allowed: [45000.0], expect: 0, lang: ru, tags: [positive, number_format]}
   - {text: "Цена 45 000 €", allowed: [44980.0], expect: 0, lang: ru, tags: [positive, number_format]}
@@ -9,6 +9,8 @@ cases:
   - {text: "мощность 205 л.с.", allowed: [204.0], expect: 1, lang: ru, tags: [negative]}
   - {text: "10 л/100 км", allowed: [6.7], expect: 1, lang: ru, tags: [negative]}
   - {text: "10 лет", allowed: [6.7], expect: 1, lang: ru, tags: [negative]}
-  - {text: "Цена 99.99.99 €", allowed: [], expect: 1, lang: ru, tags: [negative, number_format], bug: B3}
-  - {text: "12.34.5 л", allowed: [], expect: 1, lang: ru, tags: [negative, number_format], bug: B3}
-  - {text: "Price 1.2.3", allowed: [], expect: 1, lang: en, tags: [negative, number_format], bug: B3}
+  - {text: "Цена 99.99.99 €", allowed: [], expect: 1, lang: ru, tags: [negative, number_format]}
+  - {text: "12.34.5 л", allowed: [], expect: 1, lang: ru, tags: [negative, number_format]}
+  - {text: "Price 1.2.3", allowed: [], expect: 1, lang: en, tags: [negative, number_format]}
+  - {text: "Субсидия до 31.12.2026.", allowed: [2026.0], expect: 1, lang: ru, tags: [negative, number_format]}
+  - {text: "Price 1.234.567 €", allowed: [1234567.0], expect: 0, lang: en, tags: [positive, number_format]}

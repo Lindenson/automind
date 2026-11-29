@@ -1,10 +1,15 @@
 # chat.dialog.guard.numbers_in: every value the facts may hold → sorted list.
-# B4: digits of UUIDs, dates, URLs, fingerprints and key names enter the allowed pool.
+# B4 (fixed, T304): no digits of UUIDs, dates, URLs, fingerprints or key names in the allowed pool.
 cases:
   - {facts: {price: 45000, kw: 150, consumption: 6.5}, expect: [6.5, 150.0, 45000.0], tags: [positive]}
   - {facts: {price: "€3.550"}, expect: [3550.0], tags: [positive, number_format]}
-  - {facts: {id: "3f2a9c1e-14d7-4b21-8e55-91a0c27b37de", price: 45000}, expect: [45000.0], tags: [service], bug: B4}
-  - {facts: {fetched: "2026-11-29", price: 45000}, expect: [45000.0], tags: [service], bug: B4}
-  - {facts: {url: "https://example.es/coche/12345?v=7", kw: 150}, expect: [150.0], tags: [service], bug: B4}
-  - {facts: {fingerprint: "a91f0c33e2", kw: 150}, expect: [150.0], tags: [service], bug: B4}
-  - {facts: {l100: 6.5}, expect: [6.5], tags: [service], bug: B4}
+  - {facts: {id: "3f2a9c1e-14d7-4b21-8e55-91a0c27b37de", price: 45000}, expect: [45000.0], tags: [service]}
+  - {facts: {fetched: "2026-11-29", price: 45000}, expect: [45000.0], tags: [service]}
+  - {facts: {url: "https://example.es/coche/12345?v=7", kw: 150}, expect: [150.0], tags: [service]}
+  - {facts: {fingerprint: "a91f0c33e2", kw: 150}, expect: [150.0], tags: [service]}
+  - {facts: {l100: 6.5}, expect: [6.5], tags: [service]}
+  - {facts: {id: "3f2a9c1e-14d7-4b21-8e55-91a0c27b37de", retrieved_at: "2026-11-29T08:15:00+00:00", kw: 150}, expect: [150.0], tags: [service]}
+  - {facts: {cars: [{car_id: "car7", label: "Prado J150", sources: [{url: "https://x.es/a/99", name: "Autobild 2024"}]}]}, expect: [150.0, 2024.0], tags: [service, positive]}
+  - {facts: {note: "see https://x.es/p/42 and hash 0be4f9a1c2d3", price: 45000}, expect: [45000.0], tags: [service]}
+  - {facts: {source_count: 3, hybrid: true, missing: null}, expect: [3.0], tags: [positive, boundary]}
+  - {facts: "persona buyer; age 35; budget up to €30000; car1: Toyota RAV4 [used, ~2019]", expect: [1.0, 4.0, 35.0, 2019.0, 30000.0], tags: [positive]}

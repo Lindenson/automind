@@ -779,7 +779,6 @@ order|chat/application/services/report/blocks/electric.py|build
 order|chat/application/services/report/blocks/intake_card.py|apply_edit
 order|chat/application/services/report/blocks/intake_card.py|build_card
 order|chat/dialog/guard.py|Violation
-order|chat/dialog/guard.py|check_numbers
 order|chat/dialog/guard.py|drop_sentences
 order|chat/dialog/guard.py|report_violations
 order|chat/dialog/guard.py|saving_for_costlier
