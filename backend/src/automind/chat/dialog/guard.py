@@ -8,7 +8,6 @@ sides, and every check splits sentences the same way, never after an abbreviatio
 
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
@@ -88,22 +87,33 @@ def sentences(line: str) -> list[str]:
     return [x for x in out if x]
 
 
+# Service values carry digits that are not figures (B4): ids, UUIDs, dates, URLs, fingerprints. A value under such a
+# key is never read; such a token inside free text is cut before the scan.
+_SERVICE_KEY = re.compile(r"^(?:id|uuid|key|hash|fingerprint|url|href|source|today|as_of)$|_(?:id|key|hash|url|at)$",
+                          re.I)  # fmt: skip
+_SERVICE_TOKEN = re.compile(
+    r"https?://\S+|www\.\S+"  # URLs
+    r"|\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"  # UUIDs
+    r"|\b\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+(?:Z|[+-]\d{2}:?\d{2})?)?\b"  # ISO dates and datetimes
+    r"|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{8,}\b",  # hex fingerprints and hashes
+    re.I,
+)
+
+
 def numbers_in(obj: Any) -> set[float]:
-    """Every value the facts may hold. An amount of euros written "€3.550" is 3 550, never 3.55 (our formatting
-    groups thousands with a point), so a single 3-digit group next to a euro sign has its thousands reading only."""
-    text = obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False, default=str)
-    out: set[float] = set()
-    for m in _FACT_RE.finditer(text):
-        token = m.group(1)
-        money = _MONEY_AROUND.search(text[max(0, m.start() - 4) : m.start()]) or _MONEY_AROUND.search(
-            text[m.end() : m.end() + 4])  # fmt: skip
-        if money and _THOUSANDS_ONLY.fullmatch(token):
-            out.add(float(_SEPARATOR.sub("", token)))
-        else:
-            out |= readings(token)
-        if m.group(2):
-            out |= readings(token, m.group(2))
-    return out
+    """Every value the facts may hold, from their typed numbers and the text of their strings (B4: never a JSON
+    dump, so no key name such as "l100" and no service value — an id, UUID, date, URL or fingerprint — gives a
+    number). An amount of euros written "€3.550" is 3 550, never 3.55 (our formatting groups thousands with a
+    point), so a single 3-digit group next to a euro sign has its thousands reading only."""
+    if isinstance(obj, bool) or obj is None:
+        return set()
+    if isinstance(obj, int | float | Decimal):
+        return {float(obj)}
+    if isinstance(obj, dict):
+        return {x for k, v in obj.items() if not _SERVICE_KEY.search(str(k)) for x in numbers_in(v)}
+    if isinstance(obj, list | tuple | set | frozenset):
+        return {x for v in obj for x in numbers_in(v)}
+    return _numbers_in_text(_SERVICE_TOKEN.sub(" ", str(obj)))
 
 
 def written(token: str, mult: str | None = None) -> set[tuple[Decimal, Decimal]]:
@@ -133,11 +143,6 @@ def equal_at_precision(fact: float, value: Decimal, step: Decimal) -> bool:
     except InvalidOperation:
         return False
     return rounded == value
-
-
-def _token_ok(m: re.Match[str], allowed: set[float]) -> bool:
-    vals = written(m.group(1), m.group(2))
-    return not vals or any(equal_at_precision(a, v, step) for v, step in vals for a in allowed)
 
 
 _LIST_MARK = re.compile(r"^\s*(?:\d{1,2}[.)]|[-*•])\s+")
@@ -366,3 +371,27 @@ def violations_prompt(bad: list[Violation]) -> str:
     }
     lines = [f'- "{v.sentence}" — {why[v.rule].format(topic=v.topic)}' for v in bad]
     return "Rewrite the text. These sentences contradict the validated data:\n" + "\n".join(lines)
+
+
+# --- number readers of the check above ---------------------------------------------------------------------------
+
+
+def _numbers_in_text(text: str) -> set[float]:
+    out: set[float] = set()
+    for m in _FACT_RE.finditer(text):
+        token = m.group(1)
+        money = _MONEY_AROUND.search(text[max(0, m.start() - 4) : m.start()]) or _MONEY_AROUND.search(
+            text[m.end() : m.end() + 4])  # fmt: skip
+        if money and _THOUSANDS_ONLY.fullmatch(token):
+            out.add(float(_SEPARATOR.sub("", token)))
+        else:
+            out |= readings(token)
+        if m.group(2):
+            out |= readings(token, m.group(2))
+    return out
+
+
+def _token_ok(m: re.Match[str], allowed: set[float]) -> bool:
+    """Fail-closed (B3): a number token no reading can parse ("99.99.99", "1.2.3") is a violation, never checked."""
+    vals = written(m.group(1), m.group(2))
+    return bool(vals) and any(equal_at_precision(a, v, step) for v, step in vals for a in allowed)
