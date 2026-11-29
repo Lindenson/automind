@@ -199,7 +199,7 @@ default on) → S4b (T041 policy on `Intent`, stop, ANSWER_AND_REASK) → S4c (T
   for that confirmation, the router leads to its `apply_*` with the ready answer (014 T130 adds this target to
   `UnderstandOut.next()`). The pending closes only when answered or when the topic changes (rule: owner's decision
   G5). `report_saved` → `Intent(source="system")`, never a person's intent.
-- [ ] T041 Policy reads `Intent` **on spec 015's `Rule`/`Situation`/`Decision`** (015 PL1–PL3 done first):
+- [x] T041 Policy reads `Intent` **on spec 015's `Rule`/`Situation`/`Decision`** (015 PL1–PL3 done first):
   `Situation.intent` replaces `request` (one, not both); new rules are `Rule` classes with `RuleOutcome` reasons;
   `AnswerOrReport` split into goal rules here (015 D3); `ANSWER_AND_REASK` added to `ActionKind` and `ROUTES` (015
   T203 completeness test). Behaviour: goals without preconditions answered first;
@@ -210,6 +210,19 @@ default on) → S4b (T041 policy on `Intent`, stop, ANSWER_AND_REASK) → S4c (T
   Also fixes the live miss of 2026-11-27 (chat eb81dd90 t2): a complaint/correction with an unchanged case and no
   report yet answered "nothing changed since the last report" — remove the strict xfail
   `tests/unit/chat/dialog/policy/test_policy_known_bugs.py`.
+  Done 2026-11-29 (PR "013-s4b-policy-intent"): `Situation.intent` (no `request`); typed words the understanding
+  decided carry their `Intent` (state key `intent`, written by `interpret`); buttons, the fallback interpreter and
+  the report after a timeout read their request as an intent (`policy/goals.intent_of_request`; `Intent.ui_action`
+  keeps the panel edit). Rules: `stop` (stage STOP; a stop beside a goal with preconditions is a change of topic),
+  `answer_and_reask` (a message that only talks — general question, thanks, complaint — or a general question beside
+  its goal, G6, while the intake asks → general answer + "Теперь вернёмся к сравнению:" + the questions shown again,
+  no attempt counted), `AnswerOrReport` split into `research_more`, `critique`, `nothing_to_correct` (never before a
+  report: eb81dd90 xfail removed), `feasibility`, `follow_up`, `unchanged`, `report`. Nodes `answer_and_reask`,
+  `stop` (pending closed, case kept). `ActionKind` + `ANSWER_AND_REASK`, `STOP`; the web client's `ActionSchema`
+  lists every kind (it dropped unknown ones — `FEASIBILITY` from `alternatives` was dropped too). Old
+  `policy_decisions` rows replay (`request` read as the intent). Regression 10 000: only the two listed changes.
+  Not yet: a question naming its reason in every ASK ("Чтобы сравнить, нужен год Prado") — only the re-ask has a
+  lead; a general question beside a goal with nothing to ask is not answered (the goal runs) — T044 measures it.
 - [ ] T042 `apply_*` confirmation nodes and `research.apply_limit` take a ready `PendingAnswer` / `UiAction`; text
   always via `understand`. Word lists in `phrases.py` (`_YES/_NO/_CHOOSE/_GO`, `yes_or_no`, `choose_for_me`,
   `go_ahead`) only in the degraded mode (model down) and only on an exact whole-phrase match; no match → the soft

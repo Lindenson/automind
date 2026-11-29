@@ -43,7 +43,9 @@ class IntentResolver:
     def from_ui(self, action: UiAction, ctx: Context, language: str, changes: CaseDelta | None = None) -> Intent:
         """The intent of a button: what it answers or asks for, `changes` it carries (a car edit), checked against
         the open question (an answer to a question no longer open is dropped)."""
-        i = Intent(source=IntentSource.UI, language=language, case_changes=changes or CaseDelta())
+        i = Intent(
+            source=IntentSource.UI, language=language, ui_action=action.kind, case_changes=changes or CaseDelta()
+        )
         return stale_pending(option_from_ui(i, action, ctx), ctx)
 
 

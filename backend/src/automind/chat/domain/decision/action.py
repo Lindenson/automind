@@ -22,6 +22,8 @@ ActionKind = Literal[
     "FEASIBILITY",
     "CONFIRM_INTAKE",
     "SELECT_CANDIDATES",  # spec 007 US7: no car named, but a need and a budget: propose 2–3 cars
+    "ANSWER_AND_REASK",  # spec 013 T041: answer a goal without preconditions, then ask the open question again
+    "STOP",  # spec 013 T041: the person stopped the search or the question; the case is kept
 ]
 RequestKind = Literal[
     "compare",
@@ -113,6 +115,16 @@ class Action(BaseModel):
     def report(cls, reason: str, *, profile: bool = False) -> Action:
         """The report; `profile`: a single-car profile."""
         return cls(kind="REPORT", profile=profile, reason=reason)
+
+    @classmethod
+    def answer_and_reask(cls, questions: list[QuestionKind], cars: list[str], reason: str) -> Action:
+        """A general answer, then the questions still open about the cars named by key (asked again)."""
+        return cls(kind="ANSWER_AND_REASK", questions=questions, cars=cars, reason=reason)
+
+    @classmethod
+    def stop(cls, reason: str) -> Action:
+        """End the open question or search, say so; the case stays as it is."""
+        return cls(kind="STOP", reason=reason)
 
     @classmethod
     def rescore(cls, reason: str) -> Action:

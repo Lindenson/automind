@@ -165,6 +165,7 @@ class Intent(BaseModel):
 
     source: IntentSource
     language: str
+    ui_action: UiActionKind | None = None  # source ui: the button that sent it (a panel edit has no other trace)
     answer_to_pending: PendingAnswer | None = None
     goals: list[Goal] = Field(default_factory=list)
     reaction: Reaction | None = None

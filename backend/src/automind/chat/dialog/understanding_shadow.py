@@ -84,7 +84,7 @@ async def _decided(c: TurnContext, shadow: UnderstandingShadow, turn: ShadowTurn
         return reading
     i = as_interpretation(Intent.model_validate(rec.intent), understood)
     await _keep(shadow, rec, c)
-    return Reading(i, i.language)
+    return Reading(i, i.language, intent=rec.intent)
 
 
 def _shadow(c: TurnContext) -> UnderstandingShadow | None:

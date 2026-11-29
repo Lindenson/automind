@@ -9,8 +9,10 @@ from decimal import Decimal
 import pytest
 
 from automind.chat.dialog.policy import situation_from
+from automind.chat.dialog.policy.goals import lead
 from automind.chat.domain.case import CaseCar, CaseFile
 from automind.chat.domain.decision import CarState, RequestKind
+from automind.chat.domain.understanding.intent import Goal, GoalKind, Intent, IntentSource
 from automind.shared.contracts.json import JsonObject
 
 FRESH: JsonObject = {"state": CarState(in_catalog=True, data_fresh=True).model_dump()}
@@ -29,6 +31,8 @@ class Facts:
     research_done: bool | None = None
     case_changed: bool | None = True
     feasibility_pending: bool | None = None
+    intent: JsonObject | None = None
+    language: str | None = "ru"
 
 
 def _case(*keys: str) -> CaseFile:
@@ -44,7 +48,23 @@ def test_the_facts_of_a_consistent_pass() -> None:
     s = read.situation
     assert read.errors == ()
     assert s.car("car#1").data_fresh and s.pass_no == 2 and s.last_fingerprint == "fp"
-    assert s.research_declined and s.feasibility_pending and s.request == "compare"
+    assert s.research_declined and s.feasibility_pending and lead(s.intent) is GoalKind.COMPARE
+    assert s.intent.source is IntentSource.TEXT and s.intent.language == "ru"
+
+
+def test_the_understanding_s_intent_is_read_before_the_request() -> None:
+    """Spec 013 T041: typed words the understanding decided carry their intent; the request is the old path's."""
+    said = Intent(source=IntentSource.TEXT, language="ru", goals=[Goal(kind=GoalKind.STOP)])
+    s = _read(Facts(intent=said.model_dump(mode="json"))).situation
+    assert s.intent == said
+
+
+@pytest.mark.parametrize(
+    ("request_kind", "source"), [("rescore", IntentSource.UI), ("report_saved", IntentSource.SYSTEM)]
+)
+def test_a_button_and_the_system_keep_their_source(request_kind: RequestKind, source: IntentSource) -> None:
+    s = _read(Facts(request_kind=request_kind)).situation
+    assert s.intent.source is source and not s.intent.goals
 
 
 @pytest.mark.parametrize(("estimate", "eur"), [(None, None), (0.304, "0.30"), (0.305, "0.31"), (1.0, "1.00")])

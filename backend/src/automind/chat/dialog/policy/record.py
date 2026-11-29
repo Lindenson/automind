@@ -11,12 +11,14 @@ import hashlib
 import json
 from functools import cache
 from importlib.metadata import PackageNotFoundError, version
+from typing import cast
 
 from automind.chat.dialog.policy.contracts import Decision, Situation
 from automind.chat.dialog.policy.decide import RULES, decide
+from automind.chat.dialog.policy.goals import intent_of_request
 from automind.chat.dialog.policy.routes import route_of
 from automind.chat.domain.case import CaseFile
-from automind.chat.domain.decision import DecisionRecord, PolicyConfig, TrailStep
+from automind.chat.domain.decision import DecisionRecord, PolicyConfig, RequestKind, TrailStep
 from automind.shared.contracts.json import JsonObject
 
 
@@ -54,8 +56,13 @@ def record_of(d: Decision, s: Situation, cfg: PolicyConfig, *, chat_id: str, tur
 
 
 def situation_of(rec: DecisionRecord, case: CaseFile) -> Situation:
-    """The situation of a recorded pass, with `case` (the case at `rec.case_version`) put back."""
-    return Situation.model_validate({**rec.situation, "case": case})
+    """The situation of a recorded pass, with `case` (the case at `rec.case_version`) put back; a pass recorded
+    before spec 013 T041 keeps its `request`, read as the intent it stands for (`intent_of_request`)."""
+    data: dict[str, object] = {**rec.situation, "case": case}
+    if "request" in data:
+        request = data.pop("request")
+        data.setdefault("intent", intent_of_request(cast(RequestKind, request)).model_dump(mode="json"))
+    return Situation.model_validate(data)
 
 
 def replay(rec: DecisionRecord, case: CaseFile, cfg: PolicyConfig) -> Decision:

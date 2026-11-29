@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from automind.chat.dialog.policy.contracts import RuleOutcome, Situation, Stage, fire, skip
+from automind.chat.dialog.policy.goals import is_panel_edit, is_report_saved
 from automind.chat.domain.decision import Action, PolicyConfig
 from automind.chat.domain.fingerprint import fingerprint
 
@@ -34,7 +35,7 @@ class ReportAfterTimeout:
     requirement: ClassVar[str | None] = "spec 007 FR-029"
 
     def check(self, s: Situation, cfg: PolicyConfig) -> RuleOutcome:
-        if s.request != "report_saved":
+        if not is_report_saved(s.intent):
             return skip(self, "not a report after a timeout")
         if not any(c.variant_id for c in s.case.cars):
             return skip(self, "no car has a version")
@@ -50,7 +51,7 @@ class PanelEdit:
     requirement: ClassVar[str | None] = "spec 007 FR-012, FR-013"
 
     def check(self, s: Situation, cfg: PolicyConfig) -> RuleOutcome:
-        if s.request != "rescore":
+        if not is_panel_edit(s.intent):
             return skip(self, "not a panel edit")
         if not s.case.cars:
             return skip(self, "no cars in the case")

@@ -118,7 +118,7 @@ def test_written_values_are_the_objects_the_node_gave() -> None:
 def test_the_retry_setting_is_named_and_only_the_model_nodes_retry() -> None:
     assert Retry.PROVIDER.policy() is LLM_RETRY and Retry.NONE.policy() is None
     retried = {n.name for n in contracted_nodes() if n.retry is Retry.PROVIDER}
-    assert retried == {"interpret", "general", "answer", "report"}  # as the former (id, fn, True) tuples
+    assert retried == {"interpret", "general", "answer", "report", "answer_and_reask"}  # + spec 013 T041
 
 
 async def _notices(inp: Notices, c: object) -> NoticesOut:

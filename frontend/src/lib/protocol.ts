@@ -768,6 +768,8 @@ export const StatusMsgSchema = z.object({
 });
 export type StatusMsg = z.infer<typeof StatusMsgSchema>;
 
+// Every turn action the backend may send (backend `domain.decision.ActionKind`). A message whose action is not listed
+// is dropped as invalid, so a new backend kind must be added here (spec 013 T041: ANSWER_AND_REASK, STOP).
 export const ActionSchema = z.enum([
   "ANSWER_GENERAL",
   "ASK",
@@ -776,6 +778,12 @@ export const ActionSchema = z.enum([
   "RESEARCH",
   "ANSWER_FROM_CONTEXT",
   "REPORT",
+  "RESCORE",
+  "FEASIBILITY",
+  "CONFIRM_INTAKE",
+  "SELECT_CANDIDATES",
+  "ANSWER_AND_REASK",
+  "STOP",
 ]);
 
 export const AssistantMsgSchema = z.object({

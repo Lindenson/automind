@@ -40,6 +40,8 @@ ROUTES: Final[MappingProxyType[ActionKind, Route]] = MappingProxyType({
     "FEASIBILITY": Route("prepare_feasibility", Continuation.SUSPEND),
     "CONFIRM_INTAKE": Route("prepare_intake", Continuation.SUSPEND),
     "SELECT_CANDIDATES": Route("select_candidates", Continuation.LOOP),
+    "ANSWER_AND_REASK": Route("answer_and_reask", Continuation.END),  # spec 013 T041
+    "STOP": Route("stop", Continuation.END),  # spec 013 T041: the open question closed, the case kept
 })  # fmt: skip
 
 

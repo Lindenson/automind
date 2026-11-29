@@ -40,6 +40,7 @@ class TurnState(TypedDict, total=False):
     language: str
     request_kind: RequestKind | None
     interpretation: dict[str, Any]
+    intent: dict[str, Any] | None  # the understanding's Intent of typed words (spec 013 T041); None: the old path
     case_version: int
     assessments: dict[str, dict[str, Any]]  # car key -> {state, candidates, generations}
     decision: DecisionState  # the policy's Action (model_dump)
@@ -77,6 +78,7 @@ class TurnState(TypedDict, total=False):
 PER_TURN_RESET: dict[str, Any] = {
     "language": "en",
     "request_kind": None,
+    "intent": None,
     "assessments": {},
     "decision": {},
     "action": None,

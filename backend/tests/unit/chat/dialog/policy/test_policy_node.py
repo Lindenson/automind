@@ -97,7 +97,7 @@ async def test_every_pass_is_recorded_once_by_its_number() -> None:
     await policy_node(_state(hops=first["hops"]), runtime)
     assert sorted(log.rows) == [("turn-1", 1), ("turn-1", 2)]
     rec = log.rows[("turn-1", 2)]
-    assert (rec.chat_id, rec.case_version, rec.decided_by, rec.next_node) == ("chat-1", 4, "answer_or_report", "report")
+    assert (rec.chat_id, rec.case_version, rec.decided_by, rec.next_node) == ("chat-1", 4, "report", "report")
     assert list(log.configs) == [rec.config_hash]
 
 

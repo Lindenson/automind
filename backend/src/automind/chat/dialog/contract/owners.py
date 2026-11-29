@@ -50,7 +50,7 @@ class Owner:
         return cls(frozenset(writers), until=until)
 
 
-TERMINALS = ("general", "ask", "answer", "report", "alternatives")
+TERMINALS = ("general", "ask", "answer", "report", "alternatives", "answer_and_reask", "stop")
 APPLIES = ("apply_intake", "apply_variants", "apply_cost", "apply_feasibility", "apply_limit")
 PREPARES = ("prepare_intake", "prepare_variants", "prepare_cost", "prepare_feasibility", "prepare_limit")
 WAITS = ("wait_intake", "wait_variants", "wait_cost", "wait_feasibility", "wait_limit")
@@ -64,6 +64,7 @@ OWNERS: Final[Mapping[str, Owner]] = {
     "user_text": Owner.shared("C3: input; typed answers become a new input", RUNNER, *APPLIES),
     # understanding and applying
     "interpretation": Owner.one("interpret"),
+    "intent": Owner.one("interpret"),  # spec 013 T041: the understanding's Intent (typed words it decided)
     "language": Owner.one("interpret"),
     "picked": Owner.one("interpret"),
     "request_kind": Owner.one(

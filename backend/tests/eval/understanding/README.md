@@ -82,8 +82,7 @@ interpreter prompt version change, so the set gets new cases before the old path
 
 ## Provisional expectations (to revisit in T005 / T041)
 
-- Goal `stop`: spec 015 has no `ActionKind` for it yet. Its cases expect `ANSWER_FROM_CONTEXT`, the kind that ends the
-  turn with a message from the case. T041 decides the real kind; then update the 7 stop cases.
+- Goal `stop`: action `STOP` (spec 013 T041: the open question closed, the case kept); the 7 stop cases expect it.
 - After the last answer of a QUESTIONS pending: `CONFIRM_INTAKE` (the card, as in g16). Card yes → `RESEARCH`;
   card "not now" / cost skip / limit stop → `REPORT`; a typed "no" or a rejection → `ASK`.
 - A typed priority change after a report → `ANSWER_FROM_CONTEXT` (as g1 / g3 / g4 expect today). Other new facts

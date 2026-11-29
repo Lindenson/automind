@@ -4,7 +4,7 @@ IntentResolver — as the S3 shadow runs it, read back into the fields the cases
 Every open question is given to the model as the understanding-spec §4 shows it (id, kind, question, options with
 ids), the confirmations and the research limit included: unlike the old path, nothing answers a confirmation
 before the model reads the words. The action is indicative only, as in the baseline: today's policy (`decide`) on
-the old request the intent maps to (S4 replaces this with the policy reading the intent); a research-limit answer
+the resolved intent (spec 013 T041); a research-limit answer
 is continue → RESEARCH, stop → REPORT, as the old path. The fixture's chat language stands in for the person's
 earlier words (`_LANG_SAMPLE`): the live shadow has them, the harness has only the bot's last message.
 """
@@ -74,7 +74,7 @@ async def run_case(understander: Understander, makes: MakeNames | None, case: Ca
     intent = IntentResolver().from_text(checked.understanding, ctx)
     after, changes = _applied(before, intent)
     request = _request(intent)
-    action = _action(intent, pending) or decide(_situation(after, request, fx, pending, changes), cfg).action.kind
+    action = _action(intent, pending) or decide(_situation(after, intent, fx, pending, changes), cfg).action.kind
     return _observed(intent, before, after, request, action, latency)
 
 

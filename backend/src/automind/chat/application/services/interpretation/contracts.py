@@ -16,6 +16,7 @@ from pydantic.json_schema import SkipJsonSchema
 
 from automind.chat.domain.case import CaseDelta, CaseFile
 from automind.chat.domain.decision import RequestKind
+from automind.shared.contracts.json import JsonObject
 
 Relation = Literal["continues", "rephrase", "correction", "complaint", "thanks", "new_topic"]
 AskBack = Literal["rephrase", "which_car"]  # the phrase key of the question asked instead of applying the message
@@ -92,12 +93,14 @@ class Preset(TypedDict, total=False):
 @dataclass(frozen=True)
 class Reading:
     """One message read: the interpretation, or the question to ask back instead (`ask`, nothing applied).
-    `picked`: the message is one of the offered options, applied by code in `apply`."""
+    `picked`: the message is one of the offered options, applied by code in `apply`. `intent`: the understanding's
+    resolved `Intent` as JSON when it decided the words (spec 013 S4), the policy's input (T041)."""
 
     interpretation: Interpretation | None
     language: str | None
     picked: bool = False
     ask: AskBack | None = None
+    intent: JsonObject | None = None
 
 
 @dataclass(frozen=True)
