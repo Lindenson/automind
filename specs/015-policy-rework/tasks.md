@@ -1,5 +1,7 @@
 # Tasks — Spec 015 Action policy
 
+> **Frozen 2026-11-29 by spec 018** (`specs/018-chat-v2/spec.md` §E): open items here are done inside 018.
+
 One step = one PR, merged to main; pre-prod redeployed after each; gate: `scripts/check.sh` green, structure ratchet
 does not grow, behaviour diff "differs 0" (PL5: only the listed outcomes), `check_checkpoints.py` 0 module paths,
 pr-self-check answered. Paths under `backend/src/automind/chat/` unless stated. "(verify)" = read 2026-11-27.

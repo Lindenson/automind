@@ -1,0 +1,183 @@
+# Tasks — Spec 018 Chat v2
+
+One step = one PR, merged to main without review (owner's standing rule), pre-prod redeployed after each step that
+touches `src`, then a live replay of the owner's chats when the step touches a turn. Gate per PR: `scripts/check.sh`
+green; structure ratchet does not grow (new packages at 0 entries); behaviour diff "differs 0" or only the outcomes
+the PR lists; `check_checkpoints.py` 0 module paths; `specs/012-refactoring/checklists/pr-self-check.md` answered in
+the body. Every migration: the owner's yes at its PR and a backup first. `acquisition/**` is never edited (spec §A).
+Paths: `backend/src/automind/` unless stated; "src §N" = `source-spec.md` section N.
+
+Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
+
+## F0 — Safety net and critical bugs
+
+- [ ] T300 ADR-044 (src ADR-12, test strategy): levels of src §18 mapped onto today's harness (V1); mutation testing
+  with `mutmut` nightly on new domain packages (`scripts/mutation.sh`, host crontab like `eval_understanding.sh`);
+  N-run LLM evals; where golden files live (`backend/tests/golden/<area>/`).
+- [ ] T301 Golden files of today's text helpers and guard, each bug of src §19 as a strict xfail with its example:
+  `dialog/phrases.yes_or_no/go_ahead/choose_for_me`, `domain/understanding/{amounts,distance,condition,
+  energy_figures,cars_in_text,region}`, `replaces_a_car`, `dialog/guard.{numbers_in,_token_ok,sentences,_aliases,
+  _subject}` (B1, B3–B5, B7, B8, B15–B17). One PR, tests only.
+- [ ] T302 **B1**: on a question that spends money (cost card, intake card with research, research limit) a typed
+  reply is `UNKNOWN` unless it is an exact whole-phrase yes/no from the locale lexicon; `UNKNOWN` → one clarifying
+  question with buttons, never a silent yes. Negation-aware ("давайте остановимся", "ok but stop" → no; "данные
+  устарели" → UNKNOWN; "no problem, go on" → yes). Golden ≥ 18 phrases × 3 languages, 0 false yes. xfails of B1 removed.
+- [ ] T303 **B2**: approval is `Approval(plan_key, max_eur)` in the case's dialog state, not `cost_approved` of the
+  turn: `plan_key` = hash of the planned jobs (variant × area); a policy pass confirms the cost again when the plan
+  key differs or the estimate exceeds `max_eur`. Absorbs 015 PL5 (`research_declined` vs done split). Test: approve
+  €X → limit → "добавь X5" → a new confirmation.
+- [ ] T304 **B3 + B4**: guard fail-closed — a number token the reader cannot read is a violation; the allowed pool is
+  built from the report's typed numbers only (no JSON dump: ids, UUIDs, dates, URLs, fingerprints excluded). xfails
+  of B3/B4 removed. (The guard is deleted at F4b; this keeps pre-prod safe until then.)
+- [ ] T305 **B10**: `dialog/runner.py` keeps follow-up tasks in a set cleaned by `add_done_callback`; no overwrite of
+  `_follow_up`; test with many chats. **B21**: delete `dialog/agents.py` scopes, `scoped_tools`, `graph.MCP_TOOLS` if
+  no caller (verify `delivery/mcp`).
+- [ ] T306 F0 acceptance: B1–B4 tests green; next-session updated; pre-prod replay of a cost card answered "давайте
+  остановимся" → no research.
+
+## F1 — Kernel, extractors, locales
+
+- [ ] T310 ADR-033 (src ADR-01, deterministic core and the LLM boundary), ADR-043 (src ADR-11, contexts and
+  ownership, with spec §A frozen interface), ADR-046 (src ADR-14, extractors in code; Duckling / price-parser /
+  dateparser evaluated against our golden set).
+- [ ] T311 Package skeleton: `conversation/`, `vehicle_identity/`, `evidence/`, `assessment/`, `reporting/`,
+  `bootstrap/` each with `api.py`, `api_types.py`, `domain/`, `application/`, `infrastructure/`, README (purpose,
+  API, invariants, owned data); import-linter contracts of src §4 rules 1–5, blocking for the new packages; mypy
+  strict for them; structure ratchet at 0. Contract test of the frozen interface (spec §A): every module and name
+  acquisition imports from outside its package still resolves.
+- [ ] T312 `shared/kernel`: ids (`CarKey`, `VariantId`, `FactId`, `ClaimId`, `SourceId`, `ChatId`, `TurnId`,
+  `DecisionId`), `Money` (Decimal), `Lang` (ru/en/es), `Interval`, `Known[T] | Unknown(reason)`, outcome unions,
+  `ExtractionConfidence`, `EvidenceQuality`, `ValueSpread`, `DecisionUncertainty`, `EvidenceCitation`, `OptionId`
+  union (`PickVariant`, `RemoveCar`, `ChooseForMe`, `Yes`, `No`) with the parser of today's chip ids. Property tests.
+- [ ] T313 `shared/extract`: `Span`, `Extractor` protocol, `numbers.py` (word/digit boundaries, locale decimals and
+  thousands), `NegationScope` (clause), lexicon loader from `locales/<lang>.yaml`; regex linter (no nested
+  quantifiers without anchors) + 10 k-char performance test ≤ 5 ms per extractor.
+- [ ] T314 `locales/{ru,en,es}.yaml`: every user-visible string of `dialog/phrases.py`, `report_text.py`,
+  `report_wording.py`, statuses and notices moved to keys; CI check: every key has all languages and parameters;
+  AST linter: no literals in `status()` / `notice()` (B18 groundwork). `phrases.t()` reads the locales (wrapper).
+- [ ] T315 Extractors (one PR each or two per PR, each ≥ 50 golden examples per language incl. negations, mutation
+  ≥ 80 %, old function becomes a wrapper): `YesNo` (replaces T302's lexicon match), `Amount` (B5), `Distance`,
+  `Condition` (B15), `EnergyFigure` (B8), `CarMentions` (B7), `ReplacesOwnCar` (B15), `Region`, `EngineSpec`
+  (`engine_hints`, `ladder.engine_code`, `parse_engine`).
+- [ ] T316 Callers moved onto the extractors; the wrappers and the old modules deleted (`domain/understanding/{amounts,
+  distance,condition,energy_figures,cars_in_text,region,yes_no}`, `phrases.yes_or_no/go_ahead/choose_for_me`);
+  F1 acceptance numbers in the PR.
+
+## F2 — Rules engine, Trace, case model
+
+- [ ] T320 ADR-034 (CEL, Kleene layer, rule file format, `ExpressionEvaluator` port; spike: `cel-expr-python` on
+  Python 3.13 in the app image — if it does not install, the fallback evaluator behind the same port is decided here),
+  ADR-037 (Trace + Snapshot, storage, retention, masking), ADR-038 (fail-closed, five outcomes, INSUFFICIENT_DATA /
+  REQUIRES_REVIEW).
+- [ ] T321 `shared/rules`: `Rule`, `Ruleset` (kinds validation / applicability / policy / routing / claim_check with
+  the combination semantics of src §7), `RuleOutcome` (PASS/FAIL/UNKNOWN/NOT_APPLICABLE/ERROR), criticality,
+  `on_unknown` fallback, loader compiling expressions against a facts schema at start (unknown field → no start),
+  rule tests (positive/negative/boundary/unknown) required, static overlap check per priority; CLI
+  `python -m automind.delivery.cli.rules lint | why <decision_id> | diff <old> <new> --on <dataset>`. Property tests
+  (Kleene tables, ERROR never PASS).
+- [ ] T322 `shared/trace`: `DecisionStep` (src §14 fields), `DecisionSnapshot`, artifact store by hash, `replay`
+  mode; migration (owner's yes): `decision_steps`, `decision_snapshots`, `artifacts`; `DecisionRecord` and
+  `UnderstandingRecord` written as steps (old tables kept read-only until F3 end). CLI `decision explain <id>`,
+  `decision whatif <id> --fact …` (after F5 for scores).
+- [ ] T323 The policy as YAML rule sets `conversation/rules/policy/*.yaml` (today's 18 rules incl. stop,
+  answer_and_reask, goal rules) evaluated by `shared/rules`; regression: replay of every `policy_decisions` row and
+  of the golden fixtures gives the same action, except changes listed in an ADR; `dialog/policy/rules/*.py`,
+  `decide.py` deleted. B20 (no silent "compare").
+- [ ] T324 Case model in `conversation/domain`: `Case` (with `Provenance` per profile field), `DialogState` (open
+  question, asked, language, last report, approvals), `Attempts`; `CaseCar` as the discriminated union
+  `Described | Proposed | Confirmed | Unknown` with methods returning domain events (no `Confirmed` without a
+  `VariantRef`, no `Confirmed` without the person or evidence: bug 8); `LegacyCaseReader` (old `CaseFile` →
+  three aggregates, `legacy_extra`); the case repository stores the event journal. Hypothesis: legacy round trip.
+- [ ] T325 `Fingerprint(case_hash, data_versions, lang, depth, rules/config versions)` (B6); typed configs per context
+  (`TurnBudgets`, `LlmOperations`, `ScoringConfig`, `TcoRates`, `FreshnessConfig`, `VoiConfig`, `CatalogueConfig`)
+  checked at start (budget hierarchy, weights sum 1, monotone utilities); `Reference` split.
+- [ ] T326 B14: every `except Exception` in report service and the rest of chat either names its exception or sits
+  at the turn boundary with log + metric; linter rule for domain/application. The invented `vehicle_variants` row
+  f28fe7f7 removed with its dependents (owner's yes, backup) — 013 T057.
+- [ ] T327 F2 acceptance: Trace for every policy decision; replay 100 % on the regression set; domain strict without
+  `Any`; mutation domain + rules ≥ 80 %; old `domain/case/*` deleted or reduced to the legacy reader.
+
+## F4a — Fact model (chat side, over acquisition.api)
+
+- [ ] T340 ADR-036 (src ADR-04): applicability table by attribute, independence (origin groups from publisher /
+  near-duplicate hash / citation; `Unknown` origin when acquisition does not say), conflict policy, freshness by
+  attribute class, quality scale A–D, caps for what acquisition does not give (V4).
+- [ ] T341 `evidence/domain`: `Source`, `Observation`, `Claim`, `Evidence`, `Fact`, `Inference`, `Assumption`,
+  `Conflict`, `ApplicabilityKey`, `ApplicabilityMatch`, rule sets `evidence/rules/{plausibility,applicability,
+  conflict,quality}/*.yaml`; property tests (same origin never raises quality; re-extraction no new Claim).
+- [ ] T342 `evidence/infrastructure/acquisition_adapter.py`: maps `acquisition.api.car_data` (`values`, `claims` with
+  `EvidenceRow`, `stats`, `issues`, `reviews`, `maintenance`, `retention`, `used_prices`, `manufacturer_facts`),
+  `evidence_refs`, `stale_areas`, `acquire` into the fact model; fact store (append-only, `data_version` per variant,
+  migration with the owner's yes); `FactsChanged` event. Old data → Claims with `MODEL_LINE`, quality ≤ C.
+- [ ] T343 The 25 chat modules (coverage-audit list) read facts through `evidence.api` / the adapter; contract:
+  only `automind.evidence.infrastructure` imports `automind.acquisition`; the frozen interface of spec §A kept.
+- [ ] T344 F4a acceptance: 0 facts without provenance; report numbers unchanged on the behaviour diff (the adapter
+  is a re-reading, not a behaviour change), or the changes listed.
+
+## F3 — LLM contract and the new graph
+
+- [ ] T350 ADR-035 (src ADR-03, operations, limits, degradations, injection), ADR-042 (src ADR-10, automaton,
+  `step_key`, outbox, recomputation), ADR-047 (src ADR-15, shadow and old interpreter removal: criteria and date).
+- [ ] T351 `conversation/infrastructure/llm_operations.py`: the catalogue `understand`, `interpret_reply`,
+  `resolve_version` (vehicle_identity), `phrase_claims` and `answer_general` (reporting) with schema, model +
+  fallback model, token/time/price limits, prompt+schema+eval versioned in `prompts/<operation>/v<N>/`; degradations
+  of src §9; every call a Trace step; config check of the budget hierarchy at start.
+- [ ] T352 Understanding with grounding: `Reading` with `EvidenceCitation` per candidate; `conversation.reading`
+  rules (citation found, extractor agrees, not negated, plausible, no conflict); completeness retry once (src §8.5);
+  language hysteresis rule; `CaseView` projection with a token budget. Eval: the 148-case set re-labelled to the new
+  outputs; ≥ today's numbers (answer 94 %, goals 93 %).
+- [ ] T353 Fast path: buttons → `OptionId`; short reply to the open question → `YesNo`/`Choice` extractor, `UNKNOWN`
+  → `interpret_reply`, again `UNKNOWN` → clarifying question with buttons (013 T042/T046 done here).
+- [ ] T354 Turn automaton `conversation/domain/turn_state_machine.py` (states and transitions of src §10, external
+  projection to `TurnStatus`); routing rules `conversation/rules/routing/*.yaml` (exactly one route); property test
+  of random event sequences (duplicates, restarts) — no unlisted transition, no repeated side effect, no budget
+  overrun.
+- [ ] T355 New graph `conversation/graph/`: routes of src §10, thin nodes (5–15 lines, one application scenario
+  each), strict `TurnState` (no `SkipValidation`, B13), `ConfirmationCard` (one per comparison), `step_key` + outbox
+  for events, case writes and jobs (B12), budget extensions in the checkpoint (B11), a typed reply resets the turn
+  (B9), `answer_general` sees the case (B19), statuses and notices from locales (B18); composition root
+  `bootstrap/composition.py` + `compose_fakes()`; per-chat flag: new chats on the new graph.
+- [ ] T356 Scenario tests per route (LLM calls exactly as src §1, stops, automaton states), failure tests of src §18,
+  UX1–UX7; the 017 interaction contracts as scenario rows (every button and answer has a route and a test).
+- [ ] T357 Switch all chats; delete the old graph (`dialog/graph.py`, `dialog/nodes/*`, `dialog/contract/*`,
+  `dialog/state.py`, `dialog/turn/*` replaced parts, `understanding_shadow.py`, `application/services/
+  interpretation/*`, `application/services/understanding/as_interpretation.py`, `request_kind` / `Interpretation`),
+  drop `policy_decisions` / `turn_understanding` after their rows moved to steps (owner's yes). F3 acceptance.
+
+## F4b — Report on admissible claims
+
+- [ ] T360 ADR-045 (src ADR-13): candidate construction rules, required claims, the bounds of free text.
+- [ ] T361 `reporting/domain`: `ReportFacts` from `Assessment` (facts + `Inference` with derivation rules: difference,
+  percent, payback, kW ↔ hp), `claim_candidates.py` (ADVANTAGE only when score intervals are apart by > δ, TIE,
+  TRADEOFF, CAVEAT, VERDICT, USER_LINK; required marks), rule set `reporting/rules/claims/*.yaml` (src §13 table).
+- [ ] T362 `phrase_claims` operation (one prompt replaces the four `reporter_*`), one repair round, locale template
+  fallback; renderer with locale number formatting (precision from the fact, intervals as ranges); `Computed` cache by
+  fingerprint ("nothing new" and follow-ups from the cache, UX10); `answer_general` numbers fail-closed.
+- [ ] T363 Web client: report blocks for claims, assumptions with "change", excluded criteria (`frontend/src/lib/
+  protocol.ts`, components, vitest).
+- [ ] T364 Delete `dialog/guard.py`, `phrases.py` (what is left), `report_text.py`, `report_writer.py`,
+  `report_followup.py`, `report_wording.py`, `agents.SCOPES`; F4b acceptance (incl. LLM judge vs v1 on the same set;
+  the MHEV / LCI wording items of next-session as claims).
+
+## F5 — Assessment and information value
+
+- [ ] T370 ADR-040 (src ADR-08: utility anchor points per segment, persona weights, δ, sensitivity threshold,
+  reliability method), ADR-041 (src ADR-09: priors, uniform assumption, violation penalty, θ, baseline areas).
+- [ ] T371 `assessment/domain/constraints` (SATISFIED / VIOLATED / AT_RISK / UNKNOWN per car; feasibility moved
+  here), `scoring` (monotone piecewise-linear utilities, intervals by endpoints, coverage threshold →
+  INSUFFICIENT_DATA), `verdict` (Δ intervals, ROBUST / SENSITIVE / UNDECIDED, three-plus cars), `sensitivity`
+  (minimal weight change); property tests (monotonicity, symmetry, VIOLATED never wins).
+- [ ] T372 `assessment/domain/reliability`: rates only, comparability conditions, Wilson intervals, `Unknown` when
+  no history; TCO and energy moved from `domain/cost` with `Money` and intervals; drag-race simulator calibrated
+  against claimed 0–100 (next-session open point).
+- [ ] T373 `assessment/domain/voi`: EVR per attribute (exact over breakpoints), job value and priority, round
+  algorithm and stopping, profile questions by EVR (≤ 2, the rest visible assumptions); research jobs still run via
+  `acquisition.api.acquire` through the evidence adapter. Delete `domain/assessment/ask_value.py`, `QUESTION_ORDER`,
+  `policy` intake question order.
+- [ ] T374 Expert eval set of comparisons (owner labels winner / tie / depends; size decided in ADR-040), backtest
+  "VoI vs all areas" on saved cases; F5 acceptance numbers; UX2, UX10, UX11.
+
+## After 018
+
+The remaining `chat/` package holds only the frozen interface of spec §A (re-exports). The acquisition spec (012
+A4c on, the physics rpm check for diesel MHEV, the source pyramid of 017 SP) is the next step after 018.
