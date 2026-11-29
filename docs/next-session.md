@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300, T301 done; next = F0 T302 B1)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T302 done; next = F0 T303 B2)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -19,6 +19,13 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
   xfails: B1 ×8, B3 ×3, B4 ×5, B5 ×5, B7, B8 ×3, B15 ×7, B16 ×2, B17 ×4, and N1–N5 — defects the register lacks:
   `go_ahead` / `choose_for_me` without negation, "в Мадриде" not read, "25-30 тыс" range, daily distance; table in
   `tests/golden/README.md`). `xfail_strict = true` in `pyproject.toml`. A fix removes the case's `bug:` key.
+- **T302 done** (B1): `chat/domain/understanding/typed_answer.py` — a typed reply on a money question is `YES`/`NO`
+  only as a whole lexicon phrase (negation-aware; "ok but stop" → NO), `UNCLEAR` (a yes/no word, no phrase) or
+  `OTHER` (a new message); `phrases.yes_or_no` delegates. Limit: UNCLEAR → asked once more with buttons (new edge
+  `apply_limit → wait_limit`, payload `clarify: true`), a second UNCLEAR → stop. Cost card: whole yes/no = the button,
+  the rest → interpreter (never approves). Intake card unchanged (button only, G16). Golden
+  `text_helpers/typed_answer.yaml` 99 cases, 0 false yes; B1 xfails gone. Lexicon moves to `locales/` at T314/T315.
+  Open: `word|research.py|apply_limit:choice` and `route_after_limit:route` stay in the ratchet (F2/F3 typed answers).
 - Order: **F0 → F1 → F2 → F4a → F3 → F4b → F5**. Start: T300 (ADR-044 test strategy), T301 (golden files + strict
   xfails for the bugs of source §19), then T302 B1, T303 B2, T304 B3+B4, T305 B10+B21, T306.
 - Checked on main `daa39d0`: B1 present (run: "давайте остановимся" → yes, "ok but stop" → yes, "no problem, go on"
