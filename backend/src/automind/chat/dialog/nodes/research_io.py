@@ -78,16 +78,20 @@ class LimitIn(NodeIn):
 
 
 class ApplyLimitIn(NodeIn):
-    """The answer, the limit it answers and how many times the person already said "continue" in this turn."""
+    """The answer, the question and limit it answers (the question says whether it already asked again), how many
+    times the person already said "continue" in this turn, the turn's language."""
 
     resume: SkipValidation[JsonObject | None] = None
+    confirm_payload: SkipValidation[JsonObject | None] = None
     limit_hit: SkipValidation[LimitHit | None] = None
     limit_extensions: int | None = None
+    language: str | None = None
 
 
 class ApplyLimitOut(NodeOut):
     """The jobs to run again (none: answer now), the limit and the question cleared, `route` interpret for typed
-    words read as a new message (else None), the extension counted."""
+    words read as a new message, clarify for the question asked again (the limit and the question kept), else None;
+    the extension counted."""
 
     jobs: SkipValidation[list[JobState]]
     limit_hit: SkipValidation[LimitHit | None]

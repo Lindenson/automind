@@ -93,8 +93,10 @@ def test_every_phrases_word_is_a_case(cases: list[Case]) -> None:
 
 
 def test_word_lists_frozen_match_the_module() -> None:
-    live = {"YES": phrases._YES, "NO": phrases._NO, "CHOOSE": phrases._CHOOSE, "GO": phrases._GO}
-    assert {k: set(v) for k, v in live.items()} == {k: set(v) for k, v in WORD_LISTS.items()}, (
+    """YES / NO stay as the record of the prefix lists spec 018 T302 replaced with `understanding.typed_answer`
+    (whole phrases; its golden set is tests/golden/text_helpers/typed_answer.yaml); the others are still live."""
+    live = {"CHOOSE": phrases._CHOOSE, "GO": phrases._GO}
+    assert {k: set(v) for k, v in live.items()} == {k: set(WORD_LISTS[k]) for k in live}, (
         "a word list changed: add its cases (spec 013 T004) and update coverage.WORD_LISTS"
     )
 

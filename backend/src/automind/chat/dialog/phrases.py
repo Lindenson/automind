@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import re
 
+from automind.chat.domain.understanding.typed_answer import TypedAnswer, typed_answer
+
 PHRASES: dict[str, dict[str, str]] = {
     # runner (reviewer 2026-11-03: these were English in every chat)
     "run_limit": {
@@ -439,6 +441,11 @@ PHRASES: dict[str, dict[str, str]] = {
     },
     "limit_continue": {"en": "Continue research", "ru": "Продолжить исследование", "es": "Seguir investigando"},
     "limit_stop": {"en": "Answer with what you have", "ru": "Ответить по собранному", "es": "Responder con lo que hay"},
+    "limit_unclear": {  # spec 018 T302: a typed reply that is not a plain yes or no is never taken as a yes
+        "en": 'I did not understand "{answer}" as continue or stop. Please choose with a button.',
+        "ru": "Не понял ответ «{answer}»: продолжать или остановиться? Выберите кнопкой.",
+        "es": "No entendí «{answer}» como seguir o parar. Elige con un botón.",
+    },
     "feasibility_intro": {
         "en": "Before the full comparison — this does not fully fit what you asked for:",
         "ru": "Прежде чем сравнивать подробно: это не совсем укладывается в ваши условия:",
@@ -564,13 +571,6 @@ def t(key: str, language: str | None, **kw: object) -> str:
     return text.format(**kw) if kw else text
 
 
-_YES = ("continue", "go on", "go ahead", "keep going", "yes", "ok", "okay", "sure", "proceed", "run",
-        "да", "давай", "продолж", "дальше", "ок", "поехали", "запуск", "sí", "si", "sigue", "continúa", "continua",
-        "adelante", "vale")  # fmt: skip
-_NO = ("stop", "no", "enough", "answer", "nein", "нет", "стоп", "хватит", "достаточно", "отвечай", "ответь",
-       "basta", "para", "responde")  # fmt: skip
-
-
 _CHOOSE = (
     "choose for me", "you choose", "any", "whatever", "doesn't matter", "dont care", "don't care",
     "любой", "любая", "любую", "любое", "выбери сам", "выбери ты", "на твой выбор", "на ваш выбор", "всё равно",
@@ -606,16 +606,10 @@ def go_ahead(text: str | None) -> bool:
 
 
 def yes_or_no(text: str | None) -> str | None:
-    """A short typed answer to a confirmation: "yes", "no", or None (not a plain yes/no: a new message)."""
-    t = " ".join((text or "").lower().replace("!", " ").replace(".", " ").replace(",", " ").split())
-    if not t or len(t) > 40:
-        return None
-    words = t.split()
-    if any(t == n or words[0] == n for n in _NO):
-        return "no"
-    if any(t.startswith(y) or words[0].startswith(y) for y in _YES):
-        return "yes"
-    return None
+    """A typed answer to a confirmation: "yes", "no", or None — only a whole phrase of the lexicon counts, a reply
+    with a yes/no word in it is not guessed (spec 018 T302, B1; `understanding.typed_answer`)."""
+    answer = typed_answer(text)
+    return answer.value if answer in (TypedAnswer.YES, TypedAnswer.NO) else None
 
 
 def guess_language(texts: list[str]) -> str:

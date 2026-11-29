@@ -44,6 +44,7 @@ from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
 from automind.chat.domain.case import Choice, Pending
 from automind.chat.domain.turn import Role
+from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.chat.domain.understanding.open_question import Asked
 from automind.shared.contracts.json import JsonObject
 from automind.shared.vehicle import markets
@@ -270,15 +271,19 @@ async def prepare_cost(inp: CostIn, c: TurnContext) -> ConfirmOut:
 
 @node("apply_cost", reads=CostResumeIn, writes=ResearchAnsweredOut)
 async def apply_cost(inp: CostResumeIn, c: TurnContext) -> ResearchAnsweredOut:
-    """The cost answer: typed words go to the interpreter; a button approves or declines (remembered per plan)."""
+    """The cost answer: a button, or a typed whole yes / no phrase, approves or declines (a refusal is remembered per
+    plan); any other typed words go to the interpreter, which never approves (spec 018 T302, B1)."""
     case = await c.case()
     answer = inp.resume or {}
     choice = str(answer.get("choice") or "")
     case.pending = None
     await c.save_case(case, [], publish=False)
     if choice in ("text", "edit") or (not choice and answer.get("text")):
-        return ResearchAnsweredOut(user_text=answer.get("text") or "", confirm_payload=None, resume=None,
-                                   route="interpret")  # fmt: skip
+        typed = typed_answer(str(answer.get("text") or ""))
+        if typed not in (TypedAnswer.YES, TypedAnswer.NO):
+            return ResearchAnsweredOut(user_text=answer.get("text") or "", confirm_payload=None, resume=None,
+                                       route="interpret")  # fmt: skip
+        choice = "run" if typed is TypedAnswer.YES else "skip"
     approved = choice in ("run", "yes", "confirm")
     if not approved:  # remember the refusal for this plan, so the same offer is not repeated every turn
         case.declined_plan = (inp.research_plan or {}).get("key")

@@ -18,10 +18,15 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   `dialog/phrases.yes_or_no/go_ahead/choose_for_me`, `domain/understanding/{amounts,distance,condition,
   energy_figures,cars_in_text,region}`, `replaces_a_car`, `dialog/guard.{numbers_in,_token_ok,sentences,_aliases,
   _subject}` (B1, B3–B5, B7, B8, B15–B17). One PR, tests only.
-- [ ] T302 **B1**: on a question that spends money (cost card, intake card with research, research limit) a typed
+- [x] T302 **B1**: on a question that spends money (cost card, intake card with research, research limit) a typed
   reply is `UNKNOWN` unless it is an exact whole-phrase yes/no from the locale lexicon; `UNKNOWN` → one clarifying
   question with buttons, never a silent yes. Negation-aware ("давайте остановимся", "ok but stop" → no; "данные
   устарели" → UNKNOWN; "no problem, go on" → yes). Golden ≥ 18 phrases × 3 languages, 0 false yes. xfails of B1 removed.
+  Done: `chat/domain/understanding/typed_answer.py` (YES / NO = a whole lexicon phrase, NO also after a contrast
+  ending on a stop; UNCLEAR = a yes/no word but no phrase; OTHER = a new message). Limit: UNCLEAR → the limit asked
+  once more with buttons (`route="clarify"` → `wait_limit`, payload `clarify: true`), a second UNCLEAR → stop. Cost
+  card: a whole yes/no = the button, the rest → interpreter (never approves). Intake card unchanged: only a button
+  confirms (spec 013 T012, G16 — its "stop" button confirms the cars, so a typed "нет" must not map to it).
 - [ ] T303 **B2**: approval is `Approval(plan_key, max_eur)` in the case's dialog state, not `cost_approved` of the
   turn: `plan_key` = hash of the planned jobs (variant × area); a policy pass confirms the cost again when the plan
   key differs or the estimate exceeds `max_eur`. Absorbs 015 PL5 (`research_declined` vs done split). Test: approve

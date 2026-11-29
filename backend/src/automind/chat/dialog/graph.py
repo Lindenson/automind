@@ -67,7 +67,7 @@ CONFIRMATIONS: tuple[Confirmation, ...] = (
                  Route(feasibility.route_after_apply,
                        {"assess": "assess", "interpret": "interpret", "alternatives": "alternatives"})),
     Confirmation("limit", research.prepare_limit, research.apply_limit,  # research paused at a limit: go on or stop
-                 Route(research.route_after_limit, ["next_round", "after_research", "interpret"])),
+                 Route(research.route_after_limit, ["next_round", "after_research", "interpret", "wait_limit"])),
 )  # fmt: skip
 
 TERMINALS = ("general", "ask", "answer", "report", "alternatives", "answer_and_reask", "stop")

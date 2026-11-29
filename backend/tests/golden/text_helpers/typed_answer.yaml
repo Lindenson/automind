@@ -1,0 +1,109 @@
+# chat.domain.understanding.typed_answer: a typed reply to a question that spends money (research limit, cost card)
+# → yes | no | unclear | other (spec 018 T302, B1). Acceptance: 0 false "yes" — every case not expecting yes must
+# not be read as yes (test_typed_answer_never_a_false_yes). unclear → one question again with buttons; other → a
+# new message. Tags (cases.TAGS): positive / negative / negation (incl. a contrast) / boundary (unclear, other).
+cases:
+  # --- ru: yes
+  - {text: "да", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "Да!", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "да, давай", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "давайте", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "продолжай", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "Продолжайте.", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "ок, продолжай", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "поехали", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "вперёд", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "конечно, давай", expect: "yes", lang: ru, tags: [positive]}
+  - {text: "нет проблем, продолжай", expect: "yes", lang: ru, tags: [positive, negation]}
+  - {text: "без проблем, продолжай", expect: "yes", lang: ru, tags: [positive, negation]}
+  # --- ru: no
+  - {text: "нет", expect: "no", lang: ru, tags: [negative]}
+  - {text: "нет, спасибо", expect: "no", lang: ru, tags: [negative]}
+  - {text: "стоп", expect: "no", lang: ru, tags: [negative]}
+  - {text: "хватит", expect: "no", lang: ru, tags: [negative]}
+  - {text: "давайте остановимся", expect: "no", lang: ru, tags: [negative, negation]}
+  - {text: "давай остановимся", expect: "no", lang: ru, tags: [negative, negation]}
+  - {text: "не надо продолжать", expect: "no", lang: ru, tags: [negative, negation]}
+  - {text: "не продолжай", expect: "no", lang: ru, tags: [negative, negation]}
+  - {text: "не сейчас", expect: "no", lang: ru, tags: [negative, negation]}
+  - {text: "отменяй", expect: "no", lang: ru, tags: [negative]}
+  - {text: "ладно, но хватит", expect: "no", lang: ru, tags: [negative, negation]}
+  # --- ru: unclear / other
+  - {text: "да нет", expect: "unclear", lang: ru, tags: [boundary, negation]}
+  - {text: "да, но дешевле", expect: "unclear", lang: ru, tags: [boundary, negation]}
+  - {text: "давай, но не больше евро", expect: "unclear", lang: ru, tags: [boundary, negation]}
+  - {text: "не знаю, продолжай если недорого", expect: "unclear", lang: ru, tags: [boundary]}
+  - {text: "нет, давай сравним с BMW", expect: "unclear", lang: ru, tags: [boundary]}
+  - {text: "да, но сначала скажи, сколько это будет стоить и что именно вы будете искать", expect: "unclear", lang: ru, tags: [boundary]}
+  - {text: "данные устарели", expect: "other", lang: ru, tags: [boundary]}
+  - {text: "данные", expect: "other", lang: ru, tags: [boundary]}
+  - {text: "добавь X5", expect: "other", lang: ru, tags: [boundary]}
+  - {text: "не знаю", expect: "other", lang: ru, tags: [boundary, negation]}
+  - {text: "", expect: "other", tags: [boundary]}
+  # --- en: yes
+  - {text: "yes", expect: "yes", lang: en, tags: [positive]}
+  - {text: "Yes please", expect: "yes", lang: en, tags: [positive]}
+  - {text: "ok", expect: "yes", lang: en, tags: [positive]}
+  - {text: "okay", expect: "yes", lang: en, tags: [positive]}
+  - {text: "sure", expect: "yes", lang: en, tags: [positive]}
+  - {text: "yep", expect: "yes", lang: en, tags: [positive]}
+  - {text: "go on", expect: "yes", lang: en, tags: [positive]}
+  - {text: "go ahead", expect: "yes", lang: en, tags: [positive]}
+  - {text: "continue", expect: "yes", lang: en, tags: [positive]}
+  - {text: "keep going", expect: "yes", lang: en, tags: [positive]}
+  - {text: "no problem, go on", expect: "yes", lang: en, tags: [positive, negation]}
+  - {text: "no problem, continue", expect: "yes", lang: en, tags: [positive, negation]}
+  # --- en: no
+  - {text: "no", expect: "no", lang: en, tags: [negative]}
+  - {text: "No thanks", expect: "no", lang: en, tags: [negative]}
+  - {text: "stop", expect: "no", lang: en, tags: [negative]}
+  - {text: "enough", expect: "no", lang: en, tags: [negative]}
+  - {text: "cancel", expect: "no", lang: en, tags: [negative]}
+  - {text: "not now", expect: "no", lang: en, tags: [negative, negation]}
+  - {text: "don't continue", expect: "no", lang: en, tags: [negative, negation]}
+  - {text: "do not continue", expect: "no", lang: en, tags: [negative, negation]}
+  - {text: "ok but stop", expect: "no", lang: en, tags: [negative, negation]}
+  - {text: "yes, but stop", expect: "no", lang: en, tags: [negative, negation]}
+  - {text: "that's enough", expect: "no", lang: en, tags: [negative]}
+  # --- en: unclear / other
+  - {text: "yes but cheaper", expect: "unclear", lang: en, tags: [boundary, negation]}
+  - {text: "yes no", expect: "unclear", lang: en, tags: [boundary, negation]}
+  - {text: "ok if it is under one euro", expect: "unclear", lang: en, tags: [boundary]}
+  - {text: "no, compare it with the Golf", expect: "unclear", lang: en, tags: [boundary]}
+  - {text: "continue but only prices", expect: "unclear", lang: en, tags: [boundary, negation]}
+  - {text: "the data is outdated", expect: "other", lang: en, tags: [boundary]}
+  - {text: "add the X5", expect: "other", lang: en, tags: [boundary]}
+  - {text: "what does it cost", expect: "other", lang: en, tags: [boundary]}
+  # --- es: yes
+  - {text: "sí", expect: "yes", lang: es, tags: [positive]}
+  - {text: "si", expect: "yes", lang: es, tags: [positive]}
+  - {text: "Sí, por favor", expect: "yes", lang: es, tags: [positive]}
+  - {text: "vale", expect: "yes", lang: es, tags: [positive]}
+  - {text: "claro", expect: "yes", lang: es, tags: [positive]}
+  - {text: "claro que sí", expect: "yes", lang: es, tags: [positive]}
+  - {text: "de acuerdo", expect: "yes", lang: es, tags: [positive]}
+  - {text: "adelante", expect: "yes", lang: es, tags: [positive]}
+  - {text: "sigue", expect: "yes", lang: es, tags: [positive]}
+  - {text: "continúa", expect: "yes", lang: es, tags: [positive]}
+  - {text: "vale, sigue", expect: "yes", lang: es, tags: [positive]}
+  - {text: "sin problema, sigue", expect: "yes", lang: es, tags: [positive, negation]}
+  # --- es: no
+  - {text: "no", expect: "no", lang: es, tags: [negative]}
+  - {text: "no gracias", expect: "no", lang: es, tags: [negative]}
+  - {text: "no, para", expect: "no", lang: es, tags: [negative]}
+  - {text: "para", expect: "no", lang: es, tags: [negative]}
+  - {text: "basta", expect: "no", lang: es, tags: [negative]}
+  - {text: "ya basta", expect: "no", lang: es, tags: [negative]}
+  - {text: "no sigas", expect: "no", lang: es, tags: [negative, negation]}
+  - {text: "ahora no", expect: "no", lang: es, tags: [negative, negation]}
+  - {text: "no hace falta", expect: "no", lang: es, tags: [negative, negation]}
+  - {text: "cancela", expect: "no", lang: es, tags: [negative]}
+  - {text: "vale, pero basta", expect: "no", lang: es, tags: [negative, negation]}
+  # --- es: unclear / other
+  - {text: "si, pero para", expect: "unclear", lang: es, tags: [boundary, negation]}
+  - {text: "sí, pero más barato", expect: "unclear", lang: es, tags: [boundary, negation]}
+  - {text: "no, compáralo con el Golf", expect: "unclear", lang: es, tags: [boundary]}
+  - {text: "sigue solo con precios", expect: "unclear", lang: es, tags: [boundary]}
+  - {text: "los datos están desactualizados", expect: "other", lang: es, tags: [boundary]}
+  - {text: "para mi familia", expect: "other", lang: es, tags: [boundary]}
+  - {text: "añade el X5", expect: "other", lang: es, tags: [boundary]}
