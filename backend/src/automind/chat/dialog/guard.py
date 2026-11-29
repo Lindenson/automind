@@ -11,7 +11,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
-from typing import Any
 
 from automind.chat.application.services.report.contracts import CheckInput
 
@@ -100,7 +99,7 @@ _SERVICE_TOKEN = re.compile(
 )
 
 
-def numbers_in(obj: Any) -> set[float]:
+def numbers_in(obj: object) -> set[float]:
     """Every value the facts may hold, from their typed numbers and the text of their strings (B4: never a JSON
     dump, so no key name such as "l100" and no service value — an id, UUID, date, URL or fingerprint — gives a
     number). An amount of euros written "€3.550" is 3 550, never 3.55 (our formatting groups thousands with a
