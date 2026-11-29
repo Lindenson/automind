@@ -97,6 +97,26 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5 (V10). The pre-prod stays 
 | bug 8 (silent settling, CX-60), findings A–D of d170b861 | F2 (`CaseCar`: no `Confirmed` without the person or evidence) + F5 (questions by VoI) |
 | known open items of next-session (MHEV text, "2021 рестайлинг", simulator calibration, "320d" twice, diesel MHEV as petrol in physics) | MHEV/LCI wording → F4b claims; diesel MHEV rpm check is in `acquisition/domain/physics.py` → out of scope (noted for the acquisition spec); simulator calibration → F5 |
 
+### E1. What of 013 S3/S4 is reused (not rewritten)
+
+S3/S4a/S4b stay live until F3 (D5); nothing more is built on the old graph (S4c would be deleted at F3). The
+nightly understanding eval and `turn_understanding` keep running as the regression net of F0–F2 and the latency data
+for ADR-035.
+
+| Built in 013 S3/S4 | Becomes in 018 |
+|---|---|
+| `Understander` (structured output, prompt v4, gemini-3.6-flash), `validate_understanding` checks | the `understand` operation (T351/T352), plus an `EvidenceCitation` per candidate |
+| `IntentResolver` rules (`stale_pending`, `option_from_ui`, `no_goal_with_pending`, `cars_safety_net`, `language_hysteresis`, `complaint_is_not_an_answer`) | `conversation.reading` YAML rules (T352); `cars_safety_net` becomes the completeness retry of src §8.5 |
+| `GoalKind`, `AnswerKind`, `Reaction`, `Intent` (`domain/understanding/intent.py`) | the intent types of `conversation/domain` |
+| question and option ids (`domain/understanding/open_question.py`, `intake/option_ids.py`) | `OptionId` in `shared/kernel` (T312) |
+| the 148-case eval set and the nightly run (`backend/tests/eval/understanding/`, `scripts/eval_understanding.sh`) | the eval of `understand`; cases re-labelled to the new output (T352) |
+| `turn_understanding` rows, CLI `turn show` | Decision Trace steps (T322), `decision explain` |
+| policy rules `stop`, `answer_and_reask`, goal rules (S4b) | moved to YAML with the whole policy (T323) |
+
+Deleted at F3 (T357): `dialog/understanding_shadow.py`, the old interpreter as the fallback,
+`as_interpretation.py`, `request_kind`, `Interpretation`, `policy/goals.intent_of_request`. Open from S3/S4: bug 8
+→ F2 (T324), T044/T045 numbers → F3 acceptance, the understander's model vs latency → ADR-035.
+
 ## F. Gates that change during 018
 
 - Import-linter: a contract per new context and layer (source §4 rules 1–5) is added **blocking** for the new
