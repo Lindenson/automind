@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-28 night: S4a + MHEV + engine codes live (#165–#170); next S4b = T041)
+# Next session: start here (2026-11-29: S4b = T041 live (#173); next S4c = T042/T043/T046)
 
 Three approved specs, one PR per step, merged to main without review; after each merged step that touches `src`:
 `scripts/deploy.sh up --monitoring`, replay the owner's chat live (cost ≈ €0.01–0.06; script below), show the
@@ -146,6 +146,23 @@ result to the owner first. Spec 012 (A4c onward) waits until 013 S7. New code fo
   calibrate; (4) "320d" twice in the version line (trim = engine code); (5) a 13-min turn after "C 200 d" (chat
   fbdb4c8e t3) — not investigated; (6) garbled summaries ("Mercedes-Benz C-Class 320"); (7) a diesel MHEV counts
   as petrol in `acquisition/domain/physics.py` (rpm check); (8) flaky `test_catalog_merge` (racy_tests.txt).
+
+- **013 S4b = T041** merged and live (#173, pre-prod `daa39d0`, 2026-11-29): the policy reads `Situation.intent`
+  (typed words: the understanding's `Intent`; buttons / fallback / timeout: the request read as an intent); rules
+  `stop` and `answer_and_reask`, `AnswerOrReport` split into goal rules, eb81dd90 fixed; nodes `stop`,
+  `answer_and_reask` (re-ask counts no attempt). The web client dropped `assistant_message`s with an action its
+  `ActionSchema` did not list (`FEASIBILITY` from `alternatives` was lost) — all kinds listed now, a backend test
+  guards it. Live (chats 08ee82cf, €0.015; and a second, €0.016): "ты не нашел мерседес класс C. отменяй поиск. пошел
+  в жопу" → **STOP** "Хорошо, остановился. Всё сохранено…"; "а что такое мягкий гибрид?" mid-intake → answer +
+  "Теперь вернёмся к сравнению:" + the questions. Still wrong there: the **CX-60 engine question vanished** on t2
+  (version settled silently; its remove chip names "200 CV RWD Exclusive-Line" already on t1) = bug 8 → S5 (I5).
+  Open from T041: every ASK naming its reason ("Чтобы сравнить, нужен год Prado"); a general question beside a goal
+  with nothing to ask is not answered (T044).
+- README's Architecture section now summarises and links `docs/architecture.md` (owner's text, #172); the
+  "Acquisition engine" subsection was kept (the new document says acquisition is out of its scope) — owner to say
+  if it should go too.
+- Next: **S4c** (T042 `apply_*` take a ready `PendingAnswer`/`UiAction`, T043 readers of `request_kind` → `Intent`,
+  T046 buttons as `UiAction`), then T044/T045, then spec 017 IC1 → IC2 → SP1–SP4.
 
 **Teammate review 2026-11-27 (owner: "учти критику") — checked against the code, where each point lives**
 1. Understanding = one label of 14, word lists before the model, text not by id → 013 S4 (T040–T043); S3 shadow
