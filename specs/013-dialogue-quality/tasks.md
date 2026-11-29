@@ -1,5 +1,7 @@
 # Tasks — Spec 013 Dialogue quality
 
+> **Frozen 2026-11-29 by spec 018** (`specs/018-chat-v2/spec.md` §E): open items here are done inside 018.
+
 One phase = one PR, merged to main; after each: `scripts/deploy.sh up --monitoring`, replay the owner's chat live
 (`docs/next-session.md` §5 driver), show the result to the owner before he tests. Gate per PR: `scripts/check.sh`
 green, structure ratchet does not grow, pr-self-check answered (specs/012 contracts still apply to new code:

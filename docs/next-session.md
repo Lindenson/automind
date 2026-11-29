@@ -1,4 +1,28 @@
-# Next session: start here (2026-11-29: S4b = T041 live (#173); next S4c = T042/T043/T046)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; next = F0, task T300)
+
+**Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
+`tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
+verbatim). Owner 2026-11-29: "это все костыли на костыля. нужен сдвиг архитектуры" — the rework replaces the chat;
+**`acquisition/**` is never edited** (reached only via `acquisition.api`, from F4a only through
+`evidence/infrastructure/acquisition_adapter.py`); rule expressions in **CEL**; strangler — old code deleted as it
+moves (the frozen interface of spec §A stays as re-exports: acquisition imports `chat.domain.identification.used`,
+`chat.infrastructure.persistence.repositories.MarketFactRepo`, `chat.infrastructure.adapters.LiveLLM`,
+`observability.metrics/loop` and many `shared.*` modules).
+
+- Specs 013 (S4c on), 014 (C3, C4), 015 (PL4, PL5), 016 (N2–N5), 017 are **frozen**; their open items are mapped in
+  018 spec §E. 012 stays parked.
+- Order: **F0 → F1 → F2 → F4a → F3 → F4b → F5**. Start: T300 (ADR-044 test strategy), T301 (golden files + strict
+  xfails for the bugs of source §19), then T302 B1, T303 B2, T304 B3+B4, T305 B10+B21, T306.
+- Checked on main `daa39d0`: B1 present (run: "давайте остановимся" → yes, "ok but stop" → yes, "no problem, go on"
+  → no), B2/B3/B4 present by code. The source was written from an old archive: tests, import-linter, ratchet,
+  Decision records exist (spec V1, V6).
+- ADRs of the source are numbered ADR-033…ADR-047 (spec V3). Every migration still needs the owner's yes at its PR.
+- Each phase ends only when its code is live on pre-prod, acceptance holds, the replaced code is deleted.
+- Pre-prod = main `daa39d0`+ (S4b live). Working rules below (gate, deploy, replay, parallel agents) stay in force.
+
+---
+
+History before spec 018 (the old header was: "Next session: start here (2026-11-29: S4b = T041 live (#173); next S4c = T042/T043/T046)")
 
 Three approved specs, one PR per step, merged to main without review; after each merged step that touches `src`:
 `scripts/deploy.sh up --monitoring`, replay the owner's chat live (cost ≈ €0.01–0.06; script below), show the

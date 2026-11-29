@@ -1,5 +1,7 @@
 # Spec 017 — Every interaction has a contract; sources are searched as a pyramid
 
+> **Frozen 2026-11-29 by spec 018** (`specs/018-chat-v2/spec.md` §E): interaction contracts become F3 scenario tests; the source pyramid (SP) belongs to acquisition, out of 018's scope.
+
 **Branch**: `017-spec-interaction-contracts` · **Created**: 2026-11-28 · **Status**: Approved 2026-11-28 (§H: yes to
 all six; S4 first)
 

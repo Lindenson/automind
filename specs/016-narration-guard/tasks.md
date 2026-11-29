@@ -1,5 +1,7 @@
 # Tasks — Spec 016 Narration
 
+> **Frozen 2026-11-29 by spec 018** (`specs/018-chat-v2/spec.md` §E): open items here are done inside 018.
+
 One step = one PR, merged to main; pre-prod redeployed after each and the owner's chat replayed live (a report and a
 follow-up question); gate: `scripts/check.sh` green, structure ratchet does not grow (N5: −12 lines), behaviour diff
 listed in the PR, `check_checkpoints.py` 0 module paths, pr-self-check answered. Paths under

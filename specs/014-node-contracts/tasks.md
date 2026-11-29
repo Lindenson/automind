@@ -1,5 +1,7 @@
 # Tasks — Spec 014 Graph node contracts
 
+> **Frozen 2026-11-29 by spec 018** (`specs/018-chat-v2/spec.md` §E): open items here are done inside 018.
+
 One step = one PR, merged to main; pre-prod redeployed after each; gate: `scripts/check.sh` green, structure ratchet
 does not grow, behaviour diff "differs 0" (C3: only the listed reset fixes), `check_checkpoints.py` 0 module paths,
 pr-self-check answered. Paths under `backend/src/automind/chat/dialog/` unless stated. "(verify)" = read 2026-11-26.
