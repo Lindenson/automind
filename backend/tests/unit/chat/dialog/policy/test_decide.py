@@ -58,7 +58,7 @@ def test_the_earlier_rule_wins_when_two_apply():
 def test_the_trail_holds_every_rule_asked_up_to_the_decision():
     c = case(NEW_GOLF, NEW_I30, persona="BUYER")
     d = decide(situation(c, "compare", ready(c)), config())
-    assert d.decided_by == "answer_or_report"
+    assert d.decided_by == "report"
     assert [o.rule for o in d.trail] == [r.name for r in RULES]
     assert all(not o.fired for o in d.trail[:-1]) and d.trail[-1].fired
 
@@ -140,7 +140,7 @@ def _after(s: Situation, kind: ActionKind) -> Situation:
         return s.model_copy(update={"cars": cars, "research_declined": True, "pass_no": s.pass_no + 1})
     c = case(NEW_GOLF, persona="BUYER")
     c.candidates = [{"make": "Volkswagen", "model": "Golf"}]
-    return situation(c, s.request, ready(c), pass_no=s.pass_no + 1)
+    return situation(c, cars=ready(c), pass_no=s.pass_no + 1, intent=s.intent)
 
 
 def _passes(s: Situation, cfg: PolicyConfig) -> int:

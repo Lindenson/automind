@@ -22,10 +22,12 @@ from automind.chat.application.services.interpretation.contracts import Interpre
 from automind.chat.application.services.interpretation.service import ApplyRequest, InterpretationService
 from automind.chat.dialog.phrases import yes_or_no
 from automind.chat.dialog.policy import CarFacts, Situation, decide
+from automind.chat.dialog.policy.goals import intent_of_request
 from automind.chat.domain.case import CaseFile
 from automind.chat.domain.case.car import CaseCar, Constraints
 from automind.chat.domain.case.casefile import Pending, Shown
-from automind.chat.domain.decision import PolicyConfig, RequestKind
+from automind.chat.domain.decision import PolicyConfig
+from automind.chat.domain.understanding.intent import Intent
 from tests.eval.understanding.fixture_models import CarFixture, CaseFixture, PendingFixture
 from tests.eval.understanding.schema import Case
 from tests.eval.understanding.vocab import AnswerKind, GoalKind, PendingKind
@@ -117,7 +119,8 @@ async def run_case(service: InterpretationService, case: Case, fx: CaseFixture, 
     applied = service.apply(ApplyRequest(before, reading.interpretation, case.message, reading.picked, YEAR))
     if applied.ask is not None:
         return _asked_back(before, reading, latency)
-    action = decide(_situation(applied.case, applied.request, fx, pending, applied.changes), cfg).action.kind
+    intent = intent_of_request(applied.request, reading.language or "en")
+    action = decide(_situation(applied.case, intent, fx, pending, applied.changes), cfg).action.kind
     return _observed(reading, before, applied.case, applied.request, pending, case.message, action, latency)
 
 
@@ -135,7 +138,7 @@ def _tapped(case: CaseFile, option: str, lang: str | None, fx: CaseFixture, pend
             cfg: PolicyConfig) -> Observed:  # fmt: skip
     """The words are an offered option's label: today `picked_option` answers by code, no model call (the
     fixture's labels stand in for the options the case would carry)."""
-    action = decide(_situation(case, "compare", fx, pending, []), cfg).action.kind
+    action = decide(_situation(case, intent_of_request("compare"), fx, pending, []), cfg).action.kind
     return Observed(language=lang, request="compare", answer=AnswerKind.OPTION, option_id=option, goals=(),
                     reaction=None, rejections=(), replaced_keys=(), before=case, after=case, delta_empty=True,
                     action=action, latency_ms=0.0, model_called=False, notes=["picked by label"])  # fmt: skip
@@ -187,13 +190,14 @@ def _option_by_label(p: PendingFixture, text: str) -> str | None:
     return next((o.id for i in p.items for o in i.options if o.label.casefold() == said), None)
 
 
-def _situation(case: CaseFile, request: RequestKind, fx: CaseFixture, pending: PendingFixture | None,
+def _situation(case: CaseFile, intent: Intent, fx: CaseFixture, pending: PendingFixture | None,
                changes: list[str]) -> Situation:  # fmt: skip
-    """The policy's input from the fixture: no catalogue, so the facts come from each car's resolution."""
+    """The policy's input from the fixture: no catalogue, so the facts come from each car's resolution; `intent`
+    is the new path's resolved intent, or the old path's request read as one (`intent_of_request`)."""
     known = {c.key: c for c in fx.cars}
     cost = _EUR.search(pending.question) if pending and pending.kind is PendingKind.CONFIRM_COST else None
     return Situation(
-        case=case, request=request, cars=tuple(_car_facts(c, known.get(c.key), fx.report_shown) for c in case.cars),
+        case=case, intent=intent, cars=tuple(_car_facts(c, known.get(c.key), fx.report_shown) for c in case.cars),
         cost_estimate_eur=Decimal(cost.group(1).replace(",", ".")) if cost else None,
         last_fingerprint="eval-report" if fx.report_shown else None, cost_approved=False, research_declined=False,
         case_changed=bool(changes), feasibility_pending=False, pass_no=1,

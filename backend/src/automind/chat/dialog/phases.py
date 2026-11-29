@@ -28,9 +28,10 @@ PHASE_OF: dict[str, Phase] = {
     "load_case": Phase.UNDERSTAND, "interpret": Phase.UNDERSTAND, "apply_delta": Phase.UNDERSTAND,
     "identify": Phase.UNDERSTAND, "assess": Phase.UNDERSTAND, "select_candidates": Phase.UNDERSTAND,
     "policy": Phase.DECIDE,
-    "ask": Phase.ASK,
+    "ask": Phase.ASK, "answer_and_reask": Phase.ASK,
     **{f"{step}_{kind}": Phase.CONFIRM for kind in ConfirmKind for step in ("prepare", "wait", "apply")},
     "plan_research": Phase.RESEARCH, "research_job": Phase.RESEARCH, "collect_round": Phase.RESEARCH,
     "next_round": Phase.RESEARCH, "after_research": Phase.RESEARCH,
     "general": Phase.ANSWER, "answer": Phase.ANSWER, "report": Phase.ANSWER, "alternatives": Phase.ANSWER,
+    "stop": Phase.ANSWER,
 }  # fmt: skip

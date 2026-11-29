@@ -554,9 +554,9 @@ lazy|observability/metrics/snapshot.py|_spend
 lazy|shared/infrastructure/config/loader.py|models
 lazy|shared/infrastructure/db/session.py|init_db
 lazy|shared/infrastructure/metrics/prom.py|SnapshotCollector.collect
-node|chat/dialog/nodes/confirm.py|ask_node
 node|chat/dialog/nodes/confirm.py|prepare_intake
 node|chat/dialog/nodes/confirm.py|prepare_variants
+node|chat/dialog/nodes/confirm.py|questions_reply
 order|acquisition/admin_api.py|accuracy
 order|acquisition/admin_api.py|change
 order|acquisition/admin_api.py|changes
@@ -1312,7 +1312,6 @@ word|chat/application/usecases/challenge.py|recheck:status
 word|chat/dialog/agents.py|prompt_name:role
 word|chat/dialog/identification_notes.py|car_notices:kind
 word|chat/dialog/nodes/confirm.py|apply_cost:choice
-word|chat/dialog/nodes/confirm.py|ask_node:kind
 word|chat/dialog/nodes/confirm.py|route_after_candidates:route
 word|chat/dialog/nodes/feasibility.py|apply_feasibility:choice
 word|chat/dialog/nodes/feasibility.py|apply_feasibility:verdict

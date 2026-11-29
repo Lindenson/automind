@@ -13,7 +13,8 @@ from typing import ClassVar, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 
 from automind.chat.domain.case import CaseFile
-from automind.chat.domain.decision import Action, CarState, PolicyConfig, RequestKind
+from automind.chat.domain.decision import Action, CarState, PolicyConfig
+from automind.chat.domain.understanding.intent import Intent
 
 MAX_QUESTIONS = 3
 
@@ -22,6 +23,7 @@ class Stage(StrEnum):
     """The phase a rule decides, in the order of `RULES`."""
 
     LIMITS = "limits"
+    STOP = "stop"
     GENERAL = "general"
     INTAKE = "intake"
     CONFIRM = "confirm"
@@ -61,13 +63,14 @@ class CarFacts(BaseModel):
 
 
 class Situation(BaseModel):
-    """Everything the policy may look at in one pass of a turn. `cars` holds the facts of the case's cars;
-    `pass_no` counts the policy passes of this turn from 1."""
+    """Everything the policy may look at in one pass of a turn. `intent` is what the person (or a button, or the
+    system) wants this turn (spec 013 T041; the policy never reads the words); `cars` holds the facts of the case's
+    cars; `pass_no` counts the policy passes of this turn from 1."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     case: CaseFile
-    request: RequestKind
+    intent: Intent
     cars: tuple[CarFacts, ...]
     cost_estimate_eur: Decimal | None = Field(ge=0)  # the research estimate in euros, to the cent
     last_fingerprint: str | None

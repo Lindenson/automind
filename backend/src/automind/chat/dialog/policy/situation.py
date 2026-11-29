@@ -1,9 +1,10 @@
 """The one way to a `Situation` (spec 015 D3, D6): the facts of a policy pass from what the turn state holds, the
 case and the last report's fingerprint, checked against the invariants.
 
-`situation_from` is pure. A broken invariant does not raise here: it comes back in `SituationRead.errors` beside a
-situation built as before PL2 (a car the facts miss gets the facts of an empty `CarState`), and the policy node
-decides what it does — fail the turn (`PolicyConfig.strict_inputs`) or log and count it. The invariants:
+`situation_from` is pure; the intent is the understanding's (`intent_of`). A broken invariant does not raise here:
+it comes back in `SituationRead.errors` beside a situation built as before PL2 (a car the facts miss gets the facts
+of an empty `CarState`), and the policy node decides what it does — fail the turn (`PolicyConfig.strict_inputs`)
+or log and count it. The invariants:
 - `cars`: facts for exactly the case's cars (no car without its assessment, no assessment of another car);
 - `assessed_version`: the cars were assessed on the case version the policy decides on.
 A pass beyond the limit pass is not an input error but a `PolicyBug` (`decide`)."""
@@ -16,8 +17,10 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Protocol
 
 from automind.chat.dialog.policy.contracts import CarFacts, PolicyInputError, Situation
+from automind.chat.dialog.policy.goals import intent_of_request
 from automind.chat.domain.case import CaseFile
 from automind.chat.domain.decision import CarState, RequestKind
+from automind.chat.domain.understanding.intent import Intent
 from automind.shared.contracts.json import JsonObject
 
 CENT = Decimal("0.01")
@@ -28,6 +31,10 @@ class PolicyFacts(Protocol):
 
     @property
     def request_kind(self) -> RequestKind | None: ...
+    @property
+    def intent(self) -> JsonObject | None: ...
+    @property
+    def language(self) -> str | None: ...
     @property
     def assessments(self) -> Mapping[str, JsonObject]: ...
     @property
@@ -61,12 +68,20 @@ def situation_from(
     (spec 015 PL5 splits the two). The cost is rounded half-up to the cent."""
     cost = None if inp.cost_estimate is None else Decimal(str(inp.cost_estimate)).quantize(CENT, ROUND_HALF_UP)
     situation = Situation(
-        case=case, request=inp.request_kind or "compare", cars=_facts(inp.assessments, case),
+        case=case, intent=intent_of(inp), cars=_facts(inp.assessments, case),
         cost_estimate_eur=cost, last_fingerprint=last_fingerprint, cost_approved=bool(inp.cost_approved),
         research_declined=bool(inp.research_declined or inp.research_done), case_changed=bool(inp.case_changed),
         feasibility_pending=bool(inp.feasibility_pending), pass_no=pass_no,
     )  # fmt: skip
     return SituationRead(situation, (*_car_errors(inp.assessments, case), *_version_errors(inp, case_version)))
+
+
+def intent_of(inp: PolicyFacts) -> Intent:
+    """The turn's intent: the one the understanding resolved (typed words, spec 013 S4), else the request the old
+    path settled read as an intent (buttons, the fallback interpreter, a report after a timeout; until T043)."""
+    if inp.intent:
+        return Intent.model_validate(inp.intent)
+    return intent_of_request(inp.request_kind or "compare", inp.language or "en")
 
 
 def _facts(assessments: Mapping[str, JsonObject], case: CaseFile) -> tuple[CarFacts, ...]:

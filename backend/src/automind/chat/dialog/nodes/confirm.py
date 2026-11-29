@@ -44,6 +44,7 @@ from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
 from automind.chat.domain.case import Choice, Pending
 from automind.chat.domain.turn import Role
+from automind.chat.domain.understanding.open_question import Asked
 from automind.shared.contracts.json import JsonObject
 from automind.shared.vehicle import markets
 
@@ -52,6 +53,14 @@ from automind.shared.vehicle import markets
 async def ask_node(inp: AskIn, c: TurnContext) -> AskOut:
     """Questions in the conversation language with concrete options (spec 005 R6, R9): code writes them, the
     asker adds one sentence of acknowledgement; a question asked before uses other words."""
+    text, blocks = await questions_reply(inp, c)
+    return AskOut(reply_text=text, blocks=blocks, action="ASK")
+
+
+async def questions_reply(inp: AskIn, c: TurnContext, *, again: bool = False) -> tuple[str, list[JsonObject]]:
+    """The text and blocks of the policy's questions, the case saved with them pending. `again` (spec 013 T041,
+    ANSWER_AND_REASK): the questions are shown again after another answer — no acknowledgement, no "I did not
+    understand" lead, and no attempt counted (the person was not asked anew)."""
     case = await c.case()
     decision = inp.decision
     gens = {k: a.get("generations", []) for k, a in inp.assessments.items()}
@@ -63,19 +72,20 @@ async def ask_node(inp: AskIn, c: TurnContext) -> AskOut:
     if not items:  # nothing concrete to ask: fall back to the v1 templates (English, phrased by the asker)
         items = asking.fill_questions(decision["questions"], case, ref.questions, gens, decision["cars"])
     await c.status("asking", "Asking what I need to know")
-    ack = await asking.acknowledge(c.ports.llm, ref.prompts["asker"], lang, asking.understood_summary(case), case.cars)
+    ack = "" if again else await asking.acknowledge(c.ports.llm, ref.prompts["asker"], lang,
+                                                     asking.understood_summary(case), case.cars)  # fmt: skip
     if lang in ("ru", "es", "en") and ack and phrases.guess_language([ack]) != lang:
         ack = ""  # FR-023: a sentence in another language is dropped; the questions are templates in `lang`
     questions = [q["text"] for q in items]
     body = questions[0] if len(questions) == 1 else "\n".join(f"{i}. {q}" for i, q in enumerate(questions, 1))
-    lead = _not_understood_lead(case, inp, lang)
+    lead = "" if again else _not_understood_lead(case, inp, lang)
     found = _market_lines(case, lang)
     text = "\n\n".join(x for x in (lead, ack, "\n".join(found), body) if x)
     case = asking.record(case, items)
     for q in items:
-        if q.get("kind") == "PROPOSE" and q.get("choices"):
+        if q.get("kind") == Asked.PROPOSE and q.get("choices"):
             case.intake.proposed[q["car"]] = Choice.model_validate(q["choices"][0])
-    asked = [(intake.StepItem(q["item"], q.get("car")), q["text"]) for q in items if q.get("item")]
+    asked = [] if again else [(intake.StepItem(q["item"], q.get("car")), q["text"]) for q in items if q.get("item")]
     for it, q_text in asked:
         await record_intake(c, "ASKED", it.car_key, it.item, repeat=intake.is_repeat(case, it.car_key, it.item, q_text),
                             text_hash=intake.question_hash(it.car_key, it.item, q_text))  # fmt: skip
@@ -92,8 +102,7 @@ async def ask_node(inp: AskIn, c: TurnContext) -> AskOut:
                 )
     replies = asking.intake_quick_replies(items, case, labels)
     notices = [n for n in inp.notices if n.get("text") not in found]  # said in the reply already
-    blocks = cast(list[JsonObject], [*notices, *([{"type": "quick_replies", "items": replies}] if replies else [])])
-    return AskOut(reply_text=text, blocks=blocks, action="ASK")
+    return text, cast(list[JsonObject], [*notices, *([{"type": "quick_replies", "items": replies}] if replies else [])])
 
 
 def wait_node(kind: str) -> Node[WaitIn, WaitOut]:

@@ -5,6 +5,7 @@
   "after_research",
   "alternatives",
   "answer",
+  "answer_and_reask",
   "apply_cost",
   "apply_delta",
   "apply_feasibility",
@@ -29,6 +30,7 @@
   "report",
   "research_job",
   "select_candidates",
+  "stop",
   "wait_cost",
   "wait_feasibility",
   "wait_intake",
@@ -53,6 +55,11 @@
   ],
   [
    "answer",
+   "__end__",
+   false
+  ],
+  [
+   "answer_and_reask",
    "__end__",
    false
   ],
@@ -213,6 +220,11 @@
   ],
   [
    "policy",
+   "answer_and_reask",
+   true
+  ],
+  [
+   "policy",
    "ask",
    true
   ],
@@ -254,6 +266,11 @@
   [
    "policy",
    "select_candidates",
+   true
+  ],
+  [
+   "policy",
+   "stop",
    true
   ],
   [
@@ -305,6 +322,11 @@
    "select_candidates",
    "identify",
    true
+  ],
+  [
+   "stop",
+   "__end__",
+   false
   ],
   [
    "wait_cost",

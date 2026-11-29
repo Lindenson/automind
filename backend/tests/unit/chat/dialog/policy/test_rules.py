@@ -8,10 +8,12 @@ from collections.abc import Callable
 import pytest
 
 from automind.chat.dialog.policy import RULES, Situation
-from automind.chat.dialog.policy.rules import answer, confirm, general, intake, limits, research
+from automind.chat.dialog.policy.rules import answer, confirm, general, intake, limits, research, stop
 from automind.chat.domain.case import CaseCar, CaseFile, IdentifyOutcome
 from automind.chat.domain.decision import CarState
 from automind.chat.domain.fingerprint import fingerprint
+from automind.chat.domain.understanding.intent import Goal, Intent, IntentSource
+from automind.chat.domain.understanding.intent import GoalKind as G
 
 from .builder import MAX_PASSES, config, situation
 from .test_policy import NEW_GOLF, NEW_I30, USED_PRADO, case, ready
@@ -38,6 +40,17 @@ def fp_changed(part: str) -> Situation:
     data, params = fingerprint(s.case).split(":")
     old = f"{data}:old" if part == "params" else f"old:{params}"
     return s.model_copy(update={"last_fingerprint": old})
+
+
+def said(s: Situation, *goals: G) -> Situation:
+    """`s` with typed words whose goals are `goals` (spec 013 T041)."""
+    intent = Intent(source=IntentSource.TEXT, language="ru", goals=[Goal(kind=g) for g in goals])
+    return s.model_copy(update={"intent": intent})
+
+
+def reported(s: Situation) -> Situation:
+    """`s` after a report of another case version."""
+    return s.model_copy(update={"last_fingerprint": "earlier:report"})
 
 
 def with_case(s: Situation, **update) -> Situation:
@@ -133,20 +146,40 @@ TABLE: list[tuple[type, str, Callable[[], Situation], bool, str | None, str]] = 
      True, "RESEARCH", "stale"),
     (research.StaleData, "below the threshold", lambda: stale(settled(NEW_GOLF, cost_estimate_eur=0.29)), True,
      "RESEARCH", "stale"),
-    (answer.AnswerOrReport, "find more", lambda: settled(NEW_GOLF, request="research_more"), True, "REPORT",
+    (stop.Stop, "no stop", lambda: settled(NEW_GOLF), False, None, "no goal stop"),
+    (stop.Stop, "stop", lambda: said(settled(NEW_GOLF), G.STOP), True, "STOP", "goal stop"),
+    (stop.Stop, "stop and new cars", lambda: said(settled(NEW_GOLF), G.STOP, G.COMPARE), False, None,
+     "change of topic"),
+    (general.AnswerAndReask, "wants more", lambda: settled(NEW_GOLF), False, None, "nothing to answer"),
+    (general.AnswerAndReask, "no cars", lambda: said(situation(CaseFile()), G.ASK_GENERAL), False, None, "no cars"),
+    (general.AnswerAndReask, "nothing open", lambda: said(settled(NEW_GOLF), G.ASK_GENERAL), False, None,
+     "no question"),
+    (general.AnswerAndReask, "a question open", lambda: said(settled(USED_PRADO, states={"car#1": CarState(
+     in_catalog=True, plausible_generations=3)}), G.ASK_GENERAL), True, "ANSWER_AND_REASK", "asked again"),
+    (answer.ResearchMore, "other goal", lambda: settled(NEW_GOLF), False, None, "no goal research_more"),
+    (answer.ResearchMore, "find more", lambda: settled(NEW_GOLF, request="research_more"), True, "REPORT",
      "research more"),
-    (answer.AnswerOrReport, "critique", lambda: settled(NEW_GOLF, request="critique"), True, "REPORT", "critique"),
-    (answer.AnswerOrReport, "correction, nothing changed", lambda: settled(NEW_GOLF, request="correction",
-     case_changed=False), True, "ANSWER_FROM_CONTEXT", "correction"),
-    (answer.AnswerOrReport, "constraint not met", lambda: settled(NEW_GOLF, feasibility_pending=True), True,
+    (answer.Critique, "other goal", lambda: settled(NEW_GOLF), False, None, "no goal critique"),
+    (answer.Critique, "critique", lambda: settled(NEW_GOLF, request="critique"), True, "REPORT", "critique"),
+    (answer.NothingToCorrect, "not a correction", lambda: settled(NEW_GOLF), False, None, "not a correction"),
+    (answer.NothingToCorrect, "the case changed", lambda: settled(NEW_GOLF, request="correction"), False, None,
+     "changed the case"),
+    (answer.NothingToCorrect, "no report yet", lambda: settled(NEW_GOLF, request="correction", case_changed=False),
+     False, None, "no report yet"),
+    (answer.NothingToCorrect, "correction, nothing changed", lambda: reported(settled(NEW_GOLF, request="correction",
+     case_changed=False)), True, "ANSWER_FROM_CONTEXT", "correction"),
+    (answer.Feasibility, "nothing waits", lambda: settled(NEW_GOLF), False, None, "no feasibility"),
+    (answer.Feasibility, "constraint not met", lambda: settled(NEW_GOLF, feasibility_pending=True), True,
      "FEASIBILITY", "constraint"),
-    (answer.AnswerOrReport, "weights change past a constraint", lambda: settled(NEW_GOLF, request="weights_change",
-     feasibility_pending=True), True, "ANSWER_FROM_CONTEXT", "follow-up"),
-    (answer.AnswerOrReport, "follow-up", lambda: settled(NEW_GOLF, request="follow_up_question"), True,
+    (answer.Feasibility, "weights change past a constraint", lambda: settled(NEW_GOLF, request="weights_change",
+     feasibility_pending=True), False, None, "priorities"),
+    (answer.FollowUp, "other goal", lambda: settled(NEW_GOLF), False, None, "no follow-up"),
+    (answer.FollowUp, "follow-up", lambda: settled(NEW_GOLF, request="follow_up_question"), True,
      "ANSWER_FROM_CONTEXT", "follow-up"),
-    (answer.AnswerOrReport, "unchanged since the report", lambda: unchanged(settled(NEW_GOLF)), True,
+    (answer.Unchanged, "case changed", lambda: settled(NEW_GOLF), False, None, "changed since"),
+    (answer.Unchanged, "unchanged since the report", lambda: unchanged(settled(NEW_GOLF)), True,
      "ANSWER_FROM_CONTEXT", "unchanged"),
-    (answer.AnswerOrReport, "case changed", lambda: settled(NEW_GOLF), True, "REPORT", "case changed"),
+    (answer.Report, "case changed", lambda: settled(NEW_GOLF), True, "REPORT", "case changed"),
 ]  # fmt: skip
 
 
@@ -163,13 +196,14 @@ def test_every_rule_has_a_fired_and_a_skipped_row():
     rows = {(r, fired) for r, _, _, fired, _, _ in TABLE}
     for rule in RULES:
         assert (type(rule), True) in rows, rule.name
-        assert (type(rule), False) in rows or isinstance(rule, answer.AnswerOrReport), rule.name
+        assert (type(rule), False) in rows or isinstance(rule, answer.Report), rule.name
 
 
 def test_rule_names_are_unique_and_stable():
     assert [r.name for r in RULES] == [
-        "pass_limit", "report_after_timeout", "panel_edit", "candidates", "general_answer", "intake_step",
-        "missing_essentials", "intake_card", "variants", "stale_data", "answer_or_report",
+        "pass_limit", "report_after_timeout", "panel_edit", "stop", "candidates", "answer_and_reask",
+        "general_answer", "intake_step", "missing_essentials", "intake_card", "variants", "stale_data",
+        "research_more", "critique", "nothing_to_correct", "feasibility", "follow_up", "unchanged", "report",
     ]  # fmt: skip
 
 

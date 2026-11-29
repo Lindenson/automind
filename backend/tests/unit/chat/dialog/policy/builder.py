@@ -7,9 +7,11 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal
 
 from automind.chat.dialog.policy import CarFacts, Decision, Situation, decide
+from automind.chat.dialog.policy.goals import intent_of_request
 from automind.chat.domain import intake
 from automind.chat.domain.case import CaseFile
 from automind.chat.domain.decision import Action, CarState, PolicyConfig, RequestKind
+from automind.chat.domain.understanding.intent import Intent
 
 THRESHOLD, CAP, MAX_PASSES = 0.30, 1.00, 8
 
@@ -44,10 +46,12 @@ def situation(
     case_changed: bool = True,
     feasibility_pending: bool = False,
     pass_no: int = 1,
+    intent: Intent | None = None,
 ) -> Situation:
+    """The situation; `intent` (spec 013 T041) when given, else the old path's `request` read as an intent."""
     cost = None if cost_estimate_eur is None else eur(cost_estimate_eur)
-    return Situation(case=case, request=request, cars=facts(case, cars), cost_estimate_eur=cost,
-                     last_fingerprint=last_fingerprint, cost_approved=cost_approved,
+    return Situation(case=case, intent=intent or intent_of_request(request), cars=facts(case, cars),
+                     cost_estimate_eur=cost, last_fingerprint=last_fingerprint, cost_approved=cost_approved,
                      research_declined=research_declined, case_changed=case_changed,
                      feasibility_pending=feasibility_pending, pass_no=pass_no)  # fmt: skip
 

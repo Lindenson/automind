@@ -68,15 +68,17 @@ async def answer_node(inp: AnswerIn, c: TurnContext) -> ReplyOut:
 @node("general", reads=GeneralIn, writes=ReplyOut, retry=Retry.PROVIDER)
 async def general_node(inp: GeneralIn, c: TurnContext) -> ReplyOut:
     """ANSWER_GENERAL: a general question answered by the model from the last messages."""
-    await c.status("composing", "Answering")
-    hist = "\n".join(f"{m['role']}: {m['text'][:300]}" for m in (await history(c))[-4:])
-    text = await c.ports.llm.text(
-        "general",
-        c.ports.ref.prompts["general"].format(language=inp.language),
-        f"{hist}\nuser: {inp.user_text}",
-    )
+    text = await general_text(c, inp.user_text or "", inp.language)
     await c.status("done", "Done")
     return ReplyOut(reply_text=text, blocks=[], action="ANSWER_GENERAL")
+
+
+async def general_text(c: TurnContext, user_text: str, language: str) -> str:
+    """The model's general answer to `user_text`, from the last messages, in `language`."""
+    await c.status("composing", "Answering")
+    hist = "\n".join(f"{m['role']}: {m['text'][:300]}" for m in (await history(c))[-4:])
+    return await c.ports.llm.text("general", c.ports.ref.prompts["general"].format(language=language),
+                                  f"{hist}\nuser: {user_text}")  # fmt: skip
 
 
 @dataclass

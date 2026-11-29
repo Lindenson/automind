@@ -116,7 +116,41 @@
       basis: {}
       ownership_years: null
       stated_energy: []
-    request: compare
+    intent:
+      source: text
+      language: en
+      ui_action: null
+      answer_to_pending: null
+      goals:
+      - kind: compare
+        focus_cars: []
+        focus_areas: []
+        question: null
+      reaction: null
+      case_changes:
+        set_persona: null
+        profile_basis: {}
+        set_ownership_years: null
+        set_profile: null
+        set_usage: null
+        set_budget: null
+        set_running_cost_limit: null
+        set_needs: null
+        set_annual_km: null
+        set_depth: null
+        set_rates_override: null
+        add_priorities: []
+        remove_priorities: []
+        add_cars: []
+        replace_cars: []
+        remove_cars: []
+        set_car_context: []
+        unmapped_wishes: []
+        set_race_settings: null
+        set_prediction: null
+        choose_from_make: null
+        rejections: []
+      overrides: []
     cars:
     - key: car#1
       identity_known: true
@@ -133,7 +167,7 @@
     feasibility_pending: false
     pass_no: 1
   expected:
-    decided_by: answer_or_report
+    decided_by: report
     action:
       kind: REPORT
       questions: []
@@ -258,7 +292,41 @@
       basis: {}
       ownership_years: null
       stated_energy: []
-    request: compare
+    intent:
+      source: text
+      language: en
+      ui_action: null
+      answer_to_pending: null
+      goals:
+      - kind: compare
+        focus_cars: []
+        focus_areas: []
+        question: null
+      reaction: null
+      case_changes:
+        set_persona: null
+        profile_basis: {}
+        set_ownership_years: null
+        set_profile: null
+        set_usage: null
+        set_budget: null
+        set_running_cost_limit: null
+        set_needs: null
+        set_annual_km: null
+        set_depth: null
+        set_rates_override: null
+        add_priorities: []
+        remove_priorities: []
+        add_cars: []
+        replace_cars: []
+        remove_cars: []
+        set_car_context: []
+        unmapped_wishes: []
+        set_race_settings: null
+        set_prediction: null
+        choose_from_make: null
+        rejections: []
+      overrides: []
     cars:
     - key: car#1
       identity_known: true
@@ -401,7 +469,41 @@
       basis: {}
       ownership_years: null
       stated_energy: []
-    request: research_more
+    intent:
+      source: text
+      language: en
+      ui_action: null
+      answer_to_pending: null
+      goals:
+      - kind: research_more
+        focus_cars: []
+        focus_areas: []
+        question: null
+      reaction: null
+      case_changes:
+        set_persona: null
+        profile_basis: {}
+        set_ownership_years: null
+        set_profile: null
+        set_usage: null
+        set_budget: null
+        set_running_cost_limit: null
+        set_needs: null
+        set_annual_km: null
+        set_depth: null
+        set_rates_override: null
+        add_priorities: []
+        remove_priorities: []
+        add_cars: []
+        replace_cars: []
+        remove_cars: []
+        set_car_context: []
+        unmapped_wishes: []
+        set_race_settings: null
+        set_prediction: null
+        choose_from_make: null
+        rejections: []
+      overrides: []
     cars:
     - key: car#1
       identity_known: true
@@ -544,7 +646,41 @@
       basis: {}
       ownership_years: null
       stated_energy: []
-    request: compare
+    intent:
+      source: text
+      language: en
+      ui_action: null
+      answer_to_pending: null
+      goals:
+      - kind: compare
+        focus_cars: []
+        focus_areas: []
+        question: null
+      reaction: null
+      case_changes:
+        set_persona: null
+        profile_basis: {}
+        set_ownership_years: null
+        set_profile: null
+        set_usage: null
+        set_budget: null
+        set_running_cost_limit: null
+        set_needs: null
+        set_annual_km: null
+        set_depth: null
+        set_rates_override: null
+        add_priorities: []
+        remove_priorities: []
+        add_cars: []
+        replace_cars: []
+        remove_cars: []
+        set_car_context: []
+        unmapped_wishes: []
+        set_race_settings: null
+        set_prediction: null
+        choose_from_make: null
+        rejections: []
+      overrides: []
     cars:
     - key: car#1
       identity_known: true
@@ -687,7 +823,41 @@
       basis: {}
       ownership_years: null
       stated_energy: []
-    request: compare
+    intent:
+      source: text
+      language: en
+      ui_action: null
+      answer_to_pending: null
+      goals:
+      - kind: compare
+        focus_cars: []
+        focus_areas: []
+        question: null
+      reaction: null
+      case_changes:
+        set_persona: null
+        profile_basis: {}
+        set_ownership_years: null
+        set_profile: null
+        set_usage: null
+        set_budget: null
+        set_running_cost_limit: null
+        set_needs: null
+        set_annual_km: null
+        set_depth: null
+        set_rates_override: null
+        add_priorities: []
+        remove_priorities: []
+        add_cars: []
+        replace_cars: []
+        remove_cars: []
+        set_car_context: []
+        unmapped_wishes: []
+        set_race_settings: null
+        set_prediction: null
+        choose_from_make: null
+        rejections: []
+      overrides: []
     cars:
     - key: car#1
       identity_known: false
@@ -832,7 +1002,41 @@
       basis: {}
       ownership_years: null
       stated_energy: []
-    request: compare
+    intent:
+      source: text
+      language: en
+      ui_action: null
+      answer_to_pending: null
+      goals:
+      - kind: compare
+        focus_cars: []
+        focus_areas: []
+        question: null
+      reaction: null
+      case_changes:
+        set_persona: null
+        profile_basis: {}
+        set_ownership_years: null
+        set_profile: null
+        set_usage: null
+        set_budget: null
+        set_running_cost_limit: null
+        set_needs: null
+        set_annual_km: null
+        set_depth: null
+        set_rates_override: null
+        add_priorities: []
+        remove_priorities: []
+        add_cars: []
+        replace_cars: []
+        remove_cars: []
+        set_car_context: []
+        unmapped_wishes: []
+        set_race_settings: null
+        set_prediction: null
+        choose_from_make: null
+        rejections: []
+      overrides: []
     cars:
     - key: car#1
       identity_known: true

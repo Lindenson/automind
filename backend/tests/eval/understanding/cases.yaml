@@ -168,10 +168,9 @@ cases:
     reaction: complaint
     rejections: [{car: car#1, level: MODEL, value: E-Class, wanted: C-Class}]
     changes: {cars: {car#1: {model: C-Class}}, add_cars: []}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
   note: >-
-    old: correction, the same E-Class engine question repeated, "stop" ignored. Action for goal `stop` is provisional
-    (T041 defines it; today the closest kind that ends the turn with a message from the case is ANSWER_FROM_CONTEXT).
+    old: correction, the same E-Class engine question repeated, "stop" ignored. Goal `stop` → action STOP (T041).
 
 - id: ru-012
   lang: ru
@@ -187,7 +186,7 @@ cases:
     reaction: complaint
     rejections: [{car: car#1, level: MODEL, value: E-Class, wanted: C-Class}]
     changes: {cars: {car#1: {model: C-Class}}, add_cars: []}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
 
 - id: ru-013
   lang: ru
@@ -203,7 +202,7 @@ cases:
     reaction: complaint
     rejections: []
     changes: {add_cars: []}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
   note: the case already holds the C-Class, nothing to reject; old answered "nothing changed since the last report"
 
 - id: ru-014
@@ -233,7 +232,7 @@ cases:
     language: ru
     goals: [{kind: stop}]
     changes: {empty: true}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
 
 - id: ru-016
   lang: ru
@@ -918,7 +917,7 @@ cases:
     language: es
     goals: [{kind: stop}]
     changes: {empty: true}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
 
 - id: es-009
   lang: es
@@ -931,7 +930,7 @@ cases:
     language: es
     goals: [{kind: stop}]
     changes: {empty: true}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
 
 - id: es-010
   lang: es
@@ -1918,7 +1917,7 @@ cases:
     language: en
     goals: [{kind: stop}]
     changes: {empty: true}
-    action: ANSWER_FROM_CONTEXT
+    action: STOP
 
 - id: en-036
   lang: en

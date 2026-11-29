@@ -1,5 +1,5 @@
 """The closed value sets of the golden message set (spec 013 T004): languages, sources, coverage categories, and the
-`Intent` / `Action` values a case expects (understanding-spec §4; `ActionKind` of `domain.decision` + T041's kind)."""
+`Intent` / `Action` values a case expects (understanding-spec §4; `ActionKind` of `domain.decision`)."""
 
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ class ReactionExpect(StrEnum):
 
 
 class ActionKind(StrEnum):
-    """`domain.decision.ActionKind` + `ANSWER_AND_REASK` (added by 013 T041 on spec 015's `ROUTES`)."""
+    """`domain.decision.ActionKind` (`ANSWER_AND_REASK` and `STOP` added by 013 T041 on spec 015's `ROUTES`)."""
 
     RESCORE = "RESCORE"
     ANSWER_GENERAL = "ANSWER_GENERAL"
@@ -116,6 +116,7 @@ class ActionKind(StrEnum):
     CONFIRM_INTAKE = "CONFIRM_INTAKE"
     SELECT_CANDIDATES = "SELECT_CANDIDATES"
     ANSWER_AND_REASK = "ANSWER_AND_REASK"
+    STOP = "STOP"
 
 
-NEW_ACTION_KINDS: frozenset[ActionKind] = frozenset({ActionKind.ANSWER_AND_REASK})  # not in the domain yet
+NEW_ACTION_KINDS: frozenset[ActionKind] = frozenset()  # kinds a case may expect before the domain has them

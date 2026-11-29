@@ -80,3 +80,11 @@ def test_a_fixture_masks_the_persons_words_and_still_decides_the_same() -> None:
     action = {k: v for k, v in rec.action.items() if k != "reason"}
     assert fx["expected"] == {"decided_by": "stale_data", "action": action}
     assert decide(s.model_copy(update={"case": mask(CASE)}), config()).action == d.action
+
+
+def test_a_pass_recorded_before_the_intent_replays_its_request_as_the_intent() -> None:
+    """Spec 013 T041: `policy_decisions` rows written before it hold `request`; they still replay."""
+    s, d = _decided()
+    rec = record_of(d, s, config(), chat_id="c1", turn_id="t1", case_version=7)
+    old = {k: v for k, v in rec.situation.items() if k != "intent"} | {"request": "compare"}
+    assert replay(rec.model_copy(update={"situation": old}), CASE, config()).action == d.action

@@ -162,6 +162,17 @@ PHRASES: dict[str, dict[str, str]] = {
         "ru": "Новых данных в источниках нет, поэтому я переработал отчёт с упором на то, что вы просили: {what}.",
         "es": "No hay datos nuevos en las fuentes, así que he rehecho el informe centrado en lo que pediste: {what}.",
     },
+    # spec 013 T041: the person talks or stops while a question is open
+    "ask_again": {
+        "en": "Now back to the comparison:",
+        "ru": "Теперь вернёмся к сравнению:",
+        "es": "Ahora volvamos a la comparación:",
+    },
+    "stopped": {
+        "en": "OK, I have stopped. Everything you told me is saved — write when you want to go on.",
+        "ru": "Хорошо, остановился. Всё, что вы рассказали, сохранено — напишите, когда захотите продолжить.",
+        "es": "De acuerdo, me detengo. Todo lo que me has contado queda guardado: escribe cuando quieras seguir.",
+    },
     "not_understood": {
         "en": "I did not understand “{answer}” for {car}.",
         "ru": "Я не понял ответ «{answer}» для {car}.",

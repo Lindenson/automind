@@ -47,6 +47,12 @@ describe("parseServerMsg", () => {
     });
     expect(m?.type === "assistant_message" && m.blocks.length).toBe(1);
   });
+  it.each(["STOP", "ANSWER_AND_REASK", "FEASIBILITY"])("keeps an assistant_message with action %s", (action) => {
+    const m = parseServerMsg({
+      type: "assistant_message", message_id: "m1", created_at: "2026-01-01T00:00:00Z", text: "ok", blocks: [], action,
+    });
+    expect(m?.type === "assistant_message" && m.action).toBe(action);
+  });
 });
 
 describe("history", () => {

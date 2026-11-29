@@ -21,7 +21,7 @@ from typing import Any
 from langgraph.graph import END, START, StateGraph
 
 from automind.chat.dialog.confirmation import AnyNode, Confirmation, Route, add_confirmation
-from automind.chat.dialog.nodes import confirm, feasibility, identify, policy, report, research, understand
+from automind.chat.dialog.nodes import confirm, feasibility, identify, policy, report, research, talk, understand
 from automind.chat.dialog.policy import policy_targets, route_of
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
@@ -47,6 +47,8 @@ NODES: tuple[AnyNode, ...] = (
     feasibility.alternatives,
     report.answer_node,
     report.report_node,
+    talk.answer_and_reask_node,
+    talk.stop_node,
 )
 
 # --- the five confirmations (chat.dialog.confirmation) ----------------------------------------------------------
@@ -68,7 +70,7 @@ CONFIRMATIONS: tuple[Confirmation, ...] = (
                  Route(research.route_after_limit, ["next_round", "after_research", "interpret"])),
 )  # fmt: skip
 
-TERMINALS = ("general", "ask", "answer", "report", "alternatives")
+TERMINALS = ("general", "ask", "answer", "report", "alternatives", "answer_and_reask", "stop")
 
 
 def contracted_nodes() -> tuple[AnyNode, ...]:

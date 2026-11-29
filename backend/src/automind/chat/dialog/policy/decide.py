@@ -3,11 +3,14 @@ decides. The model never chooses the action.
 
 Order (`RULES`, by stage):
   limits   — the pass limit, the report after a timeout, a panel edit (spec 007)
-  general  — candidates for a need and a budget, else a general answer
+  stop     — the person's goal stop (spec 013 T041)
+  general  — candidates for a need and a budget; a message that only talks: answered (and the open questions asked
+             again), or a general answer
   intake   — the intake step about the cars' identity, then the other essential questions (≤ 3)
   confirm  — the intake card, then variants to confirm
   research — confirm the cost at or above the threshold, else research
-  answer   — answer from context, feasibility first, or the report (always fires, last)
+  answer   — one rule per goal: research more, critique, a correction, feasibility first, a follow-up, nothing new,
+             else the report (always fires, last)
 """
 
 from __future__ import annotations
@@ -15,21 +18,29 @@ from __future__ import annotations
 from typing import Final
 
 from automind.chat.dialog.policy.contracts import Decision, PolicyBug, Rule, RuleOutcome, Situation
-from automind.chat.dialog.policy.rules import answer, confirm, general, intake, limits, research
+from automind.chat.dialog.policy.rules import answer, confirm, general, intake, limits, research, stop
 from automind.chat.domain.decision import PolicyConfig
 
 RULES: Final[tuple[Rule, ...]] = (
     limits.PassLimit(),
     limits.ReportAfterTimeout(),
     limits.PanelEdit(),
+    stop.Stop(),
     general.Candidates(),
+    general.AnswerAndReask(),
     general.GeneralAnswer(),
     intake.IntakeStep(),
     intake.MissingEssentials(),
     confirm.IntakeCard(),
     confirm.Variants(),
     research.StaleData(),
-    answer.AnswerOrReport(),
+    answer.ResearchMore(),
+    answer.Critique(),
+    answer.NothingToCorrect(),
+    answer.Feasibility(),
+    answer.FollowUp(),
+    answer.Unchanged(),
+    answer.Report(),
 )
 
 

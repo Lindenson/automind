@@ -27,7 +27,7 @@ def _writers() -> dict[str, set[str]]:
 def test_every_graph_node_has_a_contract() -> None:
     graph_nodes = {n for n in build_graph().get_graph().nodes if n not in ("__start__", "__end__")}
     assert [n.name for n in contracted_nodes()] and {n.name for n in contracted_nodes()} == graph_nodes
-    assert len(contracted_nodes()) == len(graph_nodes) == 32
+    assert len(contracted_nodes()) == len(graph_nodes) == 34  # spec 013 T041: + answer_and_reask, stop
 
 
 def test_every_state_key_has_an_owner_and_no_owner_names_an_unknown_key() -> None:

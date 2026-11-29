@@ -33,6 +33,7 @@ class LoadCaseOut(NodeOut):
     case_version: int
     language: str
     request_kind: RequestKind | None
+    intent: SkipValidation[JsonObject | None]
     assessments: SkipValidation[dict[str, JsonObject]]
     decision: SkipValidation[DecisionState]
     action: str | None
@@ -76,6 +77,7 @@ class InterpretOut(NodeOut):
     """The interpretation (its `request` is settled by apply_delta), or a question asked back (`done`)."""
 
     interpretation: SkipValidation[JsonObject] = {}
+    intent: SkipValidation[JsonObject | None] = None  # spec 013 T041: the policy's input when the understanding decided
     language: str | None = None
     picked: bool = False
     action: Asked = "ASK"
@@ -91,7 +93,7 @@ class InterpretOut(NodeOut):
         i = reading.interpretation
         if reading.picked:
             return cls(interpretation=i.model_dump(mode="json"), language=i.language, picked=True)
-        return cls(interpretation=i.model_dump(mode="json"), language=i.language)
+        return cls(interpretation=i.model_dump(mode="json"), intent=reading.intent, language=i.language)
 
 
 class ApplyDeltaIn(NodeIn):
