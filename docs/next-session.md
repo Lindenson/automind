@@ -26,6 +26,12 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
   the rest → interpreter (never approves). Intake card unchanged (button only, G16). Golden
   `text_helpers/typed_answer.yaml` 99 cases, 0 false yes; B1 xfails gone. Lexicon moves to `locales/` at T314/T315.
   Open: `word|research.py|apply_limit:choice` and `route_after_limit:route` stay in the ratchet (F2/F3 typed answers).
+- T302 live replay (pre-prod `259acef`, chat fbab8a14, €0.03): intake card (≈ €0.24) answered by typed "давайте
+  остановимся" → "Хорошо, остановился…", 0 research jobs. Cost card and limit not replayed live yet (a cost card needs
+  an estimate ≥ €0.30; below it research runs at once, ≈ €0.3–1) — that is T306, ask the owner before the paid run.
+- New defect (no spec yet): "выбери сам" with two open questions (RAV4 engine + CX-5 gearbox, chat a3fb2f17) is not
+  taken as choose-for-me — the bot asks again "Такой двигатель … не нашёл". Candidate for F1 `YesNo`/T353 or a
+  golden dialogue.
 - Order: **F0 → F1 → F2 → F4a → F3 → F4b → F5**. Start: T300 (ADR-044 test strategy), T301 (golden files + strict
   xfails for the bugs of source §19), then T302 B1, T303 B2, T304 B3+B4, T305 B10+B21, T306.
 - Checked on main `daa39d0`: B1 present (run: "давайте остановимся" → yes, "ok but stop" → yes, "no problem, go on"
