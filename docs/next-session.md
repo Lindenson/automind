@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T304 done; next = F0 T305 B10+B21)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T305 done; next = F0 T306 acceptance — cost card replay)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -40,6 +40,20 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
   strings, keys never count, values under service keys (`id`, `key`, `url`, `source`, `as_of`, `*_id`, `*_at`, …) and
   UUID / ISO date / URL / hex-hash tokens skipped. B3/B4 xfails gone, +7 goldens. Behaviour diff 0. Trade-off: a
   subsidy deadline (`valid_to`) no longer allows its year/day — such a sentence is removed with the quiet notice.
+- **T305 done** (B10+B21, #184): `ChatRunner` holds follow-ups in a set and drops a turn task from `_tasks` when it
+  ends (unless a newer turn replaced it); `agents.SCOPES`/`scoped_tools`, `graph.MCP_TOOLS`, `build_graph(tools=)`,
+  `ChatRunner.task()` deleted. Pre-prod = main `736369f`.
+- **T306 replay 1** (pre-prod `736369f`, chat a815e28b, ≈ €0.55, owner's yes): Tucson 2021 / Sportage 2022 / Qashqai
+  2021 → intake card €0.38 → yes → research → feasibility → "show report" → REPORT. Guard (T304) removed **no**
+  sentence: every figure (77/61, €2.564/€2.978, 58 %/47 %, 620/504/116 L, 15.000 km, 7 years) was in the typed pool.
+  "Найди подробнее цены б/у…" researched at once (estimate €0.13 < threshold €0.30) — **the cost card was not
+  reached**: after the intake card a cheaper follow-up never asks. Proposal for the owner: one replay with
+  `COST_CONFIRM_THRESHOLD_EUR=0.05` on pre-prod (≈ €0.02), cost card answered "давайте остановимся" → no research.
+  Defects seen (no spec yet): (a) "Tucson обычный 1.6 T-GDI 150 без 48V" → "такой двигатель не нашёл" though it
+  equals option 1 (negation + exact option, like the choose-for-me defect); (b) English inside a Russian reply
+  (feasibility card "The official price was not found…", report "77 score"); (c) Qashqai 2021 identified as J11
+  (J12 from 2021); (d) Tucson labelled "manual" though only the Sportage's gearbox was answered; (e) report says
+  "для семейного использования" — not stated by the person.
 - T302 live replay (pre-prod `259acef`, chat fbab8a14, €0.03): intake card (≈ €0.24) answered by typed "давайте
   остановимся" → "Хорошо, остановился…", 0 research jobs. Cost card and limit not replayed live yet (a cost card needs
   an estimate ≥ €0.30; below it research runs at once, ≈ €0.3–1) — that is T306, ask the owner before the paid run.

@@ -46,9 +46,10 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   of B3/B4 removed. (The guard is deleted at F4b; this keeps pre-prod safe until then.) Done (#182): `numbers_in`
   walks typed facts (keys never count; service keys and UUID/ISO-date/URL/hex tokens skipped); a written date such
   as "31.12.2026" is now dropped (fail-closed).
-- [ ] T305 **B10**: `dialog/runner.py` keeps follow-up tasks in a set cleaned by `add_done_callback`; no overwrite of
+- [x] T305 **B10**: `dialog/runner.py` keeps follow-up tasks in a set cleaned by `add_done_callback`; no overwrite of
   `_follow_up`; test with many chats. **B21**: delete `dialog/agents.py` scopes, `scoped_tools`, `graph.MCP_TOOLS` if
-  no caller (verify `delivery/mcp`).
+  no caller (verify `delivery/mcp`). Done (#184): also `_tasks` cleaned on done, `build_graph(tools=)` and
+  `ChatRunner.task()` removed.
 - [ ] T306 F0 acceptance: B1–B4 tests green; next-session updated; pre-prod replay of a cost card answered "давайте
   остановимся" → no research.
 
