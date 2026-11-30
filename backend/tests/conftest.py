@@ -12,8 +12,16 @@ os.environ.setdefault("AUTOMIND_CONTRACT_STRICT", "1")
 os.environ.setdefault("AUTOMIND_POLICY_STRICT", "1")
 
 import pytest  # noqa: E402
+from hypothesis import HealthCheck, settings  # noqa: E402
 
 from automind.delivery.bootstrap import configure_domain  # noqa: E402
+
+# spec 018 ADR-044: `ci` (default) reproduces on any machine; `nightly` (scripts/mutation.sh) searches ten times wider
+settings.register_profile("ci", derandomize=True, database=None)
+settings.register_profile(
+    "nightly", max_examples=1000, derandomize=False, suppress_health_check=[HealthCheck.too_slow], deadline=None
+)
+settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "ci"))
 
 configure_domain()
 

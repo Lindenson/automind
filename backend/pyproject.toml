@@ -39,6 +39,7 @@ build-backend = "uv_build"
 dev = [
     "hypothesis>=6.170.14",
     "import-linter>=2.15",
+    "mutmut>=3.9.0",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
@@ -54,6 +55,8 @@ automind-api = "automind.delivery.web.app:main"
 asyncio_mode = "auto"
 addopts = "-m 'not live and not bench'"
 xfail_strict = true  # spec 018 ADR-044: a known bug that starts passing fails the run until its marker goes
+# mutants/: mutmut's working copy (scripts/mutation.sh); the rest are pytest's defaults
+norecursedirs = ["mutants", "*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}"]
 markers = [
     "live: calls real models and web search (costs money; opt-in with -m live)",
     "bench: timing benchmarks (slow, not a pass/fail gate; opt-in with -m bench)",
@@ -142,7 +145,7 @@ module = [
     "automind.conversation", "automind.conversation.*", "automind.vehicle_identity", "automind.vehicle_identity.*",
     "automind.evidence", "automind.evidence.*", "automind.assessment", "automind.assessment.*",
     "automind.reporting", "automind.reporting.*", "automind.bootstrap", "automind.bootstrap.*",
-    "automind.shared.kernel", "automind.shared.kernel.*",
+    "automind.shared.kernel", "automind.shared.kernel.*", "automind.shared.extract", "automind.shared.extract.*",
 ]
 strict = true
 
@@ -158,6 +161,15 @@ module = [
     "automind.assessment.api", "automind.assessment.api_types",
     "automind.reporting.domain", "automind.reporting.domain.*", "automind.reporting.application", "automind.reporting.application.*",
     "automind.reporting.api", "automind.reporting.api_types",
-    "automind.shared.kernel", "automind.shared.kernel.*",
+    "automind.shared.kernel", "automind.shared.kernel.*", "automind.shared.extract", "automind.shared.extract.*",
 ]
 disallow_any_explicit = true
+
+# spec 018 ADR-044 §3: mutation testing of the new domain packages, nightly via scripts/mutation.sh (not in check.sh).
+# The script narrows `paths_to_mutate` per package; this is the full list.
+[tool.mutmut]
+source_paths = ["src/automind/shared/kernel/", "src/automind/shared/extract/"]
+pytest_add_cli_args_test_selection = ["tests/unit/shared/kernel/", "tests/unit/shared/extract/"]
+also_copy = ["src/automind/", "tests/"]
+# timing is meaningless under mutmut's instrumentation: the 5 ms budget is checked by check.sh
+pytest_add_cli_args = ["-p", "no:cacheprovider", "-q", "--ignore=tests/unit/shared/extract/test_performance.py"]

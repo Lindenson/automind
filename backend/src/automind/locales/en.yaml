@@ -1,0 +1,16 @@
+# English locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
+# the same keys. Phrases are matched as whole words, case and accents ignored.
+lexicon:
+  clause.breaks: [but, however, although, though, instead, whereas]
+  negation.cues: [not, "no", never, without, "don't", "doesn't", "isn't", "aren't", "won't", "can't", nor, neither]
+  negation.whole_clause:
+    - not needed
+    - not wanted
+    - not an option
+    - not interested
+    - "don't want"
+    - "don't need"
+    - is out
+    - exclude
+    - rule out
+  negation.not_negating: [no problem, no worries, not only, no doubt, "isn't it", "doesn't matter", why not]

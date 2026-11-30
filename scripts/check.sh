@@ -66,10 +66,11 @@ uv run mypy src/automind/chat/domain src/automind/chat/dialog/policy src/automin
   src/automind/chat/application/services/understanding src/automind/chat/dialog/understanding_shadow.py src/automind/chat/infrastructure/persistence/understanding.py \
   src/automind/delivery/cli/turn.py src/automind/shared/infrastructure/metrics/understanding.py \
   src/automind/conversation src/automind/vehicle_identity src/automind/evidence src/automind/assessment \
-  src/automind/reporting src/automind/bootstrap src/automind/shared/kernel
+  src/automind/reporting src/automind/bootstrap src/automind/shared/kernel src/automind/shared/extract
 # spec 012: mypy over all of src in report mode (the strict scope grows step by step, research R16)
 echo "mypy report (all of src): $(uv run mypy src/automind 2>/dev/null | tail -1)"
 uv run lint-imports
+uv run python ../scripts/lint_regex.py  # spec 018 ADR-046: no nested quantifier without an anchor in extractors
 uv run python ../scripts/check_structure.py  # spec 012: shape rules with a shrinking baseline (ratchet)
 # the frontend is checked even when a backend test fails, so one failure never hides another
 rc=0
