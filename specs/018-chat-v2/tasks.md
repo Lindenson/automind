@@ -78,10 +78,22 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   added with `conversation/graph` at F3. mypy strict + `disallow_any_explicit` for domain/application/api/api_types.
   `tests/contract/test_frozen_interface.py`: the 116 names acquisition imports from outside resolve (lazy ones too).
   Behaviour diff 0, ratchet 1370 → 1370 (new 0).
-- [ ] T312 `shared/kernel`: ids (`CarKey`, `VariantId`, `FactId`, `ClaimId`, `SourceId`, `ChatId`, `TurnId`,
+- [x] T312 `shared/kernel`: ids (`CarKey`, `VariantId`, `FactId`, `ClaimId`, `SourceId`, `ChatId`, `TurnId`,
   `DecisionId`), `Money` (Decimal), `Lang` (ru/en/es), `Interval`, `Known[T] | Unknown(reason)`, outcome unions,
   `ExtractionConfidence`, `EvidenceQuality`, `ValueSpread`, `DecisionUncertainty`, `EvidenceCitation`, `OptionId`
   union (`PickVariant`, `RemoveCar`, `ChooseForMe`, `Yes`, `No`) with the parser of today's chip ids. Property tests.
+  Done: `shared/kernel/{ids,money,lang,interval,known,uncertainty,citation,outcome,option_id}.py`, stdlib only
+  (frozen dataclasses, StrEnum; new contract `shared-kernel-pure`, checked against a planted `import pydantic`), mypy
+  strict + no explicit Any. Additions to the list: `MessageId` (anchor of `EvidenceCitation`), `UnknownReason`,
+  `Robustness` + `DecisionUncertainty.flipped_by: tuple[FactId, …]` (ROBUST names none, SENSITIVE ≥ 1),
+  `evidence_quality(source, extraction)` (never raises; INTERPRETED caps at C), explicit `rank` on every scale (enum
+  text never compared), `CallLimitReached | SpendLimitReached` = `LimitReached`, `InsufficientData`. `OptionId` also
+  has `PickGearbox` and `PickCondition` (today's `gb:` / `condition:` chips); the money/intake/limit card ids `yes`,
+  `run`, `continue` / `no`, `stop`, `skip` read as `Yes()` / `No()`, and `option_id_text` writes canonical ids
+  (`yes`/`no`) — the old chat keeps its own ids until F3 switches the chips. 61 tests (hypothesis: money exact and
+  associative, cents within ½ cent, interval order, quality never raised, citation holds, every today's chip id read,
+  parse ∘ write = identity, any text → None or a round-tripping option). No caller yet: behaviour diff 0, ratchet
+  1370 → 1370. `ApplicabilityKey` and `Fingerprint` (source §5) come with their owners (F2/F4a).
 - [ ] T313 `shared/extract`: `Span`, `Extractor` protocol, `numbers.py` (word/digit boundaries, locale decimals and
   thousands), `NegationScope` (clause), lexicon loader from `locales/<lang>.yaml`; regex linter (no nested
   quantifiers without anchors) + 10 k-char performance test ≤ 5 ms per extractor.

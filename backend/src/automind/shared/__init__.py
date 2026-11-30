@@ -1,6 +1,7 @@
 """Shared · automind.shared: the kernel both the chat and the acquisition engine speak.
 
 Owns:
+- `kernel` — spec 018 value objects: typed ids, Money, Lang, Interval, Known/Unknown, uncertainty, OptionId.
 - `vehicle` — exact identity, spec attributes, units, the make registry.
 - `evidence` — source typing, excerpt checks, provenance, value selection, sense checks.
 - `research_order` — what to research for which car (areas, gaps) and the search queries for it.
@@ -15,4 +16,4 @@ observability metrics (untangled in S4 and later steps).
 Public API: the subpackages in __all__ (callers import from their modules).
 """
 
-__all__ = ["contracts", "evidence", "infrastructure", "metering", "research_order", "vehicle"]
+__all__ = ["contracts", "evidence", "kernel", "infrastructure", "metering", "research_order", "vehicle"]
