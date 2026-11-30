@@ -1,0 +1,16 @@
+# Spanish locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
+# the same keys. Phrases are matched as whole words, case and accents ignored ("sí" = "si").
+lexicon:
+  clause.breaks: [pero, sino, aunque, sin embargo, mientras que]
+  negation.cues: ["no", ni, sin, nunca, jamás, tampoco]
+  negation.whole_clause:
+    - no me interesa
+    - no me interesan
+    - no hace falta
+    - no lo quiero
+    - no quiero
+    - no necesito
+    - descartado
+    - descartar
+    - excluir
+  negation.not_negating: [sin problema, sin problemas, no solo, no pasa nada, "¿no?", por qué no]

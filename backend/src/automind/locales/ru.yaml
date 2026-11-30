@@ -1,0 +1,24 @@
+# Russian locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
+# the same keys. Phrases are matched as whole words, case, "ё" and Latin accents ignored.
+lexicon:
+  # words that end a clause (the negation scope stops there): "не BMW, а Audi", "ок, но стоп"
+  clause.breaks: [но, а, однако, зато, хотя]
+  # a cue negates what follows it to the clause end
+  negation.cues: [не, нет, ни, без, никогда, нельзя]
+  # a phrase that negates its whole clause, the words before it too: "дизель не нужен"
+  negation.whole_clause:
+    - не нужен
+    - не нужна
+    - не нужно
+    - не нужны
+    - не надо
+    - не подходит
+    - не подходят
+    - не интересует
+    - не интересуют
+    - не рассматриваю
+    - не хочу
+    - исключить
+    - исключаем
+  # a phrase that holds a cue but negates nothing
+  negation.not_negating: [нет проблем, без проблем, не только, не за что, не так ли, нет ли, почему бы и нет, почему нет]

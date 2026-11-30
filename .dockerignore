@@ -20,3 +20,6 @@ backups/
 docs/
 # backend/tests/ is needed by the `check` stage; the runtime stage skips it (COPY --exclude=tests)
 frontend/dist/
+# mutmut's working copy (scripts/mutation.sh)
+backend/mutants/
+eval-runs/

@@ -570,6 +570,7 @@ type = forbidden
 source_modules =
     automind.shared.kernel
 forbidden_modules =
+    automind.shared.extract
     automind.shared.contracts
     automind.shared.evidence
     automind.shared.infrastructure
@@ -591,3 +592,32 @@ forbidden_modules =
     langchain_core
     fastapi
     httpx
+
+[importlinter:contract:shared-extract-pure]
+name = The extraction kit imports only the shared kernel, the standard library and PyYAML (spec 018 T313, ADR-046)
+type = forbidden
+source_modules =
+    automind.shared.extract
+forbidden_modules =
+    automind.shared.contracts
+    automind.shared.evidence
+    automind.shared.infrastructure
+    automind.shared.metering
+    automind.shared.provenance
+    automind.shared.research_order
+    automind.shared.text
+    automind.shared.vehicle
+    automind.conversation
+    automind.vehicle_identity
+    automind.evidence
+    automind.assessment
+    automind.reporting
+    automind.bootstrap
+    pydantic
+    sqlalchemy
+    langgraph
+    langchain
+    langchain_core
+    fastapi
+    httpx
+    rapidfuzz

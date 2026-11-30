@@ -94,9 +94,26 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   associative, cents within ½ cent, interval order, quality never raised, citation holds, every today's chip id read,
   parse ∘ write = identity, any text → None or a round-tripping option). No caller yet: behaviour diff 0, ratchet
   1370 → 1370. `ApplicabilityKey` and `Fingerprint` (source §5) come with their owners (F2/F4a).
-- [ ] T313 `shared/extract`: `Span`, `Extractor` protocol, `numbers.py` (word/digit boundaries, locale decimals and
+- [x] T313 `shared/extract`: `Span`, `Extractor` protocol, `numbers.py` (word/digit boundaries, locale decimals and
   thousands), `NegationScope` (clause), lexicon loader from `locales/<lang>.yaml`; regex linter (no nested
   quantifiers without anchors) + 10 k-char performance test ≤ 5 ms per extractor.
+  Done: `shared/extract/{span,extractor,numbers,patterns,lexicon,negation}.py` + `automind/locales/{ru,en,es}.yaml`
+  (section `lexicon`: `clause.breaks`, `negation.cues`, `negation.whole_clause`, `negation.not_negating`; same keys in
+  every language, checked by test). `Span` refuses bad offsets and `INTERPRETED`; `extract` returns a tuple;
+  `contract_problems` checks spans against the source (each T315 extractor runs it). Numbers: one reading for ru/en/es
+  (people mix formats), a single 3-digit group read as thousands with `alt_decimal` kept for multipliers ("1,500
+  млн"); "31.12.2026" / "1.2.3" → `UnreadableNumber`, never a guess; no number glued to a letter on the left ("X5").
+  Word boundaries are `patterns.whole_words` (012 code shape: run-time pattern builders live in `patterns.py`), not in
+  `numbers.py` as ADR-046 put it. Negation: a cue negates to the clause end, a whole-clause cue ("дизель не нужен")
+  the whole clause, `not_negating` phrases ("нет проблем", "why not") nothing; `fold` keeps offsets (ё→е, Latin
+  accents, ’). New contract `shared-extract-pure` (kernel, stdlib, PyYAML); kernel forbidden to import extract.
+  `scripts/lint_regex.py` in `check.sh` (module-level patterns of `shared/extract`, `conversation/domain/extractors`,
+  `vehicle_identity/domain`; anchor = a mandatory element no other element matches). Performance: 8 adversarial
+  10 k-char inputs, best of 5 ≤ 5 ms (worst today 2.9 ms, numbers on "1 23 1 23 …"). Mutation: mutmut 3.9,
+  `scripts/mutation.sh` → `eval-runs/mutation/` (+ `mutation_report.py`), hypothesis profiles `ci` / `nightly` in
+  `tests/conftest.py`; first run: `shared.extract` 99.7 % (2 equivalent marks), `shared.kernel` 82.3 % (36
+  survivors + 9 unreached, left for F1 acceptance). 156 extract tests. No caller yet: behaviour diff 0, ratchet
+  1370 → 1370.
 - [ ] T314 `locales/{ru,en,es}.yaml`: every user-visible string of `dialog/phrases.py`, `report_text.py`,
   `report_wording.py`, statuses and notices moved to keys; CI check: every key has all languages and parameters;
   AST linter: no literals in `status()` / `notice()` (B18 groundwork). `phrases.t()` reads the locales (wrapper).
