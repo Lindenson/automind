@@ -19,17 +19,20 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
    today; stdlib only, contract `shared-kernel-pure`). **T313 done** (#193: `shared/extract` — `Span`, `Extractor`,
    numbers, `patterns.whole_words`, lexicon from `automind/locales/<lang>.yaml`, `NegationScope`; `scripts/lint_regex.py`
    in check.sh; 10 k-char test ≤ 5 ms; mutmut via `scripts/mutation.sh` → `eval-runs/mutation/latest.json`:
-   extract 99.7 %, kernel 82.3 %; tasks.md has the details). **T314 done** (branch `018-t314-locales`: `messages:`
+   extract 99.7 %, kernel 82.3 %; tasks.md has the details). **T314 done** (#195: `messages:`
    beside `lexicon:` in `locales/*.yaml`, 275 keys × 3; `shared/messages.say(key, lang, **params)`, catalogs refuse
    a missing key or differing parameters at load; `phrases`/`report_text`/plan warnings are wrappers;
    `scripts/lint_user_text.py` in check.sh; every progress line and the resolver/plan/cost notices now in the
    person's language — the engine's own progress lines stay English until F4a). Next **T315 extractors** on the kit
-   (`YesNo` first: replaces T302's lexicon match; each ≥ 50 goldens per language, mutation ≥ 80 %). Mutation cron not installed yet (`0 4 * * * <repo>/scripts/mutation.sh >>
+   (`YesNo` first: replaces T302's lexicon match; each ≥ 50 goldens per language, mutation ≥ 80 %). Behaviour diff
+   of T314: only status texts and the implausible-cost notice wording changed (checked on dumps with status text
+   stripped). The assistant's memory is mirrored in `docs/claude-memory/` (README: sync / restore) — sync it at the
+   end of every session; the repo is public, so nothing secret goes there. Mutation cron not installed yet (`0 4 * * * <repo>/scripts/mutation.sh >>
    <repo>/eval-runs/mutation/cron.log 2>&1` — ask the owner). Owner
    2026-11-30: "я вижу твою работу по мелочам но главное не меняется" — F0 is patches by design; structural work
    (F1/F2) without more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against
    this plan.
-3. **Pre-prod = main `d34030c`** (T313, redeployed 2026-11-30, healthy, locales load in the image; `COST_CONFIRM_THRESHOLD_EUR` default €0.30,
+3. **Pre-prod = main `c04f90a`** (T314 #195, redeployed 2026-11-30, healthy, message catalog loads in the image; `COST_CONFIRM_THRESHOLD_EUR` default €0.30,
    `.env.docker` has no override). T312–T314 change no turn: no paid replay needed until T315/T316. Replay chat
    a815e28b: its owner cookie is printed by the old replay runs (`grep -oh "cookie automind_owner=[A-Za-z0-9_-]*"`
    over `~/.claude/projects/-home-wolper-IdeaProjects-automind/*.jsonl`); `hello.last_seq` = the chat's max
