@@ -52,7 +52,7 @@ def present(ref: Reference, case: CaseFile, keyed: KeyedCars, own: Ownership, ju
     vblock["profile_notes"] = [*vblock.get("profile_notes", []), *assumed]
     out_notices = list(notices)
     if case.unmapped_wishes:
-        out_notices.append(notice("Not assessable with data: " + ", ".join(case.unmapped_wishes)))
+        out_notices.append(notice(words.t("unmapped_wishes", lang, wishes=", ".join(case.unmapped_wishes))))
     panel = next((b for b in blocks if b.get("type") == "data_panel"), None)
     gaps_by_car = {x["car_key"]: [a["area"] for a in x["areas"] if a["findable"] and a["status"] != "COMPLETE"]
                    for x in (panel or {}).get("cars", [])}  # fmt: skip

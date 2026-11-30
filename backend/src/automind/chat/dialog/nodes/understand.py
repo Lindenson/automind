@@ -24,13 +24,14 @@ from automind.chat.dialog.state import PER_TURN_RESET, TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.dialog.understanding_shadow import read_with_shadow
 from automind.chat.domain.case import CaseFile
+from automind.shared.messages import say
 
 
 @node("load_case", reads=LoadCaseIn, writes=LoadCaseOut)
 async def load_case_node(inp: LoadCaseIn, c: TurnContext) -> LoadCaseOut:
     """The start of a turn: the turn's ids and the case version, every per-turn key reset."""
     version = await c.case_version()
-    await c.status("understanding", "Understanding your message")
+    await c.status("understanding", say("status.understanding", inp.language))
     return LoadCaseOut.model_validate({**PER_TURN_RESET, "chat_id": c.chat_id, "turn_id": c.turn_id,
                                        "case_version": version})  # fmt: skip
 

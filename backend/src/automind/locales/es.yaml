@@ -1,5 +1,6 @@
-# Spanish locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
-# the same keys. Phrases are matched as whole words, case and accents ignored ("sí" = "si").
+# Spanish locale (spec 018): `lexicon` (words extractors look for, shared/extract/lexicon.py) and `messages`
+# (texts shown to the person, below). Every language has the same keys. Lexicon phrases are matched as whole
+# words, case and accents ignored ("sí" = "si").
 lexicon:
   clause.breaks: [pero, sino, aunque, sin embargo, mientras que]
   negation.cues: ["no", ni, sin, nunca, jamás, tampoco]
@@ -303,3 +304,26 @@ messages:
   report.electric.CHEAPER_TO_BUY: El {e} es más barato de comprar que el {c}, pero más caro de usar
   plan_warning.OLD_CAR: '{label}: tiene más de 25 años — hay pocas fuentes y en varias secciones pueden faltar datos.'
   plan_warning.NOT_SOLD_IN_ES: '{label}: no se vende nuevo en España — los precios y la ficha pueden ser de otro mercado.'
+  # spec 018 T314: progress lines (`status`) and notices; UX5
+  status.understanding: Entendiendo tu mensaje
+  status.asking: Pregunto lo que necesito saber
+  status.resolving: Identificando las versiones exactas
+  status.resolving_car: Identificando {car}
+  status.resolved: '{car} → {variant}'
+  status.choosing_candidates: Eligiendo candidatos para ti
+  status.estimated_cost: 'Coste estimado de la investigación: {eur} €'
+  status.confirm_intake: Confirma los coches y la investigación (≈ {eur} €)
+  status.researching: 'Investigando {n} coche(s): {areas}'
+  status.followup: Búsqueda adicional para {n} área(s) por debajo del mínimo
+  status.continuing: 'Continúo: quedan {n} tarea(s) de investigación'
+  status.feasibility: Comprobando la petición con tu presupuesto y tus necesidades
+  status.computing: Calculando puntuaciones, métricas y la carrera de aceleración
+  status.writing_report: Escribiendo la conclusión para ti
+  status.answering: Respondiendo
+  status.answering_from_data: Respondiendo con los datos validados
+  status.correcting: Corrigiendo {n} frase(s) que contradicen los datos
+  status.done: Listo
+  notice.resolver_note: '{car}: {note}'
+  notice.generation_mismatch: '{car}: {error}. Dime, por favor, la generación o el año.'
+  chat.unmapped_wishes: 'No se puede evaluar con datos: {wishes}'
+  chat.cost_implausible: '{car}: un coste de propiedad de {eur} € al año parece erróneo; se muestra, pero no puntúa'

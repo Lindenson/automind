@@ -1,5 +1,6 @@
-# English locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
-# the same keys. Phrases are matched as whole words, case and accents ignored.
+# English locale (spec 018): `lexicon` (words extractors look for, shared/extract/lexicon.py) and `messages`
+# (texts shown to the person, below). Every language has the same keys. Lexicon phrases are matched as whole
+# words, case and accents ignored.
 lexicon:
   clause.breaks: [but, however, although, though, instead, whereas]
   negation.cues: [not, "no", never, without, "don't", "doesn't", "isn't", "aren't", "won't", "can't", nor, neither]
@@ -303,3 +304,26 @@ messages:
   report.electric.CHEAPER_TO_BUY: The {e} is cheaper to buy than the {c} but dearer to run
   plan_warning.OLD_CAR: '{label}: older than 25 years — sources are scarce, several sections may show insufficient data.'
   plan_warning.NOT_SOLD_IN_ES: '{label}: not sold new in Spain — prices and specifications may refer to another market.'
+  # spec 018 T314: progress lines (`status`) and notices; UX5
+  status.understanding: Understanding your message
+  status.asking: Asking what I need to know
+  status.resolving: Identifying the exact variants
+  status.resolving_car: Identifying {car}
+  status.resolved: '{car} → {variant}'
+  status.choosing_candidates: Choosing candidates for you
+  status.estimated_cost: Estimated research cost €{eur}
+  status.confirm_intake: Confirm the cars and the research (≈ €{eur})
+  status.researching: 'Researching {n} car(s): {areas}'
+  status.followup: Follow-up research for {n} area(s) below their minimum
+  status.continuing: 'Continuing: {n} research task(s) left'
+  status.feasibility: Checking the request against your budget and needs
+  status.computing: Computing criteria scores, metrics and the drag race
+  status.writing_report: Writing the conclusion for you
+  status.answering: Answering
+  status.answering_from_data: Answering from the validated data
+  status.correcting: Correcting {n} sentence(s) that contradict the data
+  status.done: Done
+  notice.resolver_note: '{car}: {note}'
+  notice.generation_mismatch: '{car}: {error}. Please tell me the generation or year.'
+  chat.unmapped_wishes: 'Not assessable with data: {wishes}'
+  chat.cost_implausible: '{car}: an ownership cost of €{eur} a year looks wrong; shown, not scored'

@@ -47,6 +47,7 @@ from automind.chat.domain.turn import Role
 from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.chat.domain.understanding.open_question import Asked
 from automind.shared.contracts.json import JsonObject
+from automind.shared.messages import say
 from automind.shared.vehicle import markets
 
 
@@ -72,7 +73,7 @@ async def questions_reply(inp: AskIn, c: TurnContext, *, again: bool = False) ->
                                     gearboxes)  # fmt: skip
     if not items:  # nothing concrete to ask: fall back to the v1 templates (English, phrased by the asker)
         items = asking.fill_questions(decision["questions"], case, ref.questions, gens, decision["cars"])
-    await c.status("asking", "Asking what I need to know")
+    await c.status("asking", say("status.asking", lang))
     ack = "" if again else await asking.acknowledge(c.ports.llm, ref.prompts["asker"], lang,
                                                      asking.understood_summary(case), case.cars)  # fmt: skip
     if lang in ("ru", "es", "en") and ack and phrases.guess_language([ack]) != lang:
@@ -133,7 +134,7 @@ async def prepare_variants(inp: PrepareVariantsIn, c: TurnContext) -> PrepareVar
     """Resolve each car to confirm (catalog first, then the resolver) and propose the best match."""
     case = await c.case()
     year = current_year(c)
-    await c.status("resolving", "Identifying the exact variants")
+    await c.status("resolving", say("status.resolving", inp.language))
     options: list[dict[str, Any]] = []
     notices: list[Notice] = []
     items: list[dict[str, Any]] = []
@@ -153,9 +154,11 @@ async def prepare_variants(inp: PrepareVariantsIn, c: TurnContext) -> PrepareVar
                 v, ident = await resolver.resolve_with_llm(c.ports, car, year, case.compare_level)
                 cands = [catalogue.variant_dict(v)]
                 if ident.note:
-                    notices.append(notice(f"{v.label}: {ident.note}"))
+                    notices.append(notice(say("notice.resolver_note", lang, car=v.label, note=ident.note)))
             except GenerationMismatch as e:
-                notices.append(notice(f"{car.request_text}: {e}. Please tell me the generation or year.", "warning"))
+                notices.append(
+                    notice(say("notice.generation_mismatch", lang, car=car.request_text, error=e), "warning")
+                )
                 continue
             except UnknownModel as e:
                 car.resolution, car.alternatives = "UNKNOWN_MODEL", [{"model": m} for m in e.closest]
@@ -175,7 +178,10 @@ async def prepare_variants(inp: PrepareVariantsIn, c: TurnContext) -> PrepareVar
                          "car": key})  # fmt: skip
         options += car_opts
         items.append({"car": key, "options": car_opts})
-        await c.status("resolving", f"{car.request_text} → {best['label']}{_years(best)}", car=best["label"])
+        variant = f"{best['label']}{_years(best)}"
+        await c.status(
+            "resolving", say("status.resolved", lang, car=car.request_text, variant=variant), car=best["label"]
+        )
     if not items:  # every car to confirm is unknown: ask about it instead (the policy asks UNKNOWN_MODEL)
         await c.save_case(case, [f"{k}: unknown model" for k in unknown])
         return PrepareVariantsOut(route="assess", confirm_payload=None, notices=[*inp.notices, *notices])
@@ -250,8 +256,8 @@ async def prepare_cost(inp: CostIn, c: TurnContext) -> ConfirmOut:
     case = await c.case()
     d = inp.decision
     eur = float(inp.cost_estimate or 0)
-    await c.status("estimating", f"Estimated research cost €{eur:.2f}")
     lang = inp.language
+    await c.status("estimating", say("status.estimated_cost", lang, eur=f"{eur:.2f}"))
     cap = t("over_cap", lang, cap=f"{c.ports.policy.hard_cap_eur:.2f}") if d.get("over_cap") else ""
     labels = [case.car(k).label or case.car(k).request_text for k in d["cars"]]
     payload = {
@@ -325,7 +331,7 @@ def route_after_apply(state: TurnState) -> str:
 async def select_candidates(inp: SelectCandidatesIn, c: TurnContext) -> SelectCandidatesOut:
     """Spec 007 US7: no car named, a need and a budget → 2–3 candidates become the case's cars."""
     case = await c.case()
-    await c.status("resolving", "Choosing candidates for you")
+    await c.status("resolving", say("status.choosing_candidates", inp.language))
     proposed = await candidates.propose(c.ports, case)
     if not proposed:
         if (note := candidates.ask_the_model(case)) is not None:  # 009 FR-022: a make with nothing to propose
@@ -396,7 +402,7 @@ async def prepare_intake(inp: CostIn, c: TurnContext) -> ConfirmOut:
     await c.save_case(case, ["confirmation card shown"])
     await record_intake(c, "CARD_SHOWN")
     over = t("over_cap", lang, cap=f"{c.ports.policy.hard_cap_eur:.2f}") if inp.decision.get("over_cap") else ""
-    await c.status("estimating", f"Confirm the cars and the research (≈ €{eur:.2f})")
+    await c.status("estimating", say("status.confirm_intake", lang, eur=f"{eur:.2f}"))
     payload = {
         "kind": "intake",
         "action": "CONFIRM_INTAKE",

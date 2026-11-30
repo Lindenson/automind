@@ -3,6 +3,8 @@ every language, the same parameters), malformed ones are refused, and `say` fill
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from automind.shared.kernel.lang import Lang
@@ -21,10 +23,10 @@ def test_the_committed_catalogs_agree() -> None:
 
 def test_no_message_is_left_in_english_in_another_language_by_accident() -> None:
     """A text equal in all three languages is a name or a symbol ("Euro NCAP", "{before} → {after}"), never a
-    sentence: a long equal text means a translation was forgotten."""
+    sentence: a long equal text (its parameters aside) means a translation was forgotten."""
     read = catalogs()
     same = [k for k, en in read[EN].entries.items() if read[RU].entries[k] == en == read[ES].entries[k]]
-    assert all(len(read[EN].entries[k]) <= 20 for k in same), same
+    assert all(len(re.sub(r"\{\w+\}", "", read[EN].entries[k])) <= 20 for k in same), same
 
 
 @pytest.mark.parametrize(

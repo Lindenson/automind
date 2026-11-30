@@ -10,7 +10,7 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 
 | node | retry | reads | writes | next |
 |---|---|---|---|---|
-| load_case | none | — | chat_id!, turn_id!, case_version!, (every per-turn key) | interpret |
+| load_case | none | language | chat_id!, turn_id!, case_version!, (every per-turn key) | interpret |
 | interpret | provider | preset, user_text, language | interpretation, intent, language, picked, action, done, reply_text | ?__end__, ?apply_delta |
 | apply_delta | none | interpretation, preset, user_text, picked | request_kind!, not_understood, case_changed, persona_changed, action, done, reply_text | ?__end__, ?identify |
 | identify | none | not_understood, interpretation, language, notices | not_understood!, notices | assess |
@@ -18,10 +18,10 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | policy | none | request_kind, intent, language, assessments, assessed_version, cost_estimate, research_plan, research_declined, research_done, case_changed, feasibility_pending, hops | decision!, action!, hops! | ?answer, ?answer_and_reask, ?ask, ?general, ?plan_research, ?prepare_cost, ?prepare_feasibility, ?prepare_intake, ?prepare_variants, ?report, ?select_candidates, ?stop |
 | general | provider | language, user_text | reply_text!, blocks!, action! | __end__ |
 | ask | none | decision!, assessments, notices, not_understood, user_text, language | reply_text!, blocks!, action! | __end__ |
-| select_candidates | none | — | route! | ?general, ?identify |
-| plan_research | none | decision!, research_plan | jobs!, round!, research_results! | ?after_research, ?research_job |
+| select_candidates | none | language | route! | ?general, ?identify |
+| plan_research | none | decision!, research_plan, language | jobs!, round!, research_results! | ?after_research, ?research_job |
 | research_job | none | job_id!, car_key!, variant_id!, area!, round!, fresh!, escalate! | research_results! | collect_round |
-| collect_round | none | research_results, jobs, research_plan, round | jobs!, limit_hit, round | ?after_research, ?next_round, ?prepare_limit |
+| collect_round | none | research_results, jobs, research_plan, round, language | jobs!, limit_hit, round | ?after_research, ?next_round, ?prepare_limit |
 | next_round | none | — | — | ?after_research, ?research_job |
 | after_research | none | research_results, notices, language, request_kind | research_done!, notices!, jobs! | assess |
 | alternatives | none | feasibility, language | reply_text!, blocks!, action! | __end__ |

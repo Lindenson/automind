@@ -1,5 +1,6 @@
-# Russian locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
-# the same keys. Phrases are matched as whole words, case, "ё" and Latin accents ignored.
+# Russian locale (spec 018): `lexicon` (words extractors look for, shared/extract/lexicon.py) and `messages`
+# (texts shown to the person, below). Every language has the same keys. Lexicon phrases are matched as whole
+# words, case, "ё" and Latin accents ignored.
 lexicon:
   # words that end a clause (the negation scope stops there): "не BMW, а Audi", "ок, но стоп"
   clause.breaks: [но, а, однако, зато, хотя]
@@ -309,3 +310,27 @@ messages:
   plan_warning.OLD_CAR: '{label}: старше 25 лет — источников мало, в некоторых разделах может не хватить данных.'
   plan_warning.NOT_SOLD_IN_ES: '{label}: новым в Испании не продаётся — цены и характеристики могут относиться к другому
     рынку.'
+  # spec 018 T314: progress lines (`status`) and notices; UX5
+  status.understanding: Разбираю ваше сообщение
+  status.asking: Уточняю, что мне нужно знать
+  status.resolving: Определяю точные модификации
+  status.resolving_car: Определяю {car}
+  status.resolved: '{car} → {variant}'
+  status.choosing_candidates: Подбираю для вас варианты
+  status.estimated_cost: 'Оценка стоимости исследования: {eur} €'
+  status.confirm_intake: Подтвердите машины и исследование (≈ {eur} €)
+  status.researching: 'Исследую машины ({n}): {areas}'
+  status.followup: 'Дополнительный поиск: разделов с недостатком данных — {n}'
+  status.continuing: 'Продолжаю: осталось задач исследования — {n}'
+  status.feasibility: Сверяю запрос с вашим бюджетом и потребностями
+  status.computing: Считаю оценки по критериям, метрики и драг-рейс
+  status.writing_report: Пишу для вас вывод
+  status.answering: Отвечаю
+  status.answering_from_data: Отвечаю по проверенным данным
+  status.correcting: 'Исправляю предложения, противоречащие данным: {n}'
+  status.done: Готово
+  notice.resolver_note: '{car}: {note}'
+  notice.generation_mismatch: '{car}: {error}. Напишите, пожалуйста, поколение или год.'
+  chat.unmapped_wishes: 'Не оценить по данным: {wishes}'
+  chat.cost_implausible: '{car}: стоимость владения {eur} € в год выглядит ошибочной — показана, но не учитывается в
+    оценке'

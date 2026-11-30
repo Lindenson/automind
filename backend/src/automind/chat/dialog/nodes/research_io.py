@@ -16,10 +16,11 @@ Results = list[JobResult | str]  # what a node writes to the `research_results` 
 
 
 class PlanResearchIn(NodeIn):
-    """The cars to research (the policy's decision) and the plan the assessment made."""
+    """The cars to research (the policy's decision), the plan the assessment made and the turn's language."""
 
     decision: SkipValidation[DecisionState]
     research_plan: SkipValidation[PlanState | None] = None
+    language: str | None = None
 
 
 class PlanResearchOut(NodeOut):
@@ -54,12 +55,13 @@ class ResearchJobOut(NodeOut):
 
 
 class CollectRoundIn(NodeIn):
-    """The round's results and jobs, the plan (its minimums) and the round counter."""
+    """The round's results and jobs, the plan (its minimums), the round counter and the turn's language."""
 
     research_results: SkipValidation[list[JobResult]] = []
     jobs: SkipValidation[list[JobState]] = []
     research_plan: SkipValidation[PlanState | None] = None
     round: int = 0
+    language: str | None = None
 
 
 class CollectRoundOut(NodeOut):

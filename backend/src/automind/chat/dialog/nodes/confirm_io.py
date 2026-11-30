@@ -121,7 +121,9 @@ class CostIn(NodeIn):
 
 
 class SelectCandidatesIn(NodeIn):
-    """Choosing candidates reads only the case."""
+    """Choosing candidates reads the case and the turn's language (its progress line)."""
+
+    language: str | None = None
 
 
 class SelectCandidatesOut(NodeOut):

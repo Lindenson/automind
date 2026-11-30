@@ -20,6 +20,7 @@ from automind.chat.dialog.nodes.feasibility_io import (
 from automind.chat.dialog.phrases import t
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
+from automind.shared.messages import say
 
 
 @node("prepare_feasibility", reads=FeasibilityIn, writes=PrepareFeasibilityOut)
@@ -40,7 +41,7 @@ async def prepare_feasibility(inp: FeasibilityIn, c: TurnContext) -> PrepareFeas
         options.append({"id": "used", "label": t("feasibility_used", lang)})
     options.append({"id": "alternatives", "label": t("feasibility_alternatives", lang)})
     text = f"{t('feasibility_intro', lang)}\n{lines}\n\n{t('feasibility_question', lang)}"
-    await c.status("feasibility", "Checking the request against your budget and needs")
+    await c.status("feasibility", say("status.feasibility", inp.language))
     payload = {"kind": "feasibility", "action": "FEASIBILITY", "request_id": str(uuid.uuid4()), "text": text,
                "options": options}  # fmt: skip
     return PrepareFeasibilityOut(confirm_payload=payload, action="FEASIBILITY")

@@ -1137,7 +1137,6 @@ size|chat/application/services/report/blocks/intake_card.py|>200
 size|chat/application/services/report/stages/verdict.py|>200
 size|chat/dialog/guard.py|>200
 size|chat/dialog/nodes/confirm.py|>200
-size|chat/dialog/phrases.py|>200
 size|chat/dialog/report_text.py|>200
 size|chat/domain/assessment/criteria.py|>200
 size|chat/domain/assessment/dragrace.py|>200

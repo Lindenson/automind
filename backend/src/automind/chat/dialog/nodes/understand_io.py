@@ -21,7 +21,10 @@ Asked = Literal["ASK"]
 
 
 class LoadCaseIn(NodeIn):
-    """load_case reads nothing from the state: the turn's ids come from the context."""
+    """load_case reads only the language of the turn before (its progress line; the per-turn reset comes after it);
+    the turn's ids come from the context."""
+
+    language: str | None = None
 
 
 class LoadCaseOut(NodeOut):

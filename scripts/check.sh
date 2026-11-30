@@ -71,6 +71,7 @@ uv run mypy src/automind/chat/domain src/automind/chat/dialog/policy src/automin
 echo "mypy report (all of src): $(uv run mypy src/automind 2>/dev/null | tail -1)"
 uv run lint-imports
 uv run python ../scripts/lint_regex.py  # spec 018 ADR-046: no nested quantifier without an anchor in extractors
+uv run python ../scripts/lint_user_text.py  # spec 018 T314 (UX5): status()/notice() text is a locales message
 uv run python ../scripts/check_structure.py  # spec 012: shape rules with a shrinking baseline (ratchet)
 # the frontend is checked even when a backend test fails, so one failure never hides another
 rc=0
