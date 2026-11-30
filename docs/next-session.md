@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 T300–T306 done; next = F1 T310/T311)
+# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 done, F1 T310 done; next = T311 package skeleton)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -12,7 +12,8 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
 **Start here (handoff 2026-11-30).**
 1. **T306 done** (F0 accepted 2026-11-30): replay 2 reached the cost card (€0.15) with the threshold at €0.05,
    typed "давайте остановимся" → 0 research jobs; threshold back at €0.30. Details below.
-2. Then **F1: T310 (ADRs), T311 (package skeleton)** — the first visible new structure. Owner 2026-11-30: "я вижу твою
+2. **F1: T310 done** (ADR-033 core/LLM boundary, ADR-043 contexts/ownership, ADR-046 extractors in code, no external
+   parser — measured). Next **T311 (package skeleton)** — the first visible new structure. Owner 2026-11-30: "я вижу твою
    работу по мелочам но главное не меняется" — F0 is patches by design; move to structural work (F1/F2) without
    more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against this plan.
 3. Estimate given to the owner (daily work): F1 ≈ 1–4.12 (T311 structure first), F2 BRE/CEL rules + Trace
