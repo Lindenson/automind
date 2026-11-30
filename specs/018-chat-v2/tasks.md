@@ -50,8 +50,12 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   `_follow_up`; test with many chats. **B21**: delete `dialog/agents.py` scopes, `scoped_tools`, `graph.MCP_TOOLS` if
   no caller (verify `delivery/mcp`). Done (#184): also `_tasks` cleaned on done, `build_graph(tools=)` and
   `ChatRunner.task()` removed.
-- [ ] T306 F0 acceptance: B1–B4 tests green; next-session updated; pre-prod replay of a cost card answered "давайте
+- [x] T306 F0 acceptance: B1–B4 tests green; next-session updated; pre-prod replay of a cost card answered "давайте
   остановимся" → no research.
+  Done 2026-11-30: golden + graph + dialog tests 639 passed, 35 strict xfails, 0 failed. Replay 2 on pre-prod
+  (chat a815e28b, `COST_CONFIRM_THRESHOLD_EUR=0.05` for the run, ≈ €0.13): "Найди подробнее цены б/у, обслуживание
+  и потерю стоимости по всем трём" → `CONFIRM_COST` €0.15 → typed "давайте остановимся" → 0 new `research_jobs`;
+  the bot answered from the data it had (REPORT, €0.03). Threshold restored to €0.30 (default).
 
 ## F1 — Kernel, extractors, locales
 

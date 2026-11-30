@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T305 done; next = T306 (owner's yes pending), then F1 T310/T311)
+# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 T300–T306 done; next = F1 T310/T311)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -10,9 +10,8 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
 `observability.metrics/loop` and many `shared.*` modules).
 
 **Start here (handoff 2026-11-30).**
-1. **T306 pending the owner's yes**: replay 1 did not reach the cost card (see below). Proposed: pre-prod with
-   `COST_CONFIRM_THRESHOLD_EUR=0.05` (≈ €0.02), a follow-up research ("найди подробнее …") → cost card → typed
-   "давайте остановимся" → no research jobs; then restore €0.30 and redeploy. Ask before running.
+1. **T306 done** (F0 accepted 2026-11-30): replay 2 reached the cost card (€0.15) with the threshold at €0.05,
+   typed "давайте остановимся" → 0 research jobs; threshold back at €0.30. Details below.
 2. Then **F1: T310 (ADRs), T311 (package skeleton)** — the first visible new structure. Owner 2026-11-30: "я вижу твою
    работу по мелочам но главное не меняется" — F0 is patches by design; move to structural work (F1/F2) without
    more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against this plan.
@@ -78,6 +77,12 @@ mypy strict, pr-self-check), so nothing is redone.
   (feasibility card "The official price was not found…", report "77 score"); (c) Qashqai 2021 identified as J11
   (J12 from 2021); (d) Tucson labelled "manual" though only the Sportage's gearbox was answered; (e) report says
   "для семейного использования" — not stated by the person.
+- **T306 replay 2** (pre-prod `736369f`, same chat a815e28b, `COST_CONFIRM_THRESHOLD_EUR=0.05` added to `.env.docker`
+  for the run and removed after, ≈ €0.13, owner's yes): "Найди подробнее расходы на обслуживание Kia Sportage 2022 в
+  Испании" ran research at once (one job, estimate < €0.05, €0.04); "Найди подробнее цены б/у, обслуживание и потерю
+  стоимости по всем трём" → `CONFIRM_COST` €0.15 → typed "давайте остановимся" → **0 new `research_jobs`**, answer
+  from the data it had (REPORT `research_more`, €0.03). Still seen: "77 points" / "620 L" / "score" (defect b), "для
+  семьи" (defect e); "Tucson — первый вариант. Sportage — передний привод" → "Ничего не изменилось…" (FWD taken).
 - T302 live replay (pre-prod `259acef`, chat fbab8a14, €0.03): intake card (≈ €0.24) answered by typed "давайте
   остановимся" → "Хорошо, остановился…", 0 research jobs. Cost card and limit not replayed live yet (a cost card needs
   an estimate ≥ €0.30; below it research runs at once, ≈ €0.3–1) — that is T306, ask the owner before the paid run.
@@ -294,7 +299,8 @@ result to the owner first. Spec 012 (A4c onward) waits until 013 S7. New code fo
   with `docker compose exec -T postgres createdb -U automind <db>`; pass `TEST_DATABASE_URL=…5433/automind_test_<tag>`).
 - Live replay script (scratchpad, recreate if gone): GET `/api/v1/chats` for the owner cookie, chat id = a new uuid4
   (there is no POST), WebSocket `/ws/chat/<id>` with headers cookie + `origin: http://127.0.0.1:8090`, send
-  `{"type":"hello","last_seq":0}` then `{"type":"user_message","text":…}`, read until `usage`. Do not truncate the
+  `{"type":"hello","last_seq":<max seq of turn_events for the chat>}` (0 replays the whole history: old events
+  then look like the new turn's — misread once in T306) then `{"type":"user_message","text":…}`, read until `usage`. Do not truncate the
   text (a 900-char cut once looked like a bug). Owner's chat d170b861 messages: `chat_messages` where role='user'.
 - Still open in the owner's chat: "отменяй поиск" not a stop (S4); cars settled silently with guessed versions,
   so a later message triggers a report with questions unanswered (bug 8, S5).
