@@ -9,3 +9,4 @@
 - [Chat v2 architecture shift](chat-v2-architecture-shift.md) — 2026-11-29: spec 018 F0–F5 replaces patching; acquisition never edited; CEL
 - [Structure over patches](structure-over-patches.md) — 2026-11-30: "главное не меняется"; after F0 go to structural 018 steps, report against phases
 - [Memory mirrored in repo](memory-mirrored-in-repo.md) — 2026-11-30: end of day = all merged + pushed, memory copied to docs/claude-memory/
+- [Etalon is normative](zen-replaces-cel.md) — 2026-11-30: ZEN rules, one core/Case, slices + per-slice flag; guard files are the owner's

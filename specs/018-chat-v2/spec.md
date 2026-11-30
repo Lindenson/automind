@@ -1,6 +1,10 @@
 # Spec 018 — Chat v2: a deterministic decision core
 
 Status: approved by the owner 2026-11-29 (scope, CEL, strangler with deletion); execution starts with F0.
+**Amended 2026-11-30 (§G): the etalon.** The rule engine is GoRules ZEN (D2 replaced); the target structure, the
+aggregate and the order of work after F1 follow the owner's etalon (`docs/architecture/SPEC.md`, normative, and the
+reference slice in `backend/src/automind/core`). Where this file and `docs/architecture/SPEC.md` disagree, SPEC.md
+wins. F0 and F1 are unchanged; F2–F5 are executed as the slices of §G4.
 Source: `source-spec.md` (the owner's plan "Спецификация переработки automind.chat, v2", @Miguel, 2026-11-29) — the
 target architecture, kept verbatim. This file records what is decided **on top of** the source: scope, deviations
 forced by the live repository, the order of work and the gates. `coverage-audit.md` checks every source section
@@ -40,10 +44,15 @@ re-export of its new home.
 | # | Decision |
 |---|---|
 | D1 | Scope as §A: everything but `acquisition`. |
-| D2 | Rule expressions: **CEL** (`cel-expr-python`) behind the port `ExpressionEvaluator`, our Kleene layer for `Unknown`; rules are edited by developers only (source ADR-02 → ADR-034). |
+| D2 | ~~Rule expressions: **CEL** (`cel-expr-python`) behind the port `ExpressionEvaluator`, our Kleene layer for `Unknown`; rules are edited by developers only (source ADR-02 → ADR-034).~~ **Replaced 2026-11-30 by D6.** |
 | D3 | Strangler: the new code is built beside the old; each phase ends with the replaced old code deleted (frozen interface §A excepted). |
 | D4 | Specs 013 (S4c on), 014 (C3, C4), 015 (PL4, PL5), 016 (N2–N5) and 017 are **frozen**: their open work is done inside 018 (mapping §E). 012 (acquisition refactoring A4c on) stays parked — acquisition is out of scope. |
 | D5 | What is already live stays until its phase replaces it (013 S1–S4b, 014 C1–C2, 015 PL1–PL3, 016 N1). |
+| D6 | (2026-11-30) Business decisions are **GoRules ZEN** decision tables (`zen-engine`, in process) behind the port `DecisionEngine`; fail-closed; `RuleTrace` per decision (ADR-034, §G2). |
+| D7 | (2026-11-30) The owner's etalon is normative: `docs/architecture/SPEC.md` + the reference slice `version_confirmation`, protected by `guard/PROTECTED` and its lock; changed only by the owner in a PR labelled `architecture-change` (§G1). |
+| D8 | (2026-11-30) Structure: one package `automind/core` with **one aggregate `Case`**; features as vertical slices; facts and sources behind their own port, the case holds references (§G3; ADR-043 rewritten). |
+| D9 | (2026-11-30) Migration slice by slice (SPEC.md §9), each slice behind a **per-slice flag** set when a chat is created and never switched; the slice's legacy path is deleted 14 days after 100 % of new chats run it, or earlier when no active chat is left on it (ADR-048, §G5). |
+| D10 | (2026-11-30) P5: no skip/skipif/xfail under `backend/tests/core` (characterization tests included); elsewhere a ratchet — the count per file only goes down (`guard/core/switched_off.json`). |
 
 ## C. Deviations from the source (forced by the repository)
 
@@ -80,6 +89,10 @@ pr-self-check answered; merge; redeploy pre-prod; live replay of the owner's cha
 | **F5** Assessment and information value | hard constraints, interval scoring, formal tie, weight sensitivity, reliability comparability (source §11); VoI for research jobs and profile questions (source §12; jobs still run by `acquisition.api.acquire`); `ask_value.py`, `QUESTION_ORDER` deleted; ADR-040, 041 | false ROBUST ≤ 5 % on the expert set; verdict = "all areas" ≥ 95 % at lower research cost; verdict stability ≥ 98 %; UX2, UX10, UX11 |
 
 Order: F0 → F1 → F2 → F4a → F3 → F4b → F5 (V10). The pre-prod stays usable after every PR.
+
+**Amended 2026-11-30:** after F1 the order is the slices of §G4 (S0 → S1 → … → S5); the rows F2–F5 above stay as
+the content and acceptance that the slices deliver (mapping in §G4). References to F2/F3/F4a/F4b/F5 in §E mean the
+slice that carries that content.
 
 ## E. What happens to the open work of the frozen specs (D4)
 
@@ -129,3 +142,109 @@ Deleted at F3 (T357): `dialog/understanding_shadow.py`, the old interpreter as t
   understanding eval).
 - `ruff format` without `# fmt: skip` in new packages (they are deleted with the old code).
 - Behaviour diff: from F3 the new graph has its own scenario snapshots; the old ones are deleted with the old graph.
+
+## G. The etalon (amendment, 2026-11-30)
+
+The owner's architect (@Miguel) delivered `automind-core-etalon.zip`: a normative spec (`docs/architecture/SPEC.md`)
+and a working reference slice (`version_confirmation`: the `Case` aggregate, a ZEN decision table, use cases, a typed
+turn board with `@node`, LangGraph adapters, 488 tests, mypy strict, 6 import contracts). Analysis and the owner's
+answers: session of 2026-11-30 (ZEN yes; structure, flag, placement of the guard with the architect's corrections).
+Ran unchanged on Python 3.13.15 with the packages of `backend/uv.lock`: `make check` green, 488 passed.
+
+### G1. Where it lives and how it is protected
+
+| What | Where |
+|---|---|
+| the spec (normative, verbatim) | `docs/architecture/SPEC.md` |
+| the core and the reference slice | `backend/src/automind/core/**` |
+| its tests | `backend/tests/core/**` (`architecture/`, `domain/`, `rules/`, `features/`, `board/`, `app/`, `characterization/`) |
+| its gates | `scripts/check_core.sh` (lock, ruff, mypy strict, import contracts, pytest) — first step of `scripts/check.sh` |
+| its configs | `guard/core/{mypy.ini,ruff.toml,pytest.ini}` (paths relative to the config folder), `backend/core.importlinter` |
+| the protection | `guard/PROTECTED` + `guard/etalon.lock` + `tools/etalon_lock.py`; `.claude/settings.json` (deny list); `.github/CODEOWNERS`; `.github/workflows/architecture.yml` (runs `scripts/check.sh`, label gate `architecture-change`); `AGENTS.md`, `CLAUDE.md` |
+
+These files are brought in by **the owner's PR** (labelled `architecture-change`; the agent prepared the patch, the
+owner reviews and commits it — task G0). An agent never edits a protected file and never rewrites the lock. The
+GitHub side is the owner's: branch protection on `main` (both workflow jobs required, code-owner review, no direct or
+force push), the label, and an agent account without admin rights.
+
+P5 (D10): under `backend/tests/core` no skip/skipif/xfail; the rest of the suite is held by a ratchet
+(`guard/core/switched_off.json`: 48 in 23 files on 2026-11-30 — pytest marks and the golden `bug:`/`known_bug:`
+keys of ADR-044); a file's count only goes down.
+
+### G2. Rules: GoRules ZEN (D6, ADR-034)
+
+What the source's rule semantics (src §7) become:
+
+| Source / old D2 | With ZEN |
+|---|---|
+| CEL expression in a YAML rule | a row of a JDM decision table of the feature (`features/<f>/rules/*.json`), `_id` + `_description` |
+| `ERROR` | `RuleError`: no row matched, the output does not fit its type, the table does not load — the turn stops |
+| `UNKNOWN` via Kleene logic | a fact that can be unknown carries an explicit value (`unknown`) in the facts model and has its rows; the **totality test over the grid** of allowed facts (exactly one decision per fact set) proves it |
+| `NOT_APPLICABLE`, `on_unknown`, criticality | columns of the table's typed output; the aggregate or the use case acts on them |
+| kinds policy / routing | hit policy `first` |
+| kinds validation / claim_check (worst outcome) | decided at the first such table (S3): hit policy `collect` + aggregation in the domain, or one table per check |
+| `rules lint / why / diff` | lint = the architecture tests (row ↔ golden, totality, equal to legacy on the grid); why = `RuleTrace` (table, content hash, row id) in the Decision Trace; diff = two versions of a table over the grid or a dataset (CLI with S4) |
+
+Checked 2026-11-30: `zen-engine` 2.1.8, MIT, wheel `cp38-abi3-manylinux_2_28` (x86_64 and aarch64) installs in
+`python:3.13-slim`. The CEL spike (T320) is void.
+
+### G3. Structure (D8) — the architect's clarifications
+
+- **One aggregate `Case`** (`core/domain/case`), immutable, its methods return the next case and an outcome and
+  record domain events; states are types with transition tables.
+- **Facts and sources are not part of `Case`.** They are shared by all chats and outlive a chat. They live behind
+  their own port (`EvidenceRepository` / `FactStore`) with their own model; features in `core` orchestrate them; the
+  case holds references only. (Putting facts into `Case` would grow it back to 40 fields.) Acquisition is still
+  reached only through `automind.acquisition.api`, from one adapter.
+- **`Attempts`** (clarification counters) go into `Case` as part of `Clarification` (S1). **Approvals** (plan + sum,
+  T303) go into `Case` (S2).
+- **The turn's process** (what was read, which card is open, what to answer) is **the board**, never the aggregate.
+  The old `DialogState` of T324 is split accordingly: truth about the case → `Case`, process → board.
+- **The version catalogue** is the port `VersionCatalogue`; its adapter over `vehicle_variants` and the resolver
+  returns a `Lookup`. Versions from the LLM resolver are marked `Source.RESOLVER`, and the table always sends them to
+  the person (row `outside-catalogue`).
+- `shared/kernel` (T312), `shared/extract` (T313) and `shared/messages` (T314) stay; the core may use them
+  (`pure-core` forbids only frameworks, storage and `automind.chat`). Card texts are message keys; the reply layer
+  renders them with `shared.messages.say`.
+- ADR-043 is rewritten for this structure; the five context packages of T311 (skeletons) are deleted in S0.
+- Open for the owner at S0: one home for the ids that exist twice (`CarKey`, `VariantId` in `core.kernel` and
+  `shared.kernel`) — `core/kernel` is protected.
+
+### G4. Slices (D9) — the order after F1
+
+| Slice | Replaces in the old code | Adds to `Case` | ZEN tables | Carries (old plan) |
+|---|---|---|---|---|
+| **S0** `version_confirmation` (the etalon) | `prepare_variants`, `apply_variants`, `needs_confirmation` | version state, the versions question | `version_decision` | T324 (`CaseCar` automaton, bug 8), part of T355 (thin nodes, strict board), first `RuleTrace` |
+| **S1** `clarification` | `intake/steps.py`, `IntakeStep`, `MissingEssentials`, `ask_node` | `Clarification` (gaps, rungs, attempts) | `clarification_step`, `essential_questions` | `Attempts` of T324 |
+| **S2** `research_approval` | intake card and cost card (`prepare_intake`, `apply_intake`, `prepare_cost`, `apply_cost`) | approval of a plan and a sum, a declined plan | `intake_card_needed`, `cost_confirmation` | T303 `Approval` moved into `Case`; B1 via the `YesNo` extractor |
+| **S3** `reading` | `interpret`, `apply_delta`, the shadow interpreter, word lists | an `Intent` applied to the case; a typed answer to the open question | `intent_resolution`, reading checks | T315/T316 extractors in use, T351–T353 (`understand`, `interpret_reply`, fast path), B9 |
+| **S4** `next_action` | the policy rules (`dialog/policy/rules/*`, `decide.py`) | the situation's facts | `next_action` | T323, B20; T322 Decision Trace must be live before S4 |
+| **S5** `assessment`, `research`, `report` | assessment, research and report services, `guard.py`, `phrases.py`, `report_*` | references to facts | per src §11–13 | F4a (facts port + acquisition adapter, T340–T344), F4b (T360–T364), F5 (T370–T374); planned as slices when S4 is done |
+
+F1 stays as it is (T315/T316 next). Cross-cutting: T322 Decision Trace (before S4; `RuleTrace` is logged from S0),
+T325 fingerprint (S5), T326 B14 (any slice). The old graph is deleted when the last slice is on (content of T357).
+Each slice is one PR or a short series; it ends with its legacy code deleted (after the flag period, G5) and the
+DoD of SPEC.md §9 plus this repository's gate (behaviour diff, live replay of the owner's chats).
+
+### G5. Integrating a slice into the live graph
+
+The live graph runs on the flat `TurnState`; the core's graph on `TurnBoard`. Each slice needs:
+
+1. **A subgraph.** The slice runs as a LangGraph subgraph with its own `TurnBoard` state; an adapter on entry
+   builds the board from `TurnState`, an adapter on exit writes the slice's result back (route, card, outcome).
+2. **A bridge between the cases.** `adapters/legacy` behind the port `CaseRepository` reads `CaseFile` into `Case`
+   and writes back. For chats **with** the slice's flag the core owns the slice's data (for S0: the versions) and
+   legacy code only reads the projection — one writer (G3 of SPEC.md). For chats **without** the flag the legacy code
+   keeps writing (`resolution` for S0) as today; the bridge is one-way only for flagged chats.
+3. **A reply mapper on entry.** The client resumes with `{"choice", "text", "request_id"}`
+   (`delivery/web/ws.py:257`); `LangGraphWait` expects `{"button"}` or `{"text"}`. The old versions card sends
+   `option:<car>:<id>`, `remove:<car>` and `choose` — the same ids as the etalon (`choose` = take the proposal for
+   me in both); the etalon's card adds `confirm` and `skip`, which the client renders like any button.
+   `choice: "text"` / `"edit"` map to `text`. `{"choice": "edit_field", "car_key", "field"}` (a panel edit,
+   `ws.py:255`) is not a card answer: the mapper leaves the subgraph to the existing edit path. Any other id is read
+   as words, as the old `CardChoice.OTHER` does (`chat/domain/intake/card_choice.py`), never a `ContractError`
+   mid-card. The client is not changed.
+4. **The per-slice flag (ADR-048).** Set when the chat is created, never switched during a chat (else a car's
+   version would live half in the old case, half in the new). Chats created before the slice stay on the legacy path
+   (no checkpoint migration, V8). The legacy path of the slice is deleted 14 days after 100 % of new chats run the
+   slice, or earlier when no active chat is left on it. There is no common date for the whole migration.

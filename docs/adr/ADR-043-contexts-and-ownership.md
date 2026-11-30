@@ -1,8 +1,9 @@
-# ADR-043: Five domain contexts, public APIs, data ownership
+# ADR-043: One core with one aggregate; features as slices; data ownership
 
-- **Status:** Accepted
+- **Status:** Accepted — revised 2026-11-30 (the first version, "five domain contexts", is kept below as history)
 - **Date:** 2026-11-30
-- **Spec:** `specs/018-chat-v2` (T310; source `source-spec.md` ADR-11, §4; spec §A frozen interface, V2)
+- **Spec:** `specs/018-chat-v2` §G3, D8 (T310, T400); `docs/architecture/SPEC.md` §1–§3; source `source-spec.md`
+  ADR-11, §4; spec §A frozen interface, V2
 
 ## Context
 
@@ -37,10 +38,93 @@ Constraints from spec 018:
 2. **Keep one `chat` package and tighten layers inside it** (spec 012's target tree). Rejected for the chat: it
    does not give ownership of data. Two places still write the same case fields (014 C1 found double writers).
 3. **Five domain contexts split by business capability, with shared libraries for the pipeline mechanics.** Chosen.
+4. **(2026-11-30) The owner's etalon: one package `core` with one aggregate `Case`, features as vertical slices,
+   ports and adapters.** Chosen; replaces option 3. The five contexts split by capability, but each still needed a
+   dialog part, and `Case` / `DialogState` / `Attempts` split one truth into three writers. The etalon puts every
+   decision about the case into one aggregate and its rule tables, and everything else around it.
 
-## Decision
+## Decision (revised 2026-11-30)
 
-### Contexts and what they own
+### Structure
+
+The core lives in `backend/src/automind/core` beside the legacy `chat` and takes the features over one by one
+(SPEC.md §2):
+
+| Package | Holds |
+|---|---|
+| `kernel/` | ids, error families |
+| `domain/case/` | **the one aggregate `Case`**: cars, version states, the open question, the facts the tables decide on, outcomes, domain events; seen from outside only through the package |
+| `ports/` | `Protocol`s: `CaseRepository`, `VersionCatalogue`, `DecisionEngine`; later the facts port |
+| `board/` | the typed turn board, `@node`, `Pipeline`, `AnswerWait` |
+| `features/<f>/` | one slice: `rules/`, `dto`, `usecases`, `answers`, `view`, `nodes`, `routes` |
+| `adapters/` | ZEN, LangGraph, memory; later legacy (`CaseFile` ↔ `Case`), the catalogue, acquisition, storage |
+| `app/` | the composition root: the board, the wiring, the graph |
+
+Dependencies point inward only: `app → adapters → features → board | ports → domain → kernel` (import-linter
+contracts of `backend/core.importlinter`, protected). Features never import each other; what two features share
+goes to `domain/case` (meaning) or `board` (shape).
+
+### Ownership
+
+- **The truth about a case** — cars, versions, clarifications and their attempts, approvals of a plan and a sum —
+  is `Case`, written only through its methods (one writer per datum, SPEC.md G3).
+- **The process of a turn** — what was read, which card is open, what to answer — is the board, never the aggregate.
+- **Facts and sources** are not part of `Case`. They are shared by all chats and outlive a chat. They sit behind
+  their own port (`EvidenceRepository` / `FactStore`) with their own model, owned by the core's facts adapter; the
+  case holds references only. Their model (source §6, ADR-036) is designed in slice S5.
+- **The version catalogue** is the port `VersionCatalogue`; its adapter reads `vehicle_variants` and the resolver.
+  Versions from the LLM resolver are marked `Source.RESOLVER` and always go to the person.
+- **Tables shared with acquisition** (`vehicle_variants`, market facts, research jobs) keep their schema and are
+  read through adapters. SQL lives only in adapters (spec 012 storage rule).
+
+### Shared libraries
+
+`shared/kernel` (T312), `shared/extract` (T313) and `shared/messages` (T314) stay and carry no business meaning. The
+core may import them: contract `pure-core` forbids only frameworks, storage and `automind.chat`. Which `kernel` owns
+the ids that exist in both (`CarKey`, `VariantId`) is decided by the owner at S0, because `core/kernel` is protected.
+
+### Acquisition and the frozen interface (unchanged)
+
+- Acquisition is imported only as `automind.acquisition.api`, and only from one adapter of the core.
+- The frozen interface of spec §A stays: `chat.domain.identification.used`,
+  `chat.infrastructure.persistence.repositories.MarketFactRepo`, `chat.infrastructure.adapters.LiveLLM`,
+  `observability.metrics.snapshot` / `observability.loop.run_if_due`, every `shared.*` module acquisition imports.
+  The T311 contract test keeps guarding it.
+
+### What goes away
+
+The five context packages of T311 (`conversation`, `vehicle_identity`, `evidence`, `assessment`, `reporting`:
+skeletons of 48 lines) and their import-linter contracts are deleted in slice S0. `bootstrap/` is replaced by
+`core/app`.
+
+## Consequences (revised)
+
+- A business change touches one feature and, when it changes the truth, `Case` and its tests. The aggregate grows
+  with every slice. SPEC.md caps its modules at 250 lines and keeps each concern in its own module of the package.
+- The etalon's shape is enforced by protected tests. A feature that needs a different shape stops and goes to the
+  owner (`architecture-change`).
+- 012's rules still apply to the core from its first PR: mypy strict, contracts, pr-self-check. The structure
+  ratchet carries 33 entries of the etalon (docstrings) until the architect adds them.
+
+## How we verify (revised)
+
+| Claim | Check | When |
+|---|---|---|
+| direction and layers hold | `backend/core.importlinter` (6 contracts, new features and aggregate modules added automatically) | G0 on |
+| the aggregate owns its state | `test_aggregate_owns_its_state.py`, `test_states_are_types_not_strings` | G0 on |
+| acquisition still works unchanged | frozen-interface contract test; `git diff --stat main -- backend/src/automind/acquisition` empty | every PR |
+| one writer per datum | flagged chats: the core writes the slice's data, legacy only reads it (ADR-048) | per slice |
+
+This ADR is wrong if most slices need a second aggregate, or if `Case` cannot stay under the module limits without
+splitting one truth across modules that write each other's fields.
+
+---
+
+## History: the first version (2026-11-30, superseded the same day)
+
+### Decision
+
+#### Contexts and what they own
 
 | Context | Owns (only it writes) | Public API (`api.py`) | Publishes |
 |---|---|---|---|
@@ -56,7 +140,7 @@ Shared libraries carry no business meaning. Every context imports them:
 - `shared/extract`: the extractor contract (ADR-046);
 - `shared/trace`: Decision Trace and Snapshot (ADR-037).
 
-### Placement in this repository (spec V2)
+#### Placement in this repository (spec V2)
 
 - New top-level packages:
   - `automind/conversation`, `vehicle_identity`, `evidence`, `assessment`, `reporting`, `bootstrap`;
@@ -69,7 +153,7 @@ Shared libraries carry no business meaning. Every context imports them:
   - `rules/` where it owns rules;
   - a README that states purpose, API, invariants and owned data.
 
-### Dependency rules (import-linter, blocking for the new packages from T311)
+#### Dependency rules (import-linter, blocking for the new packages from T311)
 
 1. **Direction:** `conversation → reporting → assessment → evidence → vehicle_identity`.
    - A context may call any context to its right, and only through that context's `api.py` / `api_types.py`.
@@ -84,7 +168,7 @@ Shared libraries carry no business meaning. Every context imports them:
    `evidence/infrastructure/acquisition_adapter.py`. Today's `chat-uses-acquire-only` contract narrows to that
    module at F4a.
 
-### Public API contract
+#### Public API contract
 
 - Every function in `api.py`:
   - takes and returns frozen types from its own `api_types.py`, never internal entities;
@@ -95,7 +179,7 @@ Shared libraries carry no business meaning. Every context imports them:
   - The same PR updates every consumer and its contract tests.
   - A field is never removed or retyped in place. It is added; the old one goes once the last consumer has moved.
 
-### Frozen interface (spec §A)
+#### Frozen interface (spec §A)
 
 Acquisition keeps importing these. Each keeps its path and behaviour; when its code moves, it shrinks to a thin
 re-export of the new home:
@@ -108,7 +192,7 @@ re-export of the new home:
 A contract test (T311) imports each name acquisition uses from outside its package and fails when one disappears.
 The re-exports go away with a later acquisition spec (012 T092).
 
-### Data ownership in the database
+#### Data ownership in the database
 
 - Each table has one owning context, recorded in that context's README.
 - Other contexts read through the owner's API, not by SQL. SQL lives only in `infrastructure` (spec 012 storage
@@ -116,7 +200,7 @@ The re-exports go away with a later acquisition spec (012 T092).
 - Tables shared with acquisition (`vehicle_variants`, market facts, research jobs) keep their schema. The owning
   context reads them through the adapter.
 
-## Consequences
+### Consequences
 
 - One business change usually touches one context: its rules, domain and tests.
 - Cross-context changes become visible as `api_types.py` diffs.
@@ -132,7 +216,7 @@ The re-exports go away with a later acquisition spec (012 T092).
 - Module names say what they do (`ladder`, `tactic`, `settle`, `shadow`, `endings` and `owners` are renamed as
   their code moves).
 
-## How we verify
+### How we verify
 
 | Claim | Check | When |
 |---|---|---|

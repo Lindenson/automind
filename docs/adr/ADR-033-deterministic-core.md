@@ -88,7 +88,7 @@ Breaking any of them is a bug, not a feature.
 - **Extraction is separate from decision.** Extractors (code, ADR-046) and LLM operations produce candidates. Rules
   decide. No rule reads raw text.
 - **Rules are data, algorithms are code.**
-  - Rules: validation, applicability, policy, routing and claim checks, in versioned rule files (CEL, ADR-034).
+  - Rules: validation, applicability, policy, routing and claim checks, in versioned GoRules ZEN decision tables (ADR-034; CEL until 2026-11-30).
   - Code: text parsing, scoring, simulation and information value, as tested domain code.
   - Lexicons live in `locales/`.
 - **Three uncertainty measures are never mixed.** `ExtractionConfidence`, `EvidenceQuality` and
