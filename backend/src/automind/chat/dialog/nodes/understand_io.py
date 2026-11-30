@@ -21,7 +21,10 @@ Asked = Literal["ASK"]
 
 
 class LoadCaseIn(NodeIn):
-    """load_case reads nothing from the state: the turn's ids come from the context."""
+    """load_case reads only the language of the turn before (its progress line; the per-turn reset comes after it);
+    the turn's ids come from the context."""
+
+    language: str | None = None
 
 
 class LoadCaseOut(NodeOut):
@@ -126,14 +129,15 @@ class ApplyDeltaOut(NodeOut):
 
 
 class AssessIn(NodeIn):
-    """The turn's notices so far, what decides a "find it" plan (the request, its focus, research done) and the
-    turn's earlier feasibility checks."""
+    """The turn's notices so far, what decides a "find it" plan (the request, its focus, research done), the
+    turn's earlier feasibility checks and its language (the plan's warnings)."""
 
     notices: SkipValidation[list[Notice]] = []
     interpretation: SkipValidation[JsonObject | None] = None
     request_kind: RequestKind | None = None
     research_done: bool | None = None
     feasibility: SkipValidation[JsonObject | None] = None
+    language: str | None = None
 
 
 class AssessOut(NodeOut):

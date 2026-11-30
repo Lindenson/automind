@@ -115,9 +115,9 @@ def test_incentives_take_the_market_date_for_every_car() -> None:
 def test_a_warning_is_given_once_a_turn() -> None:
     plan = ResearchPlan(jobs=[], rounds=0, warnings=[Warning("OLD_CAR", "a")])
     case = _case()
-    first = new_warnings(plan, case, frozenset(), WORDING)
+    first = new_warnings(plan, case, frozenset(), WORDING, None)
     assert [n["level"] for n in first] == ["warning"] and "older than 25 years" in first[0]["text"]
-    assert new_warnings(plan, case, frozenset({first[0]["text"]}), WORDING) == []
+    assert new_warnings(plan, case, frozenset({first[0]["text"]}), WORDING, None) == []
 
 
 async def test_an_earlier_feasibility_finding_waits_until_the_person_acknowledges_it() -> None:

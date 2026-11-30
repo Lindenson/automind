@@ -23,6 +23,7 @@ from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain.case import CaseFile
 from automind.shared.contracts.json import JsonObject
 from automind.shared.contracts.provider_failure import TRANSIENT, ProviderUnavailable, classify
+from automind.shared.messages import say
 
 log = logging.getLogger(__name__)  # one logging stack: stdlib everywhere (spec 007 J, T079)
 
@@ -48,7 +49,7 @@ async def write_report(c: TurnContext, inp: ComposeIn, case: CaseFile, comp: Com
     text = await explain(c, "reporter", system, request, comp.facts)
     allowed = numbers_in(comp.facts) | numbers_in(comp.blocks) | numbers_in(case_summary(case))
     text, dropped = check_numbers(text, allowed, len(case.cars))
-    writing = Writing("reporter", system, request, comp.facts, comp.check, allowed, len(case.cars))
+    writing = Writing("reporter", system, request, comp.facts, comp.check, allowed, len(case.cars), inp.language)
     text, fixed = await report_check(c, writing, text)
     log_removed(c, "report", dropped + fixed)
     text = with_notice(text, dropped + fixed, inp.language)
@@ -60,7 +61,7 @@ async def write_answer(c: TurnContext, inp: ComposeIn, case: CaseFile, comp: Com
     """The answerer's text from the validated data (ANSWER_FROM_CONTEXT) and the sentences the checks removed."""
     facts = {"nothing_new": nothing_new, "case": case_summary(case), "variants": [x.label for x in case.cars],
              **comp.facts}  # fmt: skip
-    await c.status("composing", "Answering from the validated data")
+    await c.status("composing", say("status.answering_from_data", inp.language))
     system = c.ports.ref.prompts["answerer"].format(language=inp.language)
     request = f"User message: {inp.user_text}"
     text = await c.ports.llm.text(
@@ -68,7 +69,7 @@ async def write_answer(c: TurnContext, inp: ComposeIn, case: CaseFile, comp: Com
     )
     allowed = numbers_in(facts)
     text, dropped = check_numbers(text, allowed, len(case.cars))
-    writing = Writing("answerer", system, request, facts, comp.check, allowed, len(case.cars))
+    writing = Writing("answerer", system, request, facts, comp.check, allowed, len(case.cars), inp.language)
     text, fixed = await report_check(c, writing, text)  # spec 016 T306: all four rules, as the report
     return with_notice(text, dropped + fixed, inp.language), dropped + fixed
 
@@ -116,7 +117,7 @@ async def explain(c: TurnContext, role: str, system: str, request: str, facts: J
 @dataclass(frozen=True)
 class Writing:
     """What one text was written from: the role and prompt, the request, the facts it may use, the check of its
-    conclusions (None: none), the numbers it may write and the number of cars compared."""
+    conclusions (None: none), the numbers it may write, the number of cars compared and the reply language."""
 
     role: str
     system: str
@@ -125,6 +126,7 @@ class Writing:
     check: CheckInput | None
     allowed: set[float]
     cars: int
+    language: str | None
 
 
 async def report_check(c: TurnContext, w: Writing, text: str) -> tuple[str, int]:
@@ -136,7 +138,7 @@ async def report_check(c: TurnContext, w: Writing, text: str) -> tuple[str, int]
     bad = report_violations(text, w.check)
     if not bad:
         return text, 0
-    await c.status("composing", f"Correcting {len(bad)} sentence(s) that contradict the data")
+    await c.status("composing", say("status.correcting", w.language, n=len(bad)))
     try:
         again = await c.ports.llm.text(
             w.role,

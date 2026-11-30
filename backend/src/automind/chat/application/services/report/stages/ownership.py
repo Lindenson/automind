@@ -53,7 +53,9 @@ async def price_ownership(case: CaseFile, keyed: KeyedCars, ages: dict[str, int 
                            recent(getattr(car["variant"], "make", None)), stated.get(x.key), used_price_of(used, x.key))
              for x, car in keyed]  # fmt: skip
     estimates = tco.like_for_like([tco.compute(t, rates, case.annual_km, case.ownership_years) for t in tcars])
-    costs = checked_costs(estimates, {car["variant"].id: ages[x.key] for x, car in keyed}, notices)
+    costs, wrong = checked_costs(estimates, {car["variant"].id: ages[x.key] for x, car in keyed})
+    notices += [notice(words.t("cost_implausible", lang, car=e.label, eur=words.thousands(e.annual_total, lang)),
+                       "warning") for e in wrong]  # fmt: skip
     totals = period_totals(estimates, costs)
     curves = {tc.car_id: cv for tc in tcars if tc.car_id in totals
               and (cv := tco.cost_curve(tc, rates, case.annual_km))}  # fmt: skip
@@ -67,20 +69,21 @@ async def price_ownership(case: CaseFile, keyed: KeyedCars, ages: dict[str, int 
     return Ownership(tcars, estimates, costs, totals, curves, per_100km(estimates), years_of(case, rates), no_energy)
 
 
-def checked_costs(estimates: list[tco.TcoEstimate], ages: dict[str, int | None],
-                  notices: list[Notice]) -> dict[str, float]:  # fmt: skip
-    """Sense check on the result (spec 004 FR-027): a yearly cost outside the configured range is an error upstream
-    (EUR 513,672/year from a unit error). It is shown flagged and never scored."""
+def checked_costs(estimates: list[tco.TcoEstimate],
+                  ages: dict[str, int | None]) -> tuple[dict[str, float], list[tco.TcoEstimate]]:  # fmt: skip
+    """Sense check on the result (spec 004 FR-027): the yearly running cost of each car it is compared for, and the
+    estimates whose cost is outside the configured range — an error upstream (EUR 513,672/year from a unit error),
+    shown flagged and never scored."""
     out: dict[str, float] = {}
+    wrong: list[tco.TcoEstimate] = []
     for e in estimates:
         if energy_missing(e):  # spec 006 FR-014: a cost without its energy line is not compared
             continue
-        r = sense.tco_per_year(e.annual_total, ages.get(e.car_id))
-        if r.ok:
+        if sense.tco_per_year(e.annual_total, ages.get(e.car_id)).ok:
             out[e.car_id] = e.annual_total
         else:
-            notices.append(notice(f"{e.label}: ownership cost {r.message} looks wrong; shown, not scored", "warning"))
-    return out
+            wrong.append(e)
+    return out, wrong
 
 
 def period_totals(estimates: list[tco.TcoEstimate], costs: dict[str, float]) -> dict[str, float]:

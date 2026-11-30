@@ -41,6 +41,7 @@ from automind.chat.dialog.state import RESET, TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.shared.contracts.json import JsonObject
+from automind.shared.messages import say
 
 
 @node("plan_research", reads=PlanResearchIn, writes=PlanResearchOut)
@@ -48,7 +49,8 @@ async def plan_research(inp: PlanResearchIn, c: TurnContext) -> PlanResearchOut:
     """The research jobs of the plan for the cars the policy chose, created as rows (a restart never reruns one)."""
     keys = set(inp.decision["cars"])
     plan = [j for j in rounds.plan_of(inp.research_plan).jobs if j.car_key in keys]
-    await c.status("researching", f"Researching {len(keys)} car(s): {', '.join(sorted({j.area for j in plan}))}")
+    areas = ", ".join(WORDING.area_label(a, inp.language) for a in sorted({j.area for j in plan}))
+    await c.status("researching", say("status.researching", inp.language, n=len(keys), areas=areas))
     case = await c.case()
     await record_intake(c, "RESEARCH_STARTED", all_confirmed=all(x.resolution in ("CONFIRMED", "AUTO_OK")
                                                                  for x in case.cars if x.key in keys))  # fmt: skip
@@ -77,7 +79,7 @@ async def collect_round(inp: CollectRoundIn, c: TurnContext) -> CollectRoundOut:
     gaps = rounds.gaps(inp.research_plan, results, int(inp.round))
     if not gaps:
         return CollectRoundOut(jobs=[])
-    await c.status("followup", f"Follow-up research for {len(gaps)} area(s) below their minimum")
+    await c.status("followup", say("status.followup", inp.language, n=len(gaps)))
     case = await c.case()
     return CollectRoundOut(jobs=await _service(c).create(case, gaps), round=int(inp.round) + 1)
 
@@ -119,7 +121,7 @@ async def apply_limit(inp: ApplyLimitIn, c: TurnContext) -> ApplyLimitOut:
     if choice in ("continue", "run", "yes", "confirm"):
         n = int(inp.limit_extensions or 0) + 1
         c.budget.extend(n)
-        await c.status("researching", f"Continuing: {len(hit.get('jobs', []))} research task(s) left")
+        await c.status("researching", say("status.continuing", inp.language, n=len(hit.get("jobs", []))))
         case = await c.case()
         jobs = await _service(c).create(case, rounds.jobs_of(hit))
         return ApplyLimitOut(jobs=jobs, limit_hit=None, limit_extensions=n, confirm_payload=None, resume=None,

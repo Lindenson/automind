@@ -74,7 +74,7 @@ class SameDataScores:
         puse = usage_context(probe)
         est = tco.like_for_like([tco.compute(replace(t, use=puse), inp.rates, probe.annual_km, probe.ownership_years)
                                  for t in self.tcars])  # fmt: skip
-        cost = checked_costs(est, {car["variant"].id: inp.ages[x.key] for x, car in inp.keyed}, [])
+        cost, _ = checked_costs(est, {car["variant"].id: inp.ages[x.key] for x, car in inp.keyed})
         fs = facts_of(inp, cost, per_100km(est), period_totals(est, cost), years_of(probe, inp.rates))
         w = weights_for(probe, self.model)
         r = score(fs, w, self.model) if fs and w else None

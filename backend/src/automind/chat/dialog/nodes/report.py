@@ -21,6 +21,7 @@ from automind.chat.dialog.report_wording import WORDING
 from automind.chat.dialog.report_writer import log_removed, write_answer, write_report
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain.case import CaseFile
+from automind.shared.messages import say
 
 
 @node("report", reads=ComposeIn, writes=ReportOut, retry=Retry.PROVIDER)
@@ -28,18 +29,18 @@ async def report_node(inp: ComposeIn, c: TurnContext) -> ReportOut:
     """REPORT (and RESCORE): the numbers by code, the text by the reporter, its fingerprint remembered (FR-004).
     Nothing is written before the reporter's text (spec 014 T112: a retried provider failure repeats no write)."""
     case = await c.case()
-    await c.status("computing", "Computing criteria scores, metrics and the drag race")
     lang = inp.language
+    await c.status("computing", say("status.computing", lang))
     later = DeferredIntake()
     comp = await compute(c, case, list(inp.notices), lang, later)
-    await c.status("composing", "Writing the conclusion for you")
+    await c.status("composing", say("status.writing_report", lang))
     text = await write_report(c, inp, case, comp)
     await later.write(c)
     await persist(c, case, comp, mileage={x.variant_id: x.mileage_km for x in case.cars if x.variant_id},
                   rates=case.rates_override.model_dump(exclude_none=True))  # fmt: skip
     blocks, fp = shown_report(case, comp, lang, (c.ports.ref.profile_defaults or {}).get("probe"))
     await c.save_case(case, [], publish=False)
-    await c.status("done", "Done")
+    await c.status("done", say("status.done", inp.language))
     # a rescore is a report too: its fingerprint is what the next "nothing new" is compared against
     return ReportOut(reply_text=text, blocks=blocks, action="REPORT", fingerprint=fp)
 
@@ -61,7 +62,7 @@ async def answer_node(inp: AnswerIn, c: TurnContext) -> ReplyOut:
     if remembered:
         await c.save_case(case, [], publish=False)
     log_removed(c, "answer", dropped)
-    await c.status("done", "Done")
+    await c.status("done", say("status.done", inp.language))
     return ReplyOut(reply_text=text, blocks=blocks, action="ANSWER_FROM_CONTEXT")
 
 
@@ -69,13 +70,13 @@ async def answer_node(inp: AnswerIn, c: TurnContext) -> ReplyOut:
 async def general_node(inp: GeneralIn, c: TurnContext) -> ReplyOut:
     """ANSWER_GENERAL: a general question answered by the model from the last messages."""
     text = await general_text(c, inp.user_text or "", inp.language)
-    await c.status("done", "Done")
+    await c.status("done", say("status.done", inp.language))
     return ReplyOut(reply_text=text, blocks=[], action="ANSWER_GENERAL")
 
 
 async def general_text(c: TurnContext, user_text: str, language: str) -> str:
     """The model's general answer to `user_text`, from the last messages, in `language`."""
-    await c.status("composing", "Answering")
+    await c.status("composing", say("status.answering", language))
     hist = "\n".join(f"{m['role']}: {m['text'][:300]}" for m in (await history(c))[-4:])
     return await c.ports.llm.text("general", c.ports.ref.prompts["general"].format(language=language),
                                   f"{hist}\nuser: {user_text}")  # fmt: skip

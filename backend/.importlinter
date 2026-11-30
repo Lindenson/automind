@@ -474,7 +474,7 @@ forbidden_modules =
     automind.vehicle_identity.infrastructure
 
 [importlinter:contract:context-domain-pure]
-name = Context domains import only shared kernel/rules/extract/trace and the stdlib (ADR-043 rule 3, ADR-033)
+name = Context domains import only shared kernel/rules/extract/trace and the stdlib; they name message keys, never render text (ADR-043 rule 3, ADR-033)
 type = forbidden
 source_modules =
     automind.conversation.domain
@@ -496,6 +496,7 @@ forbidden_modules =
     automind.shared.text
     automind.shared.provenance
     automind.shared.research_order
+    automind.shared.messages
     sqlalchemy
     langgraph
     langchain
@@ -571,6 +572,7 @@ source_modules =
     automind.shared.kernel
 forbidden_modules =
     automind.shared.extract
+    automind.shared.messages
     automind.shared.contracts
     automind.shared.evidence
     automind.shared.infrastructure
@@ -621,3 +623,32 @@ forbidden_modules =
     fastapi
     httpx
     rapidfuzz
+
+[importlinter:contract:shared-messages-pure]
+name = The message catalog imports only the shared kernel, the standard library and PyYAML (spec 018 T314)
+type = forbidden
+source_modules =
+    automind.shared.messages
+forbidden_modules =
+    automind.shared.extract
+    automind.shared.contracts
+    automind.shared.evidence
+    automind.shared.infrastructure
+    automind.shared.metering
+    automind.shared.provenance
+    automind.shared.research_order
+    automind.shared.text
+    automind.shared.vehicle
+    automind.conversation
+    automind.vehicle_identity
+    automind.evidence
+    automind.assessment
+    automind.reporting
+    automind.bootstrap
+    pydantic
+    sqlalchemy
+    langgraph
+    langchain
+    langchain_core
+    fastapi
+    httpx

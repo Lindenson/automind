@@ -18,8 +18,8 @@ from automind.shared.research_order.plan import ResearchPlan, WarningKind
 class PlanWording(Protocol):
     """The words of the plan's warnings (implemented by `dialog.report_wording.DialogWording`)."""
 
-    def plan_warning(self, kind: WarningKind, label: str) -> str:
-        """The warning of `kind` about the car `label`."""
+    def plan_warning(self, kind: WarningKind, label: str, lang: str | None) -> str:
+        """The warning of `kind` about the car `label`, in `lang`."""
         ...
 
 
@@ -38,7 +38,7 @@ class PlanRequest:
     """The research to plan for the assessed case. `research_more`: the person asked to find what is missing ("find
     it", a critique), so areas below their minimum are tried again, deeper; `focus` (car keys) and `areas` narrow
     it. `shown`: the notice texts the turn already shows (a warning is given once). `checked`: the feasibility
-    checks an earlier assess of this turn ran (None: none)."""
+    checks an earlier assess of this turn ran (None: none). `language`: the turn's, for the plan's warnings."""
 
     case: CaseFile
     assessments: dict[str, Assessment]
@@ -47,6 +47,7 @@ class PlanRequest:
     areas: tuple[str, ...] = ()
     shown: frozenset[str] = frozenset()
     checked: JsonObject | None = None
+    language: str | None = None
 
 
 @dataclass(frozen=True)

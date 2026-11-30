@@ -1,5 +1,6 @@
-# Russian locale (spec 018). `lexicon`: words extractors look for (shared/extract/lexicon.py); every language has
-# the same keys. Phrases are matched as whole words, case, "ё" and Latin accents ignored.
+# Russian locale (spec 018): `lexicon` (words extractors look for, shared/extract/lexicon.py) and `messages`
+# (texts shown to the person, below). Every language has the same keys. Lexicon phrases are matched as whole
+# words, case, "ё" and Latin accents ignored.
 lexicon:
   # words that end a clause (the negation scope stops there): "не BMW, а Audi", "ок, но стоп"
   clause.breaks: [но, а, однако, зато, хотя]
@@ -22,3 +23,314 @@ lexicon:
     - исключаем
   # a phrase that holds a cue but negates nothing
   negation.not_negating: [нет проблем, без проблем, не только, не за что, не так ли, нет ли, почему бы и нет, почему нет]
+
+# Messages (spec 018 T314): every text the hub shows the person, by key; `{name}` is a parameter. Every
+# language has the same keys with the same parameters (checked when the catalog loads, shared/messages).
+messages:
+  chat.run_limit: 'Я остановился: достигнут лимит ({what}). Найденное сохранено — напишите «продолжай», и я продолжу с
+    этого места.'
+  chat.run_timeout: Это заняло слишком много времени, и я остановился. Собранные данные сохранены — напишите «продолжай»,
+    и я соберу отчёт из них.
+  chat.run_timeout_saved: Поиск занял слишком много времени, и я его остановил. Собираю отчёт из уже найденных данных.
+  chat.run_provider_down: 'Сервис ИИ сейчас не отвечает (я попробовал дважды). Ничего не потеряно: кейс и найденные данные
+    сохранены. Отправьте сообщение ещё раз через минуту.'
+  chat.run_loop: Я зациклился на этом запросе и остановился. Переформулируйте, пожалуйста, что нужно, или скажите, что
+    поменять в машинах или профиле.
+  chat.run_no_answer: Извините, не получилось сформировать ответ.
+  chat.run_limits_notice: 'На этом ходе достигнут лимит: {what}'
+  chat.profile_KM_PER_YEAR: 'Чтобы уточнить: сколько километров в год вы проезжаете? (Я принял {km} км.)'
+  chat.assumed_km: Принято {km} км в год — напишите свой пробег, и я пересчитаю расходы.
+  chat.assumed_years: Принят срок владения {years} лет — напишите, сколько вы будете ездить на машине.
+  chat.assumed_km_years: Принято {km} км в год и {years} лет владения — напишите свой пробег и срок, и я пересчитаю расходы.
+  chat.profile_FAMILY_SIZE: 'Чтобы уточнить: кто обычно ездит в машине?'
+  chat.profile_PERSONA: 'Чтобы уточнить: что для вас главное в машине? От ответа здесь зависит победитель.'
+  chat.profile_HOME_CHARGING: 'Чтобы уточнить: можете ли вы заряжать машину дома или на работе? От ответа зависит, какая
+    дешевле в содержании.'
+  chat.charge_YES: Да, могу заряжать дома
+  chat.charge_WORK: Заряжаю на работе
+  chat.charge_NO: Нет, паркуюсь на улице
+  chat.profile_OWNERSHIP_YEARS: 'Чтобы уточнить: сколько лет вы будете владеть машиной? (Я принял {years}.)'
+  chat.persona_PERFORMANCE: Динамика и удовольствие от вождения
+  chat.persona_BUYER: Семья, практичность и расходы
+  chat.persona_EXPERT: Техника и инженерия
+  chat.years_3: Около 3 лет
+  chat.years_5: Около 5 лет
+  chat.years_8: Около 8 лет
+  chat.years_12: 10 лет и больше
+  chat.family_single: В основном я один
+  chat.family_couple: Нас двое
+  chat.family_kids: Семья с детьми
+  chat.style_CALM: Спокойная езда
+  chat.style_MIXED: По-разному
+  chat.style_SPORTY: Спортивно, люблю быстро
+  chat.confirm_yes: 'Да, верно: {what}'
+  chat.confirm_no: Нет, это не про меня
+  chat.confirm_q: 'Я понял это из ваших слов: {what}. Здесь от этого зависит победитель — верно?'
+  chat.assume_note: 'Это при допущении: {what} (по вашим словам «{ev}», не подтверждено). Без него {other}.'
+  chat.other_wins: победил бы {car}
+  chat.other_tie: была бы ничья
+  chat.critique_researched: Я заново поискал недостающее ({areas}) и пересобрал отчёт.
+  chat.guard_removed: '_Часть фраз убрана: данные их не подтверждали._'
+  chat.critique_reworked: 'Новых данных в источниках нет, поэтому я переработал отчёт с упором на то, что вы просили:
+    {what}.'
+  chat.ask_again: 'Теперь вернёмся к сравнению:'
+  chat.stopped: Хорошо, остановился. Всё, что вы рассказали, сохранено — напишите, когда захотите продолжить.
+  chat.not_understood: Я не понял ответ «{answer}» для {car}.
+  chat.unknown_model: Я не знаю модель «{car}».
+  chat.did_you_mean: 'Возможно, вы имели в виду: {options}?'
+  chat.choose_for_me: Выбери сам
+  chat.other_type: Другая (напишу)
+  chat.used_age_assumed: 'Год {car} не указан: расходы посчитаны для возраста около {age} лет ({how}). Назовите год —
+    посчитаю точно.'
+  chat.level_replaced: '{car}: раньше было {old}, теперь {new} ({span}) — беру {new}, {old} убираю.'
+  chat.settled_by_rule: '{car}: дважды без ответа — взял {label} (базовая версия). Назовите другую, если нужно.'
+  chat.sold_in_europe: '{car} в Испании не продаётся — нашёл на рынке {market}: данные и цены беру с европейских рынков.'
+  chat.sold_abroad: '{car} в Европе не продаётся — нашёл на рынке {market}: характеристики, расход и надёжность беру оттуда;
+    цены — только с европейских рынков, местные в евро не пересчитываю.'
+  chat.abroad_no_price: '{car}: в Европе не продаётся (нашёл на рынке {market}), европейской цены нет — цену в евро не
+    придумываю, поэтому цена покупки и стоимость владения по нему не сравниваются.'
+  chat.abroad_priced: '{car}: в Европе не продаётся — данные с рынка {market}, цена — из европейского источника.'
+  chat.identity_less_certain: '{car}: список версий не найден в источниках — точная версия менее надёжна, проверьте её
+    в карточке.'
+  chat.version_uncertain: '{car}: актуальный список версий в источниках не найден; у меня есть только {label} (продаётся
+    с {since}), а текущая модель может отличаться. Это ваша? Нажмите её или напишите мощность.'
+  chat.version_uncertain_datasets: '{car}: актуальный список версий в источниках не найден. В каталоге есть только {label}
+    (продаётся с {since}); по регистрациям в ЕС с {newest} есть более новая версия. Какая ваша? Нажмите её, «выбери сам»
+    или напишите мощность.'
+  chat.contradiction: '{car}: вы писали «{said}», а я нашёл только {found} — это не то, предлагать не буду. Уточните,
+    пожалуйста, какую вы имеете в виду.'
+  chat.not_found_checked: 'Я не нашёл {wanted}; проверил: {checked}. Выберите другую модель или пришлите ссылку на её
+    страницу.'
+  chat.not_found_wider: Я не нашёл {wanted} ни в каталоге, ни в модельном ряду марки. Выберите другую модель или пришлите
+    ссылку на её страницу.
+  chat.version_not_found: '{car}: другой версии, кроме отклонённой вами ({rejected}), я не нашёл. Пришлите ссылку на страницу
+    нужной версии или напишите её двигатель и мощность.'
+  chat.ladder_missing: 'У {car} нет «{missing}» — есть версия: {label}.'
+  chat.warranty_remaining: '{car} ({year}{assumed}): заводская гарантия ({years} г.) действует до {until}.'
+  chat.warranty_expired: '{car} ({year}{assumed}): заводская гарантия ({years} г.) закончилась в {until}.'
+  chat.used_price_missing: '{car}: нет цены б/у за {year} год из источников — цена покупки не оценивается (цену нового
+    не беру).'
+  chat.gb_automatic: Автомат
+  chat.gb_manual: Механика
+  chat.remove_car: Убрать {car}
+  chat.compared_at_level: Все машины сравниваются в {level} комплектации{why}.
+  chat.level_BASE: базовой
+  chat.level_MID: средней
+  chat.level_TOP: топовой
+  chat.level_why_default: ' (самая дешёвая версия в продаже; назовите версию, чтобы изменить)'
+  chat.level_why_user: ' (уровень названной вами версии)'
+  chat.confirm_variants: 'Прежде чем искать данные, подтвердите точные модификации:'
+  chat.confirm_cost: 'Исследование {cars} (глубина: {depth}) обойдётся примерно в €{eur}.{cap} Запустить?'
+  chat.over_cap: ' Работа может остановиться на лимите €{cap} за ход.'
+  chat.limit_reached: 'Я приостановил исследование: достигнут лимит ({reasons}). Потрачено €{eur}, {calls} вызовов ИИ,
+    {minutes} мин; осталось заданий: {left}. Продолжить (до €{more} за этот ход) или ответить по тому, что уже собрано?'
+  chat.limit_calls: вызовы ИИ
+  chat.limit_cost: стоимость
+  chat.limit_cost_cap: стоимость
+  chat.limit_llm_calls: вызовы ИИ
+  chat.limit_time: время
+  chat.limit_daily: дневные расходы
+  chat.limit_daily_note: ' Сегодня все чаты вместе потратили €{spent} из дневного лимита €{cap}.'
+  chat.cond_new: Новые
+  chat.cond_used: Подержанные
+  chat.yes: Да
+  chat.no_other: Нет, другую
+  chat.changed_car: '{before} → {after}'
+  chat.page_taken: 'Со страницы я взял: {what}.'
+  chat.page_refused: Сайты объявлений ({site}) я не читаю. Напишите, пожалуйста, машину словами.
+  chat.intake_card: Проверьте, что я понял, и подтвердите — после этого начну исследование (≈ €{eur}).
+  chat.card_yes: Да, исследовать
+  chat.card_stop: Пока не надо
+  chat.suggested: предложение
+  chat.cand_intro: 'Вы не назвали машину, поэтому я подобрал кандидатов под вашу задачу и бюджет:'
+  chat.cand_intro_make: 'Вы не назвали модель {make}, поэтому я подобрал кандидатов {make}{replaces}:'
+  chat.cand_replaces: ' на замену вашему {car} (сравню их с ним)'
+  chat.cand_price: от {eur} €
+  chat.cand_price_check: цену нужно уточнить
+  chat.cand_fits: подходит по классу и бюджету
+  chat.why_family_body: семейный кузов
+  chat.why_phev_low_running_cost: 'плагин-гибрид: дёшево ездить при вашем пробеге'
+  chat.why_bev_low_running_cost: 'электро: дёшево в эксплуатации'
+  chat.why_hybrid_low_running_cost: 'гибрид: низкий расход'
+  chat.why_price_close: цена близка к другой машине
+  chat.limit_continue: Продолжить исследование
+  chat.limit_stop: Ответить по собранному
+  chat.limit_unclear: 'Не понял ответ «{answer}»: продолжать или остановиться? Выберите кнопкой.'
+  chat.feasibility_intro: 'Прежде чем сравнивать подробно: это не совсем укладывается в ваши условия:'
+  chat.feasibility_question: Как продолжим?
+  chat.feasibility_report: Всё равно показать отчёт
+  chat.feasibility_used: Посмотреть б/у
+  chat.feasibility_alternatives: Предложить подходящие машины
+  chat.rephrase: Не понял, к какой из машин это относится. Можете сформулировать иначе?
+  chat.new_generation: '{car}: новое поколение, в продаже с {year} года. Статистики надёжности у него ещё нет, поэтому
+    сравнение идёт без надёжности, а не на догадках.'
+  chat.energy_missing: '{car}: стоимость энергии не посчитать — нет данных: {missing}. Расходы на владение не сравниваются.'
+  chat.short_data: '{car}: мало данных — {area} (не набран минимум источников)'
+  chat.job_incomplete: '{car}: поиск — {area} не завершён ({error})'
+  chat.agreed: 'Договорились: {cars}'
+  chat.which_car: Какую из машин вы имеете в виду? Назовите её, пожалуйста.
+  chat.variants_skipped: Хорошо — напишите, какие именно модификации вы имеете в виду (поколение, год или двигатель).
+  market.EU: Европы
+  market.CN: Китая
+  market.ANY: за пределами Европы
+  market.JP: Японии
+  market.US: США
+  market.KR: Кореи
+  market.DE: Германии
+  market.FR: Франции
+  market.IT: Италии
+  market.PT: Португалии
+  market.NL: Нидерландов
+  market.BE: Бельгии
+  market.LU: Люксембурга
+  market.AT: Австрии
+  market.CH: Швейцарии
+  market.IE: Ирландии
+  market.GB: Великобритании
+  market.SE: Швеции
+  market.DK: Дании
+  market.NO: Норвегии
+  market.FI: Финляндии
+  market.IS: Исландии
+  market.PL: Польши
+  market.CZ: Чехии
+  market.SK: Словакии
+  market.HU: Венгрии
+  market.SI: Словении
+  market.HR: Хорватии
+  market.RO: Румынии
+  market.BG: Болгарии
+  market.GR: Греции
+  market.CY: Кипра
+  market.MT: Мальты
+  market.EE: Эстонии
+  market.LV: Латвии
+  market.LT: Литвы
+  market.RS: Сербии
+  market.BA: Боснии и Герцеговины
+  market.ME: Черногории
+  market.MK: Северной Македонии
+  market.AL: Албании
+  market.XK: Косово
+  market.UA: Украины
+  market.MD: Молдовы
+  market.TR: Турции
+  energy_input.fuel_empty_battery: расход топлива с разряженной батареей
+  energy_input.electric_consumption: расход электричества (кВт·ч/100 км)
+  energy_input.electric_range: запас хода на электричестве
+  energy_input.fuel_consumption: расход топлива
+  report.pick: 'Для вас: {car}'
+  report.tie: 'Слишком близко, чтобы выбрать: {cars}'
+  report.no_data: Пока недостаточно данных для рекомендации
+  report.single: 'Профиль: {car}'
+  report.different: 'Эти машины для разных задач; '
+  report.better: '{label}: {car} {value} против {other} {other_value} (лучше на {diff})'
+  report.money: ', около {eur} € в год'
+  report.trade_total: '{gain_car} дороже при покупке на {extra}, но за ваши {years} лет с учётом потери стоимости обходится
+    дешевле ({gain_total} против {cost_total}); окупается примерно за {be} лет'
+  report.trade_late: 'У {gain_car} ниже расходы на содержание (без учёта потери стоимости — на {saving} в год), но за
+    ваши {years} лет с учётом потери стоимости он дороже: {gain_total} против {cost_total} у {cost_car}; окупился бы только
+    примерно за {be} лет'
+  report.trade_never: 'У {gain_car} ниже расходы на содержание (без учёта потери стоимости — на {saving} в год), но за
+    ваши {years} лет с учётом потери стоимости он дороже: {gain_total} против {cost_total} у {cost_car}; не окупается
+    даже за 15 лет'
+  report.trade_plain: '{gain_car} лучше по показателю «{gain}», {cost_car} — по показателю «{cost}»'
+  report.wc_break_even: Если вы будете ездить на машине дольше {years} лет, выгоднее {car}
+  report.wc_break_even_short: Если вы будете ездить на машине меньше {years} лет, выгоднее {car} (с учётом потери стоимости)
+  report.wc_priority: Если для вас важнее показатель «{label}», лучше {car}
+  report.wc_data: 'Вывод может измениться, когда найдутся данные: {gaps}'
+  report.best_if_budget: 'Лучший, если позволяет бюджет: {car}'
+  report.OVER_BUDGET: '{car} стоит {value} — больше вашего бюджета {limit}'
+  report.OVER_MONTHLY: Содержание {car} — около {value} в месяц, больше вашего лимита {limit}
+  report.moved_pick: '{best} набирает чуть больше баллов, но выходит за ваш лимит; в его рамках лучший выбор — {car}'
+  report.other_profile: Тот, кому важнее всего {focus}, выбрал бы {car}
+  report.used_missing: '{car} (б/у): пока не найдено — {missing}'
+  report.miss_price_used: цены на б/у
+  report.miss_wear: типичный износ в этом возрасте
+  report.within_period: С учётом потери стоимости за ваши {years} лет {car} окупает более высокую цену (окупаемость около
+    {be} лет)
+  report.beyond_period: С учётом потери стоимости {car} окупает более высокую цену только примерно за {be} лет, а вы планируете
+    {years}
+  report.no_payback: С учётом потери стоимости {car} обходится дороже, и более низкие расходы на содержание не окупят
+    разницу даже за 15 лет, а вы планируете {years}
+  report.conf_COVERAGE_HIGH: сравнение охватывает важное для вас, данные из нескольких источников
+  report.conf_COVERAGE_MEDIUM: часть важного для вас сравнить не удалось
+  report.conf_COVERAGE_LOW: большую часть важного для вас сравнить не удалось
+  report.conf_GAPS: 'не хватает ключевых данных: {gaps}'
+  report.conf_NO_DATA: у машин нет общих данных для сравнения
+  report.conf_SINGLE: профиль одной машины по абсолютным шкалам
+  report.label.boot_volume: Объём багажника
+  report.label.consumption: Расход (WLTP)
+  report.label.accel_0_100: Разгон 0–100 км/ч
+  report.label.measured_0_100: Разгон 0–100 (замер)
+  report.label.max_power: Мощность
+  report.label.max_torque: Крутящий момент
+  report.label.curb_mass: Масса
+  report.label.official_price_es: Цена
+  report.label.tco_per_year: Расходы на содержание в год (без учёта потери стоимости)
+  report.label.tco_period: Полная стоимость владения за период (с потерей стоимости)
+  report.label.value_retention_5y: Остаточная стоимость через 5 лет
+  report.label.reliability_score: Оценка надёжности
+  report.label.ground_clearance: Клиренс
+  report.label.rear_legroom: Место сзади
+  report.label.euro_ncap_stars: Euro NCAP
+  report.label.euro_ncap_year: Год теста Euro NCAP
+  report.label.top_speed: Максимальная скорость
+  report.suggestion.WHY_AHEAD: Почему {car} впереди?
+  report.suggestion.TIE_BREAK: Что склонит выбор в мою пользу?
+  report.suggestion.FIND_MISSING: Найти недостающие данные
+  report.suggestion.COMPARE_RELIABILITY: Сравнить по надёжности
+  report.suggestion.WHAT_IF_USED: А если брать б/у, 3–5 лет?
+  report.suggestion.CHEAPER_ALTERNATIVE: Есть дешевле альтернатива {car}?
+  report.focus.PERFORMANCE: динамика и удовольствие от вождения
+  report.focus.BUYER: практичность и расходы
+  report.focus.EXPERT: техника и инженерия
+  report.area.price: цена
+  report.area.specs: характеристики
+  report.area.maintenance: обслуживание
+  report.area.reliability: надёжность
+  report.area.reviews: отзывы
+  report.area.manufacturer: производитель
+  report.area.depreciation: потеря стоимости
+  report.area.used_price: цена б/у
+  report.area.used_issues: проблемы б/у
+  report.area.engineering: инженерия
+  report.area.measured: замеры
+  report.electric.share: '{car}: около {pct}% вашего пробега на электричестве (реальный запас хода ≈{km} км)'
+  report.electric.share_no_range: '{car}: около {pct}% вашего пробега на электричестве'
+  report.electric.cost: '{car}: {home} € на 100 км при зарядке дома, {public} € — на общественных станциях'
+  report.electric.cost_one: '{car}: {eur} € на 100 км'
+  report.electric.YEARS: С учётом расходов и потери стоимости {e} окупает разницу в цене с {c} примерно за {years} лет
+  report.electric.with_subsidy: 'С действующей субсидией ({eur} €) '
+  report.electric.beyond: ' — дольше, чем вы планируете владеть ({own} лет)'
+  report.electric.NEVER: С учётом расходов и потери стоимости {e} обходится дороже {c} и не окупает разницу в цене даже
+    за 15 лет
+  report.electric.ALREADY_CHEAPER: '{e} дешевле {c} и при покупке, и в эксплуатации'
+  report.electric.CHEAPER_TO_BUY: '{e} дешевле {c} при покупке, но дороже в эксплуатации'
+  plan_warning.OLD_CAR: '{label}: старше 25 лет — источников мало, в некоторых разделах может не хватить данных.'
+  plan_warning.NOT_SOLD_IN_ES: '{label}: новым в Испании не продаётся — цены и характеристики могут относиться к другому
+    рынку.'
+  # spec 018 T314: progress lines (`status`) and notices; UX5
+  status.understanding: Разбираю ваше сообщение
+  status.asking: Уточняю, что мне нужно знать
+  status.resolving: Определяю точные модификации
+  status.resolving_car: Определяю {car}
+  status.resolved: '{car} → {variant}'
+  status.choosing_candidates: Подбираю для вас варианты
+  status.estimated_cost: 'Оценка стоимости исследования: {eur} €'
+  status.confirm_intake: Подтвердите машины и исследование (≈ {eur} €)
+  status.researching: 'Исследую машины ({n}): {areas}'
+  status.followup: 'Дополнительный поиск: разделов с недостатком данных — {n}'
+  status.continuing: 'Продолжаю: осталось задач исследования — {n}'
+  status.feasibility: Сверяю запрос с вашим бюджетом и потребностями
+  status.computing: Считаю оценки по критериям, метрики и драг-рейс
+  status.writing_report: Пишу для вас вывод
+  status.answering: Отвечаю
+  status.answering_from_data: Отвечаю по проверенным данным
+  status.correcting: 'Исправляю предложения, противоречащие данным: {n}'
+  status.done: Готово
+  notice.resolver_note: '{car}: {note}'
+  notice.generation_mismatch: '{car}: {error}. Напишите, пожалуйста, поколение или год.'
+  chat.unmapped_wishes: 'Не оценить по данным: {wishes}'
+  chat.cost_implausible: '{car}: стоимость владения {eur} € в год выглядит ошибочной — показана, но не учитывается в
+    оценке'

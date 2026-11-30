@@ -114,9 +114,29 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   `tests/conftest.py`; first run: `shared.extract` 99.7 % (2 equivalent marks), `shared.kernel` 82.3 % (36
   survivors + 9 unreached, left for F1 acceptance). 156 extract tests. No caller yet: behaviour diff 0, ratchet
   1370 → 1370.
-- [ ] T314 `locales/{ru,en,es}.yaml`: every user-visible string of `dialog/phrases.py`, `report_text.py`,
+- [x] T314 `locales/{ru,en,es}.yaml`: every user-visible string of `dialog/phrases.py`, `report_text.py`,
   `report_wording.py`, statuses and notices moved to keys; CI check: every key has all languages and parameters;
   AST linter: no literals in `status()` / `notice()` (B18 groundwork). `phrases.t()` reads the locales (wrapper).
+  Done: `messages:` beside `lexicon:` in each locale file, 275 keys × 3 in groups `chat.*` (old PHRASES), `market.*`,
+  `energy_input.*`, `report.*` (verdict, `label.*`, `suggestion.*`, `focus.*`, `area.*`, `electric.*`),
+  `plan_warning.*`, `status.*`, `notice.*`. Moved texts are byte-identical (generated from the dicts, round-trip
+  checked); dead `report_text.UNITS` deleted. `shared/messages`: `say(key, lang, **params)` (no params → the template
+  as written; unknown language → English; unknown key / missing parameter → error), `has(key)`; `catalogs()` reads all
+  languages once and refuses any disagreement (missing key, different parameters, `{x:.2f}` / `{}` / `{x!r}`), so a
+  gap stops the app at start; test `tests/unit/shared/messages`. Contract `shared-messages-pure` (kernel, stdlib,
+  PyYAML); kernel and context domains may not import it (they name keys, ADR-033). `phrases.t/has/market_name/
+  energy_input`, `report_text.tr/label/area_label`, `DialogWording.plan_warning` are wrappers. `scripts/lint_user_text.py`
+  in check.sh (AST: a string constant with a letter, f-string, concatenation, `.format` in the text of `status()` /
+  `notice()`; all of `src/automind` but `acquisition`). Behaviour changes (all said in the person's language now):
+  every progress line (was English in every chat: "Done", "Understanding your message", …; "Researching N car(s):"
+  lists areas by their names, "specs" → "specifications"), the plan's warnings (old car, not sold in Spain), the
+  resolver's "please tell me the generation or year" notice, "Not assessable with data", the implausible ownership
+  cost notice (now "an ownership cost of €X a year looks wrong", the range dropped; `checked_costs` returns the
+  rejected estimates instead of writing notices). Node inputs gained `language` (load_case: the previous turn's,
+  read before the reset; assess, plan_research, collect_round, select_candidates); contract table regenerated. Still
+  English (outside T314): the research engine's own progress lines (acquisition's callback texts; F4a evidence
+  adapter), the v1 fallback questions, "now" in a generation's years ("2019–now"). Ratchet 1370 → 1369
+  (`phrases.py` 637 → 111 lines).
 - [ ] T315 Extractors (one PR each or two per PR, each ≥ 50 golden examples per language incl. negations, mutation
   ≥ 80 %, old function becomes a wrapper): `YesNo` (replaces T302's lexicon match), `Amount` (B5), `Distance`,
   `Condition` (B15), `EnergyFigure` (B8), `CarMentions` (B7), `ReplacesOwnCar` (B15), `Region`, `EngineSpec`

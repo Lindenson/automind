@@ -70,7 +70,7 @@ class AssessmentService:
         checks = await self._feasibility(case, plan)
         return Planned(
             _freshness(req.assessments, case, plan), plan, key, cost, declined, checks,
-            new_warnings(plan, case, req.shown, self.words),
+            new_warnings(plan, case, req.shown, self.words, req.language),
             fz.pending(case, checks if checks is not None else req.checked),
         )  # fmt: skip
 

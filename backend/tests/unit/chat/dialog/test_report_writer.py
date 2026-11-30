@@ -48,7 +48,7 @@ def _ctx(llm: LLM) -> Any:
 
 
 def _writing(role: str = "reporter") -> Writing:
-    return Writing(role, "system", "request", {"facts": 1}, CI, set(), 2)
+    return Writing(role, "system", "request", {"facts": 1}, CI, set(), 2, "en")
 
 
 async def test_a_contradiction_is_rewritten_once_in_the_writers_role() -> None:

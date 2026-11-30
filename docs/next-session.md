@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 done, F1 T310–T313 done; next = T314 locales)
+# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 done, F1 T310–T314 done; next = T315 extractors)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -19,10 +19,12 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
    today; stdlib only, contract `shared-kernel-pure`). **T313 done** (#193: `shared/extract` — `Span`, `Extractor`,
    numbers, `patterns.whole_words`, lexicon from `automind/locales/<lang>.yaml`, `NegationScope`; `scripts/lint_regex.py`
    in check.sh; 10 k-char test ≤ 5 ms; mutmut via `scripts/mutation.sh` → `eval-runs/mutation/latest.json`:
-   extract 99.7 %, kernel 82.3 %; tasks.md has the details). Next **T314 locales** (every user-visible string of
-   `phrases.py`, `report_text.py`, `report_wording.py`, statuses, notices → keys in the same `locales/*.yaml`, next to
-   `lexicon`; CI check of keys/params per language; AST linter for literals in `status()`/`notice()`), then T315
-   extractors on the kit. Mutation cron not installed yet (`0 4 * * * <repo>/scripts/mutation.sh >>
+   extract 99.7 %, kernel 82.3 %; tasks.md has the details). **T314 done** (branch `018-t314-locales`: `messages:`
+   beside `lexicon:` in `locales/*.yaml`, 275 keys × 3; `shared/messages.say(key, lang, **params)`, catalogs refuse
+   a missing key or differing parameters at load; `phrases`/`report_text`/plan warnings are wrappers;
+   `scripts/lint_user_text.py` in check.sh; every progress line and the resolver/plan/cost notices now in the
+   person's language — the engine's own progress lines stay English until F4a). Next **T315 extractors** on the kit
+   (`YesNo` first: replaces T302's lexicon match; each ≥ 50 goldens per language, mutation ≥ 80 %). Mutation cron not installed yet (`0 4 * * * <repo>/scripts/mutation.sh >>
    <repo>/eval-runs/mutation/cron.log 2>&1` — ask the owner). Owner
    2026-11-30: "я вижу твою работу по мелочам но главное не меняется" — F0 is patches by design; structural work
    (F1/F2) without more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against
