@@ -1,0 +1,11 @@
+- [Autonomy boundary](autonomy-boundary.md) — since spec 011: engine agents change declarative data behind gates; code, deny-list, robots/terms, budgets stay human
+- [Show live result first](show-live-result-first.md) — after a fix, replay the owner's chat on the deployed app and show the real answer before he tests
+- [Refactoring clarity criterion](refactoring-clarity-criterion.md) — spec 012: max clarity, zero spaghetti, patterns; self-check every PR
+- [Typed API bar](refactoring-typed-api-bar.md) — challenge.py antipattern: no Any, DB via ports, named errors, ≤40-line public, real docstrings
+- [Storage rule everywhere](storage-rule-everywhere.md) — SQL outside infrastructure in any dir is a violation; contracts only covered application/domain (baseline.py)
+- [States, not words](states-not-words.md) — spec 012 S9.4: enums + transition tables; one flagged file → a checker rule for the whole repo
+- [Pre-prod follows main](preprod-follows-main.md) — docker stack = pre-prod on main, LAN :8090; redeploy after each merged step
+- [Interaction contracts + search pyramid](interaction-contracts-and-search-pyramid.md) — 2026-11-28: every button/answer has a contract + e2e test; sources searched top-down (spec 017)
+- [Chat v2 architecture shift](chat-v2-architecture-shift.md) — 2026-11-29: spec 018 F0–F5 replaces patching; acquisition never edited; CEL
+- [Structure over patches](structure-over-patches.md) — 2026-11-30: "главное не меняется"; after F0 go to structural 018 steps, report against phases
+- [Memory mirrored in repo](memory-mirrored-in-repo.md) — 2026-11-30: end of day = all merged + pushed, memory copied to docs/claude-memory/
