@@ -7,7 +7,8 @@ the PR lists; `check_checkpoints.py` 0 module paths; `specs/012-refactoring/chec
 the body. Every migration: the owner's yes at its PR and a backup first. `acquisition/**` is never edited (spec §A).
 Paths: `backend/src/automind/` unless stated; "src §N" = `source-spec.md` section N.
 
-Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
+Order: F0 → F1 → F2 → F4a → F3 → F4b → F5. **Amended 2026-11-30 (spec §G):** F0 → F1 → G0 → S0 → S1 → S2 → S3 →
+S4 → S5; the F2–F5 sections below are the content the slices carry (mapping in spec §G4), not an order of work.
 
 ## F0 — Safety net and critical bugs
 
@@ -145,7 +146,51 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   distance,condition,energy_figures,cars_in_text,region,yes_no}`, `phrases.yes_or_no/go_ahead/choose_for_me`);
   F1 acceptance numbers in the PR.
 
+## G0 and the slices (amendment 2026-11-30, spec §G)
+
+Gate per slice PR, in addition to the gate above: `scripts/check_core.sh` green (first step of `scripts/check.sh`
+once G0 is merged); the DoD of `docs/architecture/SPEC.md` §9; no file of `guard/PROTECTED` changed (if one has
+to, stop and write which rule blocks, for the owner's `architecture-change` PR).
+
+- [ ] G0 **The owner's PR**: the etalon and its guard (`docs/architecture/SPEC.md`, `backend/src/automind/core`,
+  `backend/tests/core`, `guard/`, `tools/etalon_lock.py`, `scripts/check_core.sh`, `.claude/settings.json`,
+  `.github/`, `AGENTS.md`, `CLAUDE.md`, `zen-engine` dependency), label `architecture-change`, committed by the owner
+  from the agent's patch (checked 2026-11-30: `scripts/check.sh` green, 3230 passed incl. 491 of the core; Docker
+  `check` stage green). After the merge, on GitHub (owner): branch protection, the label, an agent account without
+  admin; SPEC.md paths (`backend/…`, `scripts/check.sh`, P5 scope, the per-slice flag) updated by the architect.
+- [x] T400 ADR-034 (ZEN: tables, outcomes, `Unknown` as a fact value, totality, trace), ADR-043 rewritten for
+  `core`, ADR-048 (the per-slice flag); spec §G and this plan (the amendment PR).
+- [ ] T401 **S0 `version_confirmation`**, characterization first: the old `needs_confirmation` +
+  `prepare_variants` + `apply_variants` pinned in `backend/tests/core/characterization/` (the table's grid against
+  the real legacy functions, not a copy); the ids question (`CarKey`, `VariantId` in `core.kernel` and
+  `shared.kernel`) answered by the owner; the five context packages of T311 and their import-linter contracts
+  deleted.
+- [ ] T402 S0 adapters: `adapters/legacy` (`CaseFile` ↔ `Case` behind `CaseRepository`; flagged chats: the core owns
+  the versions, legacy reads the projection), `VersionCatalogue` over `vehicle_variants` + resolver (`Source.RESOLVER`
+  always confirmed), the reply mapper (`choice` → `button`/`text`, `edit_field` leaves the subgraph, unknown ids read
+  as words).
+- [ ] T403 S0 subgraph in the live graph: `TurnState` ↔ `TurnBoard` adapters on entry and exit, the per-slice flag
+  set at chat creation (migration: owner's yes), card keys rendered by `shared.messages` (keys in `locales/*.yaml`);
+  scenario tests on LangGraph with a checkpoint; behaviour diff (flag off: differs 0); pre-prod + live replay of the
+  owner's chat (paid: owner's yes).
+- [ ] T404 S0 legacy path deleted (14 days after 100 % of new chats on S0, or earlier when no active chat is left
+  on it): `needs_confirmation`, `prepare_variants`, `apply_variants`, `CaseCar.resolution` writes.
+- [ ] T410 S1 `clarification` (plan written when S0 is live: `Clarification` in `Case` with attempts, tables
+  `clarification_step`, `essential_questions`; replaces `intake/steps.py`, `IntakeStep`, `MissingEssentials`,
+  `ask_node`).
+- [ ] T420 S2 `research_approval` (approval of a plan and a sum in `Case`; tables `intake_card_needed`,
+  `cost_confirmation`; replaces the intake and cost cards).
+- [ ] T430 S3 `reading` (uses T315/T316; T351–T353 content; `intent_resolution`; first validation-kind table decides
+  `collect` vs one table per check, spec §G2).
+- [ ] T440 S4 `next_action` (T323 content, B20; T322 Decision Trace live before it).
+- [ ] T450 S5 `assessment` / `research` / `report` — facts and sources behind their own port, the case holds
+  references (spec §G3); planned as slices when S4 is done (T340–T344, T360–T364, T370–T374 content).
+
 ## F2 — Rules engine, Trace, case model
+
+Superseded as an order (spec §G4): T320 is void (ZEN, D6); T321 is the etalon's `DecisionEngine` port + ZEN
+adapter; T322 stays (cross-cutting, before S4); T323 → S4; T324 → S0/S1/S2 (`Case` grows per slice; process state
+goes to the board); T325 → S5; T326 → any slice; T327's numbers are checked per slice.
 
 - [ ] T320 ADR-034 (CEL, Kleene layer, rule file format, `ExpressionEvaluator` port; spike: `cel-expr-python` on
   Python 3.13 in the app image — if it does not install, the fallback evaluator behind the same port is decided here),
