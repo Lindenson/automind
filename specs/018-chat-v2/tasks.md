@@ -65,11 +65,19 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
   Done: `docs/adr/ADR-033-deterministic-core.md`, `ADR-043-contexts-and-ownership.md`, `ADR-046-extractors-in-code.md`.
   Measured on `amounts_in.yaml` (17): today 11, price-parser 0.5.1 6, Duckling 8 (ru thousands and "тыс/к/млн"
   unread, no yearly rate on distances) → no external parser in F1; dateparser has no extractor to serve.
-- [ ] T311 Package skeleton: `conversation/`, `vehicle_identity/`, `evidence/`, `assessment/`, `reporting/`,
+- [x] T311 Package skeleton: `conversation/`, `vehicle_identity/`, `evidence/`, `assessment/`, `reporting/`,
   `bootstrap/` each with `api.py`, `api_types.py`, `domain/`, `application/`, `infrastructure/`, README (purpose,
   API, invariants, owned data); import-linter contracts of src §4 rules 1–5, blocking for the new packages; mypy
   strict for them; structure ratchet at 0. Contract test of the frozen interface (spec §A): every module and name
   acquisition imports from outside its package still resolves.
+  Done: `conversation`, `vehicle_identity`, `evidence`, `assessment`, `reporting` (+ `bootstrap/composition.py`, no
+  layers: it is only the composition root). Contracts in `backend/.importlinter` (26 kept): `contexts-direction`,
+  `context-layers` (api_types ← domain ← application ← api | infrastructure), `<context>-through-api` ×5 (delivery
+  included), `context-domain-pure`, `contexts-not-on-old-chat`, `contexts-acquisition-via-evidence`,
+  `evidence-acquisition-api-only`; each checked against a planted violation. Rule 4 (graph → own application) is
+  added with `conversation/graph` at F3. mypy strict + `disallow_any_explicit` for domain/application/api/api_types.
+  `tests/contract/test_frozen_interface.py`: the 116 names acquisition imports from outside resolve (lazy ones too).
+  Behaviour diff 0, ratchet 1370 → 1370 (new 0).
 - [ ] T312 `shared/kernel`: ids (`CarKey`, `VariantId`, `FactId`, `ClaimId`, `SourceId`, `ChatId`, `TurnId`,
   `DecisionId`), `Money` (Decimal), `Lang` (ru/en/es), `Interval`, `Known[T] | Unknown(reason)`, outcome unions,
   `ExtractionConfidence`, `EvidenceQuality`, `ValueSpread`, `DecisionUncertainty`, `EvidenceCitation`, `OptionId`
