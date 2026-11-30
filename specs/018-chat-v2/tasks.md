@@ -59,9 +59,12 @@ Order: F0 → F1 → F2 → F4a → F3 → F4b → F5.
 
 ## F1 — Kernel, extractors, locales
 
-- [ ] T310 ADR-033 (src ADR-01, deterministic core and the LLM boundary), ADR-043 (src ADR-11, contexts and
+- [x] T310 ADR-033 (src ADR-01, deterministic core and the LLM boundary), ADR-043 (src ADR-11, contexts and
   ownership, with spec §A frozen interface), ADR-046 (src ADR-14, extractors in code; Duckling / price-parser /
   dateparser evaluated against our golden set).
+  Done: `docs/adr/ADR-033-deterministic-core.md`, `ADR-043-contexts-and-ownership.md`, `ADR-046-extractors-in-code.md`.
+  Measured on `amounts_in.yaml` (17): today 11, price-parser 0.5.1 6, Duckling 8 (ru thousands and "тыс/к/млн"
+  unread, no yearly rate on distances) → no external parser in F1; dateparser has no extractor to serve.
 - [ ] T311 Package skeleton: `conversation/`, `vehicle_identity/`, `evidence/`, `assessment/`, `reporting/`,
   `bootstrap/` each with `api.py`, `api_types.py`, `domain/`, `application/`, `infrastructure/`, README (purpose,
   API, invariants, owned data); import-linter contracts of src §4 rules 1–5, blocking for the new packages; mypy

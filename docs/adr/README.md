@@ -32,3 +32,6 @@
 - [ADR-030](ADR-030.md) — Identification ladder over sourced version lists; used cars costed as used (Accepted)
 - [ADR-032](ADR-032-acquisition-engine.md) — Acquisition engine separated from the chat; agents change declarative data behind gates (Accepted)
 - [ADR-044](ADR-044-test-strategy.md) — Test strategy and evals for Chat v2: source levels on today's harness, mutation, N-run evals (Accepted)
+- [ADR-033](ADR-033-deterministic-core.md) — Deterministic decision core; the LLM only proposes (Accepted)
+- [ADR-043](ADR-043-contexts-and-ownership.md) — Five domain contexts, public APIs, data ownership (Accepted)
+- [ADR-046](ADR-046-extractors-in-code.md) — Extractors are code with a contract; no external parsers for now (Accepted)
