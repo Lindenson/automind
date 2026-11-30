@@ -1,7 +1,8 @@
 """The application's wording in the person's language (implements `report.contracts.ReportWording`,
 `research.contracts.ResearchWording`, `interpretation.contracts.ReplyWords` and
 `assessment.contracts.PlanWording`): the phrases of `phrases`, how a
-short reply reads, and the verdict, insight, electric, suggestion and area texts of `report_text`."""
+short reply reads, the verdict, insight, electric, suggestion and area texts of `report_text`, and the plan's
+warnings — every text from the messages of `locales/<lang>.yaml` (spec 018 T314)."""
 
 from __future__ import annotations
 
@@ -11,16 +12,12 @@ from typing import Any
 from automind.chat.dialog import phrases, report_text
 from automind.chat.domain.verdict.insights import InsightSet
 from automind.chat.domain.verdict.verdict import Verdict
-
-_PLAN_WARNINGS = {  # the research plan's warnings about a car; English in every chat so far (not in PHRASES yet)
-    "OLD_CAR": "{label}: older than 25 years — sources are scarce, several sections may show insufficient data.",
-    "NOT_SOLD_IN_ES": "{label}: not sold new in Spain — prices and specifications may refer to another market.",
-}
+from automind.shared.messages import say
 
 
 class DialogWording:
-    def plan_warning(self, kind: str, label: str) -> str:
-        return _PLAN_WARNINGS[kind].format(label=label)
+    def plan_warning(self, kind: str, label: str, lang: str | None) -> str:
+        return say(f"plan_warning.{kind}", lang, label=label)
 
     def t(self, key: str, lang: str | None, **params: object) -> str:
         return phrases.t(key, lang, **params)

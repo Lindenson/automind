@@ -14,3 +14,292 @@ lexicon:
     - descartar
     - excluir
   negation.not_negating: [sin problema, sin problemas, no solo, no pasa nada, "¿no?", por qué no]
+
+# Messages (spec 018 T314): every text the hub shows the person, by key; `{name}` is a parameter. Every
+# language has the same keys with the same parameters (checked when the catalog loads, shared/messages).
+messages:
+  chat.run_limit: 'Me he detenido porque se alcanzó un límite ({what}). Lo encontrado está guardado: di «sigue» y continúo
+    desde aquí.'
+  chat.run_timeout: 'Esto ha tardado demasiado y me he detenido. Los datos reunidos están guardados: di «sigue» y redacto
+    el informe con ellos.'
+  chat.run_timeout_saved: La búsqueda tardó demasiado y la detuve. Preparo el informe con los datos ya encontrados.
+  chat.run_provider_down: 'El servicio de IA no responde ahora (lo intenté dos veces). No se pierde nada: el caso y los
+    datos están guardados. Envía el mensaje de nuevo en un minuto.'
+  chat.run_loop: Me he quedado dando vueltas con esta petición y me he detenido. Reformula lo que necesitas o dime qué
+    cambiar en los coches o el perfil.
+  chat.run_no_answer: Lo siento, no he podido generar una respuesta.
+  chat.run_limits_notice: 'Límite alcanzado en este turno: {what}'
+  chat.profile_KM_PER_YEAR: 'Para afinar: ¿cuántos km al año conduces? (He supuesto {km} km.)'
+  chat.assumed_km: He supuesto {km} km al año — dime tu kilometraje y recalculo los costes.
+  chat.assumed_years: He supuesto {years} años de uso — dime cuánto tiempo tendrás el coche.
+  chat.assumed_km_years: He supuesto {km} km al año y {years} años de uso — dime tu kilometraje y cuánto lo tendrás y
+    recalculo los costes.
+  chat.profile_FAMILY_SIZE: 'Para afinar: ¿quién suele viajar en el coche?'
+  chat.profile_PERSONA: 'Para afinar: ¿qué es lo más importante para ti en un coche? La respuesta cambia el ganador.'
+  chat.profile_HOME_CHARGING: 'Para afinar: ¿puedes cargar en casa o en el trabajo? La respuesta cambia qué coche sale
+    más barato.'
+  chat.charge_YES: Sí, puedo cargar en casa
+  chat.charge_WORK: Cargo en el trabajo
+  chat.charge_NO: No, aparco en la calle
+  chat.profile_OWNERSHIP_YEARS: 'Para afinar: ¿cuántos años tendrás el coche? (He supuesto {years}.)'
+  chat.persona_PERFORMANCE: Conducción y prestaciones
+  chat.persona_BUYER: Familia, practicidad y coste
+  chat.persona_EXPERT: Ingeniería y tecnología
+  chat.years_3: Unos 3 años
+  chat.years_5: Unos 5 años
+  chat.years_8: Unos 8 años
+  chat.years_12: 10 años o más
+  chat.family_single: Sobre todo yo solo
+  chat.family_couple: Somos dos
+  chat.family_kids: Una familia con niños
+  chat.style_CALM: Conducción tranquila
+  chat.style_MIXED: Un poco de todo
+  chat.style_SPORTY: Deportiva, me gusta rápido
+  chat.confirm_yes: 'Sí, es así: {what}'
+  chat.confirm_no: No, no es mi caso
+  chat.confirm_q: 'Lo he deducido de tus palabras: {what}. Aquí decide el ganador — ¿es correcto?'
+  chat.assume_note: 'Esto supone: {what} (por tus palabras «{ev}», sin confirmar). Sin ello {other}.'
+  chat.other_wins: ganaría el {car}
+  chat.other_tie: estarían igualados
+  chat.critique_researched: He vuelto a buscar lo que faltaba ({areas}) y he rehecho el informe.
+  chat.guard_removed: _He quitado algunas frases porque los datos no las respaldaban._
+  chat.critique_reworked: 'No hay datos nuevos en las fuentes, así que he rehecho el informe centrado en lo que pediste:
+    {what}.'
+  chat.ask_again: 'Ahora volvamos a la comparación:'
+  chat.stopped: 'De acuerdo, me detengo. Todo lo que me has contado queda guardado: escribe cuando quieras seguir.'
+  chat.not_understood: No he entendido «{answer}» para {car}.
+  chat.unknown_model: No conozco el modelo «{car}».
+  chat.did_you_mean: '¿Quizás quisiste decir: {options}?'
+  chat.choose_for_me: Elige tú
+  chat.other_type: Otra (la escribo)
+  chat.used_age_assumed: 'No se indicó el año del {car}: los costes suponen unos {age} años ({how}). Dime el año para
+    afinarlos.'
+  chat.level_replaced: '{car}: antes dijiste {old} y ahora {new} ({span}); me quedo con {new} y quito {old}.'
+  chat.settled_by_rule: '{car}: sin respuesta dos veces; tomé {label} (la versión base). Dime otra para cambiarla.'
+  chat.sold_in_europe: 'El {car} no se vende en España; lo encontré en el mercado de {market}: sus datos y precios vienen
+    de mercados europeos.'
+  chat.sold_abroad: 'El {car} no se vende en España ni en Europa; lo encontré en el mercado de {market}: especificaciones,
+    consumo y fiabilidad vienen de allí; los precios, solo de mercados europeos, nunca convertidos a euros.'
+  chat.abroad_no_price: '{car}: no se vende en Europa (lo encontré en el mercado de {market}) y no hay precio europeo;
+    no doy un precio en euros, así que su precio de compra y su coste de uso no se comparan.'
+  chat.abroad_priced: '{car}: no se vende en Europa; sus datos vienen del mercado de {market} y su precio, de una fuente
+    europea.'
+  chat.identity_less_certain: '{car}: ninguna fuente lista sus versiones; la versión exacta es menos segura, revísala
+    en la ficha.'
+  chat.version_uncertain: '{car}: ninguna fuente lista sus versiones actuales; solo tengo {label} (a la venta desde {since})
+    y el modelo actual puede ser distinto. ¿Es la tuya? Tócala o dime la potencia.'
+  chat.version_uncertain_datasets: '{car}: ninguna fuente lista sus versiones actuales. En el catálogo solo tengo {label}
+    (a la venta desde {since}); las matriculaciones en la UE muestran una versión más nueva desde {newest}. ¿Cuál es la
+    tuya? Tócala, «elige tú» o escribe la potencia.'
+  chat.contradiction: '{car}: escribiste «{said}», pero lo que encontré es {found}; no es eso, así que no lo propongo.
+    Dime cuál quieres decir.'
+  chat.not_found_checked: 'No encontré {wanted}; revisé: {checked}. Elige otro modelo o envíame un enlace a su página.'
+  chat.not_found_wider: No encontré {wanted} ni en mi catálogo ni en la gama de la marca. Elige otro modelo o envíame
+    un enlace a su página.
+  chat.version_not_found: '{car}: no encontré otra versión que la que rechazaste ({rejected}). Envíame un enlace a la
+    página de la que buscas, o dime su motor y potencia.'
+  chat.ladder_missing: 'El {car} no tiene «{missing}»; la versión que hay: {label}.'
+  chat.warranty_remaining: '{car} ({year}{assumed}): garantía de fábrica ({years} años) hasta {until}.'
+  chat.warranty_expired: '{car} ({year}{assumed}): la garantía de fábrica ({years} años) caducó en {until}.'
+  chat.used_price_missing: '{car}: sin precio de ocasión con fuente para {year}; el precio de compra no puntúa (no uso
+    el de nuevo).'
+  chat.gb_automatic: Automático
+  chat.gb_manual: Manual
+  chat.remove_car: Quitar {car}
+  chat.compared_at_level: Todos los coches se comparan en el nivel {level}{why}.
+  chat.level_BASE: base
+  chat.level_MID: medio
+  chat.level_TOP: alto
+  chat.level_why_default: ' (la versión más barata a la venta; nombra una versión para cambiarlo)'
+  chat.level_why_user: ' (el nivel de la versión que nombraste)'
+  chat.confirm_variants: 'Antes de investigar, confirma las versiones exactas:'
+  chat.confirm_cost: 'Investigar {cars} (profundidad: {depth}) cuesta unos {eur} €.{cap} ¿Lo ejecuto?'
+  chat.over_cap: ' Puede detenerse en el límite de {cap} € por turno.'
+  chat.limit_reached: 'He pausado la investigación al llegar al límite ({reasons}): {eur} € y {calls} llamadas de IA,
+    {minutes} min; quedan {left} tarea(s). ¿Continúo (hasta {more} € en este turno) o respondo con lo que tengo?'
+  chat.limit_calls: llamadas de IA
+  chat.limit_cost: coste
+  chat.limit_cost_cap: coste
+  chat.limit_llm_calls: llamadas de IA
+  chat.limit_time: tiempo
+  chat.limit_daily: gasto diario
+  chat.limit_daily_note: ' Hoy todos los chats han gastado {spent} € del límite diario de {cap} €.'
+  chat.cond_new: Nuevos
+  chat.cond_used: De segunda mano
+  chat.yes: Sí
+  chat.no_other: No, otro
+  chat.changed_car: '{before} → {after}'
+  chat.page_taken: 'De la página he tomado: {what}.'
+  chat.page_refused: No leo portales de anuncios ({site}). Escribe el coche con palabras, por favor.
+  chat.intake_card: Comprueba lo que he entendido y confirma; después empiezo la investigación (≈ {eur} €).
+  chat.card_yes: Sí, investigar
+  chat.card_stop: Ahora no
+  chat.suggested: sugerencia
+  chat.cand_intro: 'No nombraste un coche, así que elegí candidatos para tu necesidad y presupuesto:'
+  chat.cand_intro_make: 'No nombraste un modelo de {make}, así que elegí candidatos de {make}{replaces}:'
+  chat.cand_replaces: ' para sustituir tu {car} (los comparo con él)'
+  chat.cand_price: desde {eur} €
+  chat.cand_price_check: precio por confirmar
+  chat.cand_fits: encaja en la clase y el presupuesto
+  chat.why_family_body: carrocería familiar
+  chat.why_phev_low_running_cost: 'híbrido enchufable: gasto bajo con tus km'
+  chat.why_bev_low_running_cost: 'eléctrico: gasto bajo'
+  chat.why_hybrid_low_running_cost: 'híbrido: consumo bajo'
+  chat.why_price_close: precio parecido al otro coche
+  chat.limit_continue: Seguir investigando
+  chat.limit_stop: Responder con lo que hay
+  chat.limit_unclear: No entendí «{answer}» como seguir o parar. Elige con un botón.
+  chat.feasibility_intro: 'Antes de la comparación completa: esto no encaja del todo con lo que pides:'
+  chat.feasibility_question: ¿Cómo seguimos?
+  chat.feasibility_report: Mostrar el informe igualmente
+  chat.feasibility_used: Ver de segunda mano
+  chat.feasibility_alternatives: Sugerir coches que encajen
+  chat.rephrase: No he podido relacionarlo con los coches que comentamos. ¿Puedes reformularlo?
+  chat.new_generation: '{car}: generación nueva, a la venta desde {year}. Aún no tiene historial de fiabilidad, así que
+    la comparación la deja fuera en lugar de suponer.'
+  chat.energy_missing: '{car}: no se puede calcular el coste de energía — falta: {missing}. No se comparan los costes
+    de uso.'
+  chat.short_data: '{car}: datos insuficientes — {area} (no se alcanzó el mínimo de fuentes)'
+  chat.job_incomplete: '{car}: búsqueda de {area} incompleta ({error})'
+  chat.agreed: 'Acordado: {cars}'
+  chat.which_car: ¿A cuál de los coches te refieres? Dime cuál, por favor.
+  chat.variants_skipped: 'De acuerdo: dime qué versiones exactas quieres (generación, año o motor).'
+  market.EU: Europa
+  market.CN: China
+  market.ANY: fuera de Europa
+  market.JP: Japón
+  market.US: EE. UU.
+  market.KR: Corea
+  market.DE: Alemania
+  market.FR: Francia
+  market.IT: Italia
+  market.PT: Portugal
+  market.NL: Países Bajos
+  market.BE: Bélgica
+  market.LU: Luxemburgo
+  market.AT: Austria
+  market.CH: Suiza
+  market.IE: Irlanda
+  market.GB: Reino Unido
+  market.SE: Suecia
+  market.DK: Dinamarca
+  market.NO: Noruega
+  market.FI: Finlandia
+  market.IS: Islandia
+  market.PL: Polonia
+  market.CZ: Chequia
+  market.SK: Eslovaquia
+  market.HU: Hungría
+  market.SI: Eslovenia
+  market.HR: Croacia
+  market.RO: Rumanía
+  market.BG: Bulgaria
+  market.GR: Grecia
+  market.CY: Chipre
+  market.MT: Malta
+  market.EE: Estonia
+  market.LV: Letonia
+  market.LT: Lituania
+  market.RS: Serbia
+  market.BA: Bosnia y Herzegovina
+  market.ME: Montenegro
+  market.MK: Macedonia del Norte
+  market.AL: Albania
+  market.XK: Kosovo
+  market.UA: Ucrania
+  market.MD: Moldavia
+  market.TR: Turquía
+  energy_input.fuel_empty_battery: consumo con la batería descargada
+  energy_input.electric_consumption: consumo eléctrico (kWh/100 km)
+  energy_input.electric_range: autonomía eléctrica
+  energy_input.fuel_consumption: consumo de combustible
+  report.pick: 'Para ti: el {car}'
+  report.tie: 'Demasiado igualados: {cars}'
+  report.no_data: Aún no hay datos suficientes para recomendar
+  report.single: Perfil del {car}
+  report.different: 'Estos coches cubren necesidades distintas; '
+  report.better: '{label}: {car} {value} frente a {other} {other_value} ({diff} mejor)'
+  report.money: ', unos {eur} € al año'
+  report.trade_total: '{gain_car} cuesta {extra} más pero, contando la depreciación, sale más barato en tus {years} años
+    ({gain_total} frente a {cost_total}); se amortiza en unos {be} años'
+  report.trade_late: '{gain_car} tiene menor coste de uso (sin depreciación, {saving} menos al año), pero en tus {years}
+    años, con la depreciación, cuesta más: {gain_total} frente a {cost_total} del {cost_car}; solo se amortizaría en unos
+    {be} años'
+  report.trade_never: '{gain_car} tiene menor coste de uso (sin depreciación, {saving} menos al año), pero en tus {years}
+    años, con la depreciación, cuesta más: {gain_total} frente a {cost_total} del {cost_car}; no se amortiza ni en 15
+    años'
+  report.trade_plain: '{gain_car} es mejor en {gain}, {cost_car} en {cost}'
+  report.wc_break_even: Si conservas el coche más de {years} años, sale ganando el {car}
+  report.wc_break_even_short: Si conservas el coche menos de {years} años, sale ganando el {car} (contando la depreciación)
+  report.wc_priority: Si te importa más {label}, gana el {car}
+  report.wc_data: 'Los datos que faltan podrían cambiarlo: {gaps}'
+  report.best_if_budget: 'El mejor si el presupuesto lo permite: el {car}'
+  report.OVER_BUDGET: El {car} cuesta {value}, por encima de tu presupuesto de {limit}
+  report.OVER_MONTHLY: Mantener el {car} cuesta unos {value} al mes, por encima de tu límite de {limit}
+  report.moved_pick: El {best} puntúa algo más pero supera tu límite; dentro de él, la elección es el {car}
+  report.other_profile: Quien priorice {focus} elegiría el {car}
+  report.used_missing: '{car} (usado): aún no encontrado — {missing}'
+  report.miss_price_used: precios de segunda mano
+  report.miss_wear: desgaste típico a esta edad
+  report.within_period: Contando la depreciación, en tus {years} años el {car} amortiza su mayor precio (en unos {be}
+    años)
+  report.beyond_period: Contando la depreciación, el {car} solo amortiza su mayor precio en unos {be} años; tú planeas
+    {years}
+  report.no_payback: Contando la depreciación, el {car} cuesta más y su menor coste de uso no lo compensa ni en 15 años;
+    tú planeas {years}
+  report.conf_COVERAGE_HIGH: la comparación cubre lo que te importa, con varias fuentes
+  report.conf_COVERAGE_MEDIUM: parte de lo que te importa no se pudo comparar
+  report.conf_COVERAGE_LOW: la mayor parte de lo que te importa no se pudo comparar
+  report.conf_GAPS: 'faltan datos clave: {gaps}'
+  report.conf_NO_DATA: los coches no tienen datos comunes para comparar
+  report.conf_SINGLE: perfil de un coche con escalas absolutas
+  report.label.boot_volume: Maletero
+  report.label.consumption: Consumo (WLTP)
+  report.label.accel_0_100: 0–100 km/h
+  report.label.measured_0_100: 0–100 km/h (medido)
+  report.label.max_power: Potencia
+  report.label.max_torque: Par
+  report.label.curb_mass: Peso
+  report.label.official_price_es: Precio
+  report.label.tco_per_year: Coste de uso anual (sin depreciación)
+  report.label.tco_period: Coste total en el periodo (con depreciación)
+  report.label.value_retention_5y: Valor a 5 años
+  report.label.reliability_score: Fiabilidad
+  report.label.ground_clearance: Altura libre
+  report.label.rear_legroom: Espacio trasero
+  report.label.euro_ncap_stars: Euro NCAP
+  report.label.euro_ncap_year: Año Euro NCAP
+  report.label.top_speed: Velocidad máxima
+  report.suggestion.WHY_AHEAD: ¿Por qué gana el {car}?
+  report.suggestion.TIE_BREAK: ¿Qué inclinaría la balanza para mí?
+  report.suggestion.FIND_MISSING: Buscar los datos que faltan
+  report.suggestion.COMPARE_RELIABILITY: Compararlos en fiabilidad
+  report.suggestion.WHAT_IF_USED: ¿Y si compro de segunda mano, de 3–5 años?
+  report.suggestion.CHEAPER_ALTERNATIVE: ¿Una alternativa más barata al {car}?
+  report.focus.PERFORMANCE: la conducción y las prestaciones
+  report.focus.BUYER: la practicidad y el coste
+  report.focus.EXPERT: la ingeniería
+  report.area.price: precio
+  report.area.specs: ficha técnica
+  report.area.maintenance: mantenimiento
+  report.area.reliability: fiabilidad
+  report.area.reviews: opiniones
+  report.area.manufacturer: fabricante
+  report.area.depreciation: depreciación
+  report.area.used_price: precio de ocasión
+  report.area.used_issues: problemas de ocasión
+  report.area.engineering: ingeniería
+  report.area.measured: mediciones
+  report.electric.share: '{car}: cerca del {pct}% de tus km en eléctrico (autonomía eléctrica real ≈{km} km)'
+  report.electric.share_no_range: '{car}: cerca del {pct}% de tus km en eléctrico'
+  report.electric.cost: '{car}: {home} € cada 100 km cargando en casa, {public} € en cargadores públicos'
+  report.electric.cost_one: '{car}: {eur} € cada 100 km'
+  report.electric.YEARS: Contando el uso y la depreciación, el {e} amortiza su mayor precio frente al {c} en unos {years}
+    años
+  report.electric.with_subsidy: 'Con la ayuda vigente ({eur} €), '
+  report.electric.beyond: ' — más que los {own} años que piensas tenerlo'
+  report.electric.NEVER: 'Contando el uso y la depreciación, el {e} cuesta más que el {c}: no se amortiza ni en 15 años'
+  report.electric.ALREADY_CHEAPER: El {e} es más barato que el {c} de comprar y de usar
+  report.electric.CHEAPER_TO_BUY: El {e} es más barato de comprar que el {c}, pero más caro de usar
+  plan_warning.OLD_CAR: '{label}: tiene más de 25 años — hay pocas fuentes y en varias secciones pueden faltar datos.'
+  plan_warning.NOT_SOLD_IN_ES: '{label}: no se vende nuevo en España — los precios y la ficha pueden ser de otro mercado.'

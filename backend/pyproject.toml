@@ -146,6 +146,7 @@ module = [
     "automind.evidence", "automind.evidence.*", "automind.assessment", "automind.assessment.*",
     "automind.reporting", "automind.reporting.*", "automind.bootstrap", "automind.bootstrap.*",
     "automind.shared.kernel", "automind.shared.kernel.*", "automind.shared.extract", "automind.shared.extract.*",
+    "automind.shared.messages", "automind.shared.messages.*",
 ]
 strict = true
 
@@ -162,6 +163,7 @@ module = [
     "automind.reporting.domain", "automind.reporting.domain.*", "automind.reporting.application", "automind.reporting.application.*",
     "automind.reporting.api", "automind.reporting.api_types",
     "automind.shared.kernel", "automind.shared.kernel.*", "automind.shared.extract", "automind.shared.extract.*",
+    "automind.shared.messages", "automind.shared.messages.*",
 ]
 disallow_any_explicit = true
 

@@ -126,14 +126,15 @@ class ApplyDeltaOut(NodeOut):
 
 
 class AssessIn(NodeIn):
-    """The turn's notices so far, what decides a "find it" plan (the request, its focus, research done) and the
-    turn's earlier feasibility checks."""
+    """The turn's notices so far, what decides a "find it" plan (the request, its focus, research done), the
+    turn's earlier feasibility checks and its language (the plan's warnings)."""
 
     notices: SkipValidation[list[Notice]] = []
     interpretation: SkipValidation[JsonObject | None] = None
     request_kind: RequestKind | None = None
     research_done: bool | None = None
     feasibility: SkipValidation[JsonObject | None] = None
+    language: str | None = None
 
 
 class AssessOut(NodeOut):

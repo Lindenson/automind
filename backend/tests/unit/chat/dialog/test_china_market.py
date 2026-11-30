@@ -8,7 +8,7 @@ from automind.acquisition.api import LineupEntry, WebHint
 from automind.acquisition.identity_readers import web as readers
 from automind.acquisition.registry.api import PlannedSource
 from automind.chat.application.services.identification import lineup
-from automind.chat.dialog.phrases import PHRASES, market_name, t
+from automind.chat.dialog.phrases import market_name, t
 from automind.chat.domain import intake
 from automind.chat.domain.case import CaseCar
 from automind.shared.infrastructure.config.loader import load_yaml, search_config
@@ -159,7 +159,7 @@ async def test_resolver_hints_search_the_market_and_its_open_spec_sources() -> N
 
 def test_phrases_name_the_market_in_every_language() -> None:
     for key in ("sold_in_europe", "sold_abroad", "abroad_no_price", "abroad_priced"):
-        assert set(PHRASES[key]) >= {"en", "ru", "es"}
+        assert len({t(key, lang) for lang in ("en", "ru", "es")}) == 3
     assert (
         market_name("CN", "ru") == "Китая" and market_name("PL", "ru") == "Польши" and market_name("XX", "ru") == "XX"
     )

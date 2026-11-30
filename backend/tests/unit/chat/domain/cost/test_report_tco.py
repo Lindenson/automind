@@ -25,6 +25,7 @@ from automind.chat.domain.cost import tco
 from automind.chat.domain.verdict import insights as ins
 from automind.chat.domain.verdict import verdict as vd
 from automind.shared.infrastructure.config.loader import load_yaml
+from automind.shared.messages import say
 
 CONFIG = Path(__file__).parents[5] / "config"
 RULES = ins.rules_from_config(load_yaml("insights.yaml"))
@@ -94,7 +95,7 @@ def test_the_period_total_is_a_reason_and_running_costs_are_labelled():
     block = report_text.verdict_block(v, ISET, NAMES, "en", years=5)
     reasons = [r["text"] for r in block["reasons"]]
     assert any(r.startswith("Total cost over the period (incl. depreciation)") for r in reasons)
-    assert report_text.LABELS["tco_per_year"]["en"] == "Running costs per year (without depreciation)"
+    assert say("report.label.tco_per_year", "en") == "Running costs per year (without depreciation)"
 
 
 def test_a_payback_within_the_period_counts_depreciation():

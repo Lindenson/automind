@@ -9,12 +9,13 @@ from automind.chat.domain.case import CaseFile
 from automind.shared.research_order.plan import ResearchPlan
 
 
-def new_warnings(plan: ResearchPlan, case: CaseFile, shown: frozenset[str], words: PlanWording) -> list[Notice]:
-    """The plan's warnings as notices, without those whose text the turn already shows."""
+def new_warnings(plan: ResearchPlan, case: CaseFile, shown: frozenset[str], words: PlanWording,
+                 lang: str | None) -> list[Notice]:  # fmt: skip
+    """The plan's warnings as notices in `lang`, without those whose text the turn already shows."""
     out: list[Notice] = []
     for w in plan.warnings:
         car = case.car(w.car_key)
-        text = words.plan_warning(w.kind, car.label or car.request_text)
+        text = words.plan_warning(w.kind, car.label or car.request_text, lang)
         if text not in shown:
             out.append(notice(text, "warning"))
     return out

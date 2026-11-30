@@ -94,5 +94,5 @@ def _plan_request(inp: AssessIn, case: CaseFile, cars: CarsAssessed) -> PlanRequ
     return PlanRequest(
         case, cars.assessments, research_more=more, focus=tuple(interp.get("focus_cars") or []),
         areas=tuple(interp.get("focus_areas") or []), shown=frozenset(n["text"] for n in inp.notices),
-        checked=inp.feasibility,
+        checked=inp.feasibility, language=inp.language,
     )  # fmt: skip

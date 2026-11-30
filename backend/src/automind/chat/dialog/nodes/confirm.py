@@ -38,7 +38,7 @@ from automind.chat.dialog.nodes.confirm_io import (
     WaitIn,
     WaitOut,
 )
-from automind.chat.dialog.phrases import PHRASES, t
+from automind.chat.dialog.phrases import has, t
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
@@ -98,9 +98,7 @@ async def questions_reply(inp: AskIn, c: TurnContext, *, again: bool = False) ->
     for q in items:  # machine reasons of suggested models → the conversation language
         for ch in q.get("choices") or []:
             if ch.get("reason"):
-                ch["reason"] = "; ".join(
-                    t(f"why_{k}", lang) for k in str(ch["reason"]).split(",") if f"why_{k}" in PHRASES
-                )
+                ch["reason"] = "; ".join(t(f"why_{k}", lang) for k in str(ch["reason"]).split(",") if has(f"why_{k}"))
     replies = asking.intake_quick_replies(items, case, labels)
     notices = [n for n in inp.notices if n.get("text") not in found]  # said in the reply already
     return text, cast(list[JsonObject], [*notices, *([{"type": "quick_replies", "items": replies}] if replies else [])])
@@ -350,7 +348,7 @@ def _candidate_lines(case: CaseFile, lang: str) -> str:
     for x in case.candidates:
         if x.get("key") not in keys:
             continue
-        why = "; ".join(t(f"why_{k}", lang) for k in x.get("why") or [] if f"why_{k}" in PHRASES)
+        why = "; ".join(t(f"why_{k}", lang) for k in x.get("why") or [] if has(f"why_{k}"))
         price = x.get("price_from_eur")
         cost = t("cand_price", lang, eur=f"{int(price):,}".replace(",", " ")) if price else t("cand_price_check", lang)
         lines.append(f"• {x['make']} {x['model']} — {why or t('cand_fits', lang)}; {cost}")
