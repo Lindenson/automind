@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T305 done; next = F0 T306 acceptance — cost card replay)
+# Next session: start here (2026-11-29: spec 018 "Chat v2" approved; T300–T305 done; next = T306 (owner's yes pending), then F1 T310/T311)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -8,6 +8,30 @@ verbatim). Owner 2026-11-29: "это все костыли на костыля. 
 moves (the frozen interface of spec §A stays as re-exports: acquisition imports `chat.domain.identification.used`,
 `chat.infrastructure.persistence.repositories.MarketFactRepo`, `chat.infrastructure.adapters.LiveLLM`,
 `observability.metrics/loop` and many `shared.*` modules).
+
+**Start here (handoff 2026-11-30).**
+1. **T306 pending the owner's yes**: replay 1 did not reach the cost card (see below). Proposed: pre-prod with
+   `COST_CONFIRM_THRESHOLD_EUR=0.05` (≈ €0.02), a follow-up research ("найди подробнее …") → cost card → typed
+   "давайте остановимся" → no research jobs; then restore €0.30 and redeploy. Ask before running.
+2. Then **F1: T310 (ADRs), T311 (package skeleton)** — the first visible new structure. Owner 2026-11-30: "я вижу твою
+   работу по мелочам но главное не меняется" — F0 is patches by design; move to structural work (F1/F2) without
+   more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against this plan.
+3. Estimate given to the owner (daily work): F1 ≈ 1–4.12 (T311 structure first), F2 BRE/CEL rules + Trace
+   ≈ 4–8.12, F4a ≈ 8–10.12, F3 new graph ≈ 10–15.12, F4b report on claims + guard.py deleted ≈ 16–19.12. Risks:
+   T320 CEL spike, T357 switching all chats.
+
+**Spec 012 vs 018 (explained to the owner 2026-11-30).** 012 = refactoring with behaviour unchanged (`differs 0`);
+018 = the chat rework that changes logic; 018's new packages follow 012's rules from the start (ratchet 0, contracts,
+mypy strict, pr-self-check), so nothing is redone.
+
+| 012 part | Status |
+|---|---|
+| S0–S9.3, A1–A4b | done |
+| Chat: S9d (`confirm.py`, `ask.py`, `ChallengeValue`), T078–T080 (thin nodes, use cases), T086 (phrases) | absorbed by 018 — never do them on the old chat |
+| Acquisition: A4c (snapshots/drift/replay), A5 worker, A6 agents, A7 engine, A8 domain, T055, T056 | parked; may run in parallel with 018 (no overlap, 018 never edits `acquisition/**`) only if the owner asks |
+| T057 (split `shared` models.py / repositories per area) | after 018 — conflicts with F2/F4a new models |
+| T087–T093 (module order, mypy strict, `docs/architecture.md`, empty ratchet and shims, acceptance) | after 018; first amend 012's target tree (018 contexts replace `chat/{domain,application,dialog}`) |
+| Frozen interface of 018 §A (re-exports acquisition imports from chat) | removed by the acquisition step after 018 (012 T092 "shims.md empty") |
 
 - Specs 013 (S4c on), 014 (C3, C4), 015 (PL4, PL5), 016 (N2–N5), 017 are **frozen**; their open items are mapped in
   018 spec §E. 012 stays parked.
