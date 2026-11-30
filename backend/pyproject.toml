@@ -134,3 +134,28 @@ module = [
     "automind.acquisition.identity_readers.*", "automind.delivery.cli.gold",
 ]
 strict = true
+
+# Spec 018 (ADR-043, ADR-033): every new context and the composition root are strict from their first module; their
+# domain, application and public API also forbid an explicit Any.
+[[tool.mypy.overrides]]
+module = [
+    "automind.conversation", "automind.conversation.*", "automind.vehicle_identity", "automind.vehicle_identity.*",
+    "automind.evidence", "automind.evidence.*", "automind.assessment", "automind.assessment.*",
+    "automind.reporting", "automind.reporting.*", "automind.bootstrap", "automind.bootstrap.*",
+]
+strict = true
+
+[[tool.mypy.overrides]]
+module = [
+    "automind.conversation.domain", "automind.conversation.domain.*", "automind.conversation.application", "automind.conversation.application.*",
+    "automind.conversation.api", "automind.conversation.api_types",
+    "automind.vehicle_identity.domain", "automind.vehicle_identity.domain.*", "automind.vehicle_identity.application", "automind.vehicle_identity.application.*",
+    "automind.vehicle_identity.api", "automind.vehicle_identity.api_types",
+    "automind.evidence.domain", "automind.evidence.domain.*", "automind.evidence.application", "automind.evidence.application.*",
+    "automind.evidence.api", "automind.evidence.api_types",
+    "automind.assessment.domain", "automind.assessment.domain.*", "automind.assessment.application", "automind.assessment.application.*",
+    "automind.assessment.api", "automind.assessment.api_types",
+    "automind.reporting.domain", "automind.reporting.domain.*", "automind.reporting.application", "automind.reporting.application.*",
+    "automind.reporting.api", "automind.reporting.api_types",
+]
+disallow_any_explicit = true
