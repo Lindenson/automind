@@ -18,7 +18,12 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
    2026-11-30: "я вижу твою работу по мелочам но главное не меняется" — F0 is patches by design; structural work
    (F1/F2) without more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against
    this plan.
-3. Estimate given to the owner (daily work): F1 ≈ 1–4.12 (T311 structure first), F2 BRE/CEL rules + Trace
+3. **Pre-prod = main `810a8da`** (T311, redeployed 2026-11-30, healthy; `COST_CONFIRM_THRESHOLD_EUR` default €0.30,
+   `.env.docker` has no override). T312–T313 change no turn: no paid replay needed until T315/T316. Replay chat
+   a815e28b: its owner cookie is printed by the old replay runs (`grep -oh "cookie automind_owner=[A-Za-z0-9_-]*"`
+   over `~/.claude/projects/-home-wolper-IdeaProjects-automind/*.jsonl`); `hello.last_seq` = the chat's max
+   `turn_events.seq`.
+4. Estimate given to the owner (daily work): F1 ≈ 1–4.12 (T311 structure first), F2 BRE/CEL rules + Trace
    ≈ 4–8.12, F4a ≈ 8–10.12, F3 new graph ≈ 10–15.12, F4b report on claims + guard.py deleted ≈ 16–19.12. Risks:
    T320 CEL spike, T357 switching all chats.
 
