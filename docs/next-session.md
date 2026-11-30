@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 done, F1 T310–T312 done; next = T313 shared/extract)
+# Next session: start here (2026-11-30: spec 018 "Chat v2"; F0 done, F1 T310–T313 done; next = T314 locales)
 
 **Spec 018 — Chat v2: a deterministic decision core** (`specs/018-chat-v2/`: `spec.md` decisions and phases,
 `tasks.md` the executable plan T300–T374, `coverage-audit.md` source vs code, `source-spec.md` the owner's plan
@@ -16,13 +16,19 @@ moves (the frozen interface of spec §A stays as re-exports: acquisition imports
    parser — measured). **T311 done** (five context packages + `bootstrap`, 8 new import-linter contracts, mypy
    strict, frozen-interface contract test). **T312 done** (`shared/kernel`: typed ids, Money, Lang, Interval,
    Known/Unknown, the three uncertainty measures, EvidenceCitation, LimitReached, `OptionId` reading every chip id of
-   today; stdlib only, contract `shared-kernel-pure`; tasks.md has the details). Next **T313 `shared/extract`**
-   (Span, Extractor protocol, numbers, NegationScope, lexicon loader; mutmut via `scripts/mutation.sh`). Owner
+   today; stdlib only, contract `shared-kernel-pure`). **T313 done** (#193: `shared/extract` — `Span`, `Extractor`,
+   numbers, `patterns.whole_words`, lexicon from `automind/locales/<lang>.yaml`, `NegationScope`; `scripts/lint_regex.py`
+   in check.sh; 10 k-char test ≤ 5 ms; mutmut via `scripts/mutation.sh` → `eval-runs/mutation/latest.json`:
+   extract 99.7 %, kernel 82.3 %; tasks.md has the details). Next **T314 locales** (every user-visible string of
+   `phrases.py`, `report_text.py`, `report_wording.py`, statuses, notices → keys in the same `locales/*.yaml`, next to
+   `lexicon`; CI check of keys/params per language; AST linter for literals in `status()`/`notice()`), then T315
+   extractors on the kit. Mutation cron not installed yet (`0 4 * * * <repo>/scripts/mutation.sh >>
+   <repo>/eval-runs/mutation/cron.log 2>&1` — ask the owner). Owner
    2026-11-30: "я вижу твою работу по мелочам но главное не меняется" — F0 is patches by design; structural work
    (F1/F2) without more patches of code that 018 deletes (guard.py, phrases.py, report_*). Report progress against
    this plan.
-3. **Pre-prod = main `0d88fb5`** (T312, redeployed 2026-11-30, healthy; `COST_CONFIRM_THRESHOLD_EUR` default €0.30,
-   `.env.docker` has no override). T312–T313 change no turn: no paid replay needed until T315/T316. Replay chat
+3. **Pre-prod = main `d34030c`** (T313, redeployed 2026-11-30, healthy, locales load in the image; `COST_CONFIRM_THRESHOLD_EUR` default €0.30,
+   `.env.docker` has no override). T312–T314 change no turn: no paid replay needed until T315/T316. Replay chat
    a815e28b: its owner cookie is printed by the old replay runs (`grep -oh "cookie automind_owner=[A-Za-z0-9_-]*"`
    over `~/.claude/projects/-home-wolper-IdeaProjects-automind/*.jsonl`); `hello.last_seq` = the chat's max
    `turn_events.seq`.
