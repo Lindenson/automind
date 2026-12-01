@@ -207,8 +207,12 @@ Checked 2026-11-30: `zen-engine` 2.1.8, MIT, wheel `cp38-abi3-manylinux_2_28` (x
   (`pure-core` forbids only frameworks, storage and `automind.chat`). Card texts are message keys; the reply layer
   renders them with `shared.messages.say`.
 - ADR-043 is rewritten for this structure; the five context packages of T311 (skeletons) are deleted in S0.
-- Open for the owner at S0: one home for the ids that exist twice (`CarKey`, `VariantId` in `core.kernel` and
-  `shared.kernel`) — `core/kernel` is protected.
+- Ids that exist twice (`CarKey`, `VariantId`), decided 2026-12-01 (owner delegated): `core.kernel` is their one
+  home for the core and every slice. The `shared.kernel` classes stay for legacy code only; `adapters/legacy`
+  converts at the bridge (`CarKey(key.value)`), and each slice's legacy deletion (T404, …) removes the users it
+  owns; the `shared.kernel` classes go with the last user. Legacy code never imports `core.kernel`, so the
+  protected kernel does not grow a validation the etalon does not have; the ":" rule of a chip id stays in
+  `option_id`.
 
 ### G4. Slices (D9) — the order after F1
 

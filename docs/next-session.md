@@ -8,16 +8,24 @@ slice, or earlier when no active chat is left on it); P5 no skip/xfail in `backe
 included), a ratchet elsewhere. Recorded in spec 018 §G + D6–D10, `tasks.md` (G0, T400–T450), ADR-034 (ZEN),
 ADR-043 (revised: one core), ADR-048 (flag).
 - The etalon ran unchanged on Python 3.13.15 with `backend/uv.lock` packages: `make check` green, 488 passed.
-- **G0 — waiting for the owner.** The agent prepared the patch with the etalon and its guard (do NOT apply it
-  yourself — protected files are the owner's): **`~/Desktop/etalon-guard.patch` + `~/Desktop/etalon-guard-README.md`**
-  (how to apply, what differs from the etalon, what the architect still updates in SPEC.md). Checked:
-  `scripts/check.sh` green (3230 passed, 491 of the core), Docker `check` stage green, `git apply --check` clean on
-  main `d4eeeaf`. (A worktree with the same staged changes, branch `arch/etalon-guard`, sits in the session
-  scratchpad and may be gone; the Desktop patch is the durable copy.)
-- After G0 is merged the owner sets up GitHub (branch protection, label `architecture-change`, an agent account
-  without admin) and the architect updates SPEC.md paths. Then **T401 S0** (characterization against the real
-  `needs_confirmation`/`prepare_variants`/`apply_variants`; the ids question `CarKey`/`VariantId` core vs
-  shared.kernel — owner; delete the T311 skeleton packages), T402 adapters, T403 subgraph + flag, T404 deletion.
+- **G0 done 2026-12-01** (owner: "делай это"): PR #199 merged (`b740c46`) — core in `backend/src/automind/core`,
+  tests `backend/tests/core`, `guard/`, `scripts/check_core.sh` first in `scripts/check.sh`, CI `architecture`
+  (`check` + `protected-change-gate`, both green: 3231 passed, 29 + 6 contracts). Label `architecture-change`
+  exists. `.claude/settings.json` now denies edits of protected files — a slice that needs one stops and says which
+  rule blocks.
+- **Branch protection on `main`** (set 2026-12-01): PR required, checks `check` + `protected-change-gate` required,
+  admins included, no force push / deletion. Code-owner review is OFF: every PR is authored by `Lindenson`, who
+  cannot approve his own PR; turn it on once the agent works from its own account without admin (owner creates
+  it — the agent cannot sign up an account).
+- Gate quirk: the workflow triggers on `opened/synchronize/reopened`, not `labeled`; a label added after opening is
+  seen only after a push or close/reopen. Proposal for the owner (protected file): add
+  `types: [opened, synchronize, reopened, labeled, unlabeled]`.
+- Ids decided (spec §G3): `core.kernel` is the home of `CarKey`/`VariantId`; `shared.kernel` keeps them for legacy
+  only, `adapters/legacy` converts, each slice's deletion removes its users.
+- Still for the architect: SPEC.md paths (`backend/…`, `scripts/check.sh`, P5 scope, §9 per-slice flag) and
+  docstrings for the 33 etalon entries in `scripts/structure_baseline.txt`.
+- Next: **T401 S0** (characterization against the real `needs_confirmation`/`prepare_variants`/`apply_variants`;
+  delete the T311 skeleton packages), T402 adapters, T403 subgraph + flag, T404 deletion.
 - T315/T316 extractors (F1) remain valid (slice S3 uses them) and can run while G0 waits.
 - Open questions to the owner: install the mutation cron? repo is PUBLIC (with `docs/claude-memory/`) — keep or
   make private? paid pre-prod replay after T403 — yes in advance or ask then?

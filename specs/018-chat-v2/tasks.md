@@ -162,8 +162,8 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
   `core`, ADR-048 (the per-slice flag); spec §G and this plan (the amendment PR).
 - [ ] T401 **S0 `version_confirmation`**, characterization first: the old `needs_confirmation` +
   `prepare_variants` + `apply_variants` pinned in `backend/tests/core/characterization/` (the table's grid against
-  the real legacy functions, not a copy); the ids question (`CarKey`, `VariantId` in `core.kernel` and
-  `shared.kernel`) answered by the owner; the five context packages of T311 and their import-linter contracts
+  the real legacy functions, not a copy); ids per §G3 (`core.kernel` is the home; the bridge converts from
+  `shared.kernel`); the five context packages of T311 and their import-linter contracts
   deleted.
 - [ ] T402 S0 adapters: `adapters/legacy` (`CaseFile` ↔ `Case` behind `CaseRepository`; flagged chats: the core owns
   the versions, legacy reads the projection), `VersionCatalogue` over `vehicle_variants` + resolver (`Source.RESOLVER`
