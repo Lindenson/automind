@@ -160,11 +160,16 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
   admin; SPEC.md paths (`backend/…`, `scripts/check.sh`, P5 scope, the per-slice flag) updated by the architect.
 - [x] T400 ADR-034 (ZEN: tables, outcomes, `Unknown` as a fact value, totality, trace), ADR-043 rewritten for
   `core`, ADR-048 (the per-slice flag); spec §G and this plan (the amendment PR).
-- [ ] T401 **S0 `version_confirmation`**, characterization first: the old `needs_confirmation` +
-  `prepare_variants` + `apply_variants` pinned in `backend/tests/core/characterization/` (the table's grid against
-  the real legacy functions, not a copy); ids per §G3 (`core.kernel` is the home; the bridge converts from
-  `shared.kernel`); the five context packages of T311 and their import-linter contracts
-  deleted.
+- [ ] T401 **S0 `version_confirmation`**, characterization first:
+  - [x] the table against the REAL legacy code on its full grid
+    (`backend/tests/core/characterization/test_version_confirmation_legacy.py`: `auto_resolve` →
+    `needs_confirmation` → `prepare_variants`, resolver and catalogue stubbed): 79 of 80 equal. The one difference
+    (`unknown_model`, the catalogue now finds one version of a new car: legacy takes it, the table kept asking) —
+    owner 2026-12-01: legacy is right; the row `unknown-now-found` comes in the owner's PR
+    (`~/Desktop/s0-table-unknown-now-found.patch`), which also removes the `KNOWN_DIFFERENCES` entry;
+  - [x] ids per §G3 (`core.kernel` is the home; the bridge converts from `shared.kernel`);
+  - [ ] the five context packages of T311 and their import-linter contracts and mypy overrides deleted — after the
+    owner's PR drops their paths from `scripts/check.sh` (protected, lines 70–71).
 - [ ] T402 S0 adapters: `adapters/legacy` (`CaseFile` ↔ `Case` behind `CaseRepository`; flagged chats: the core owns
   the versions, legacy reads the projection), `VersionCatalogue` over `vehicle_variants` + resolver (`Source.RESOLVER`
   always confirmed), the reply mapper (`choice` → `button`/`text`, `edit_field` leaves the subgraph, unknown ids read
