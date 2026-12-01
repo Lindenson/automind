@@ -1,0 +1,99 @@
+"""How the case settles car versions: the per-car steps of `Case.propose_versions` and `Case.answer_versions`.
+Internal to the aggregate (imported by `case.py` only, never from outside the package)."""
+
+from __future__ import annotations
+
+from automind.core.domain.case.answers import PickVariant
+from automind.core.domain.case.car import Car, Condition
+from automind.core.domain.case.decisions import VersionFacts, VersionVerdict
+from automind.core.domain.case.events import DomainEvent, ModelUnknown, VersionAccepted, VersionProposed
+from automind.core.domain.case.outcomes import NothingToPropose
+from automind.core.domain.case.question import VersionChoice, VersionsQuestion
+from automind.core.domain.case.variant import Found, Lookup, NotFound, Source, VariantRef
+from automind.core.domain.case.version import Basis, Proposed, auto_match, mark_unknown, propose
+from automind.core.kernel import CarKey, InvariantViolated
+
+ALTERNATIVES = 2  # versions offered besides the proposal
+
+
+class Sorted:
+    """Where each car went while proposing (a local accumulator, never leaves this module)."""
+
+    def __init__(self) -> None:
+        self.choices: list[VersionChoice] = []
+        self.accepted: list[CarKey] = []
+        self.unknown: list[CarKey] = []
+        self.generation_unclear: list[CarKey] = []
+
+    def nothing(self) -> NothingToPropose:
+        return NothingToPropose(
+            accepted=tuple(self.accepted),
+            unknown=tuple(self.unknown),
+            generation_unclear=tuple(self.generation_unclear),
+        )
+
+
+def apply_verdict(car: Car, lookup: Lookup, verdict: VersionVerdict, out: Sorted) -> tuple[Car, list[DomainEvent]]:
+    """One car after its verdict, and the events of the change."""
+    match verdict:
+        case VersionVerdict.KEEP:
+            return car, []
+        case VersionVerdict.ASK_GENERATION:
+            out.generation_unclear.append(car.key)
+            return car, []
+        case VersionVerdict.ASK_MODEL:
+            closest = lookup.closest if isinstance(lookup, NotFound) else ()
+            out.unknown.append(car.key)
+            return car.model_copy(update={"version": mark_unknown(car.version, closest)}), [ModelUnknown(car=car.key)]
+        case VersionVerdict.AUTO_ACCEPT:
+            best = require_found(lookup, verdict).best
+            out.accepted.append(car.key)
+            event = VersionAccepted(car=car.key, variant=best.id, confirmed=False)
+            return car.model_copy(update={"version": auto_match(car.version, best)}), [event]
+        case VersionVerdict.PROPOSE:
+            return propose_car(car, lookup.variants if isinstance(lookup, Found) else (), out)
+
+
+def propose_car(car: Car, looked_up: tuple[VariantRef, ...], out: Sorted) -> tuple[Car, list[DomainEvent]]:
+    variants = keep_current_first(car, looked_up)
+    if not variants:
+        raise InvariantViolated(f"{car.key}: nothing to propose (no version found, none proposed before)")
+    basis = Basis.STATED if car.stated_version else Basis.LOOKED_UP
+    state = propose(car.version, variants[0], variants[1 : 1 + ALTERNATIVES], basis)
+    out.choices.append(VersionChoice(car=car.key, proposed=state.variant, alternatives=state.alternatives))
+    return car.model_copy(update={"version": state}), [VersionProposed(car=car.key, variant=state.variant.id)]
+
+
+def keep_current_first(car: Car, variants: tuple[VariantRef, ...]) -> tuple[VariantRef, ...]:
+    """Asked again: the version proposed before stays the proposal, even if the new lookup missed it."""
+    current = car.version.variant if isinstance(car.version, Proposed) else None
+    if current is None:
+        return variants
+    return (current, *(v for v in variants if v.id != current.id))
+
+
+def require_found(lookup: Lookup, verdict: VersionVerdict) -> Found:
+    if not isinstance(lookup, Found):
+        raise InvariantViolated(f"verdict {verdict} needs found versions, the lookup was {lookup.kind}")
+    return lookup
+
+
+def facts(car: Car, lookup: Lookup) -> VersionFacts:
+    found = lookup if isinstance(lookup, Found) else None
+    return VersionFacts(
+        car=car.key,
+        state=car.version.kind,
+        lookup=lookup.kind,
+        candidates=len(found.variants) if found else 0,
+        used=car.condition is Condition.USED,
+        in_catalog=found is not None and found.source is Source.CATALOGUE,
+    )
+
+
+def offered(q: VersionsQuestion, answer: PickVariant) -> bool:
+    choice = next((c for c in q.choices if c.car == answer.car), None)
+    return choice is not None and any(v.id == answer.variant for v in (choice.proposed, *choice.alternatives))
+
+
+def variant_of(choice: VersionChoice, answer: PickVariant) -> VariantRef:
+    return next(v for v in (choice.proposed, *choice.alternatives) if v.id == answer.variant)

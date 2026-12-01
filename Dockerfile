@@ -32,6 +32,13 @@ COPY scripts/ ./scripts/
 COPY deploy/ ./deploy/
 COPY frontend/ ./frontend/
 COPY backend/ ./backend/
+# the lock of the reference slice (scripts/check_core.sh) hashes every protected file, so the check stage holds them
+COPY guard/ ./guard/
+COPY tools/ ./tools/
+COPY .github/ ./.github/
+COPY .claude/settings.json ./.claude/settings.json
+COPY docs/architecture/ ./docs/architecture/
+COPY AGENTS.md CLAUDE.md .pre-commit-config.yaml ./
 RUN cd backend && uv sync --frozen
 ENV PATH=/app/backend/.venv/bin:$PATH \
     CONFIG_DIR=/app/backend/config \

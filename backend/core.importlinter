@@ -1,0 +1,85 @@
+# Architecture contracts of automind core (spec section 2). Protected file: see guard/PROTECTED. Run from backend/
+# (scripts/check_core.sh, tests/core/architecture/test_import_contracts.py); module names, no paths.
+[importlinter]
+root_package = automind
+include_external_packages = True
+
+[importlinter:contract:layers]
+name = K1 layers point inward: app → adapters → features → board | ports → domain → kernel
+type = layers
+layers =
+    automind.core.app
+    automind.core.adapters
+    automind.core.features
+    automind.core.board | automind.core.ports
+    automind.core.domain
+    automind.core.kernel
+
+[importlinter:contract:feature-shape]
+name = F2 inside a feature: nodes | routes → view → answers → usecases → dto → rules
+type = layers
+containers =
+    automind.core.features.version_confirmation
+layers =
+    nodes | routes
+    view
+    answers
+    usecases
+    dto
+    rules
+
+[importlinter:contract:case-is-one-aggregate]
+name = G1 the Case aggregate is used through its package only, never through its modules
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    automind.core.ports
+    automind.core.board
+    automind.core.features
+    automind.core.adapters
+    automind.core.app
+forbidden_modules =
+    automind.core.domain.case.case
+    automind.core.domain.case.versioning
+    automind.core.domain.case.version
+    automind.core.domain.case.car
+    automind.core.domain.case.question
+    automind.core.domain.case.variant
+    automind.core.domain.case.decisions
+    automind.core.domain.case.answers
+    automind.core.domain.case.outcomes
+    automind.core.domain.case.events
+
+[importlinter:contract:pure-core]
+name = K2 domain, ports, board and features know no framework, no storage, no legacy code
+type = forbidden
+source_modules =
+    automind.core.kernel
+    automind.core.domain
+    automind.core.ports
+    automind.core.board
+    automind.core.features
+forbidden_modules =
+    zen
+    langgraph
+    sqlalchemy
+    httpx
+    automind.chat
+
+[importlinter:contract:legacy-uses-the-api]
+name = K3 legacy code reaches the core only through the composition root and the aggregate package
+type = forbidden
+allow_indirect_imports = True
+source_modules =
+    automind.chat
+forbidden_modules =
+    automind.core.domain.case.case
+    automind.core.domain.case.versioning
+    automind.core.features
+    automind.core.board.pipeline
+
+[importlinter:contract:features-independent]
+name = K7 features do not import each other
+type = independence
+modules =
+    automind.core.features.version_confirmation

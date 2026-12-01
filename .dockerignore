@@ -16,8 +16,10 @@ coverage/
 specs/
 .specify/
 .claude/
+!.claude/settings.json
 backups/
 docs/
+!docs/architecture/
 # backend/tests/ is needed by the `check` stage; the runtime stage skips it (COPY --exclude=tests)
 frontend/dist/
 # mutmut's working copy (scripts/mutation.sh)

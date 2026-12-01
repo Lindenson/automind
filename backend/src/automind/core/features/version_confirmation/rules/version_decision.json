@@ -1,0 +1,185 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "request",
+      "type": "inputNode",
+      "name": "Version facts",
+      "position": {
+        "x": 80,
+        "y": 200
+      }
+    },
+    {
+      "id": "table",
+      "type": "decisionTableNode",
+      "name": "Version decision",
+      "position": {
+        "x": 360,
+        "y": 200
+      },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "state",
+            "name": "Version state",
+            "field": "state"
+          },
+          {
+            "id": "lookup",
+            "name": "Lookup",
+            "field": "lookup"
+          },
+          {
+            "id": "candidates",
+            "name": "Candidates",
+            "field": "candidates"
+          },
+          {
+            "id": "used",
+            "name": "Used car",
+            "field": "used"
+          },
+          {
+            "id": "in_catalog",
+            "name": "In catalogue",
+            "field": "in_catalog"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "verdict",
+            "name": "Verdict",
+            "field": "verdict"
+          }
+        ],
+        "rules": [
+          {
+            "_id": "settled-confirmed",
+            "_description": "a confirmed version is never asked again",
+            "state": "\"confirmed\"",
+            "lookup": "",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"keep\""
+          },
+          {
+            "_id": "settled-auto",
+            "_description": "taken without asking; confirmed on the intake card",
+            "state": "\"auto_matched\"",
+            "lookup": "",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"keep\""
+          },
+          {
+            "_id": "settled-unknown",
+            "_description": "an unknown model is asked as a question, never proposed",
+            "state": "\"unknown_model\"",
+            "lookup": "",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"keep\""
+          },
+          {
+            "_id": "asked-again",
+            "_description": "a proposal waits for the person: offer it again (kept even if the lookup lost it)",
+            "state": "\"proposed\"",
+            "lookup": "",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"propose\""
+          },
+          {
+            "_id": "no-such-model",
+            "_description": "nothing fits the name: ask which model",
+            "state": "",
+            "lookup": "\"not_found\"",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"ask_model\""
+          },
+          {
+            "_id": "wrong-generation",
+            "_description": "the model exists, the year does not fit",
+            "state": "",
+            "lookup": "\"wrong_generation\"",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"ask_generation\""
+          },
+          {
+            "_id": "ambiguous",
+            "_description": "several versions fit: the person chooses",
+            "state": "",
+            "lookup": "",
+            "candidates": "> 1",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"propose\""
+          },
+          {
+            "_id": "used-car",
+            "_description": "a used car's version is always confirmed",
+            "state": "",
+            "lookup": "",
+            "candidates": "",
+            "used": "true",
+            "in_catalog": "",
+            "verdict": "\"propose\""
+          },
+          {
+            "_id": "outside-catalogue",
+            "_description": "found by the resolver, not the catalogue: confirm",
+            "state": "",
+            "lookup": "",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "false",
+            "verdict": "\"propose\""
+          },
+          {
+            "_id": "only-fit",
+            "_description": "one new car in the catalogue: take it",
+            "state": "",
+            "lookup": "",
+            "candidates": "1",
+            "used": "false",
+            "in_catalog": "true",
+            "verdict": "\"auto_accept\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "response",
+      "type": "outputNode",
+      "name": "Verdict",
+      "position": {
+        "x": 720,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "sourceId": "request",
+      "targetId": "table",
+      "type": "edge"
+    },
+    {
+      "id": "e2",
+      "sourceId": "table",
+      "targetId": "response",
+      "type": "edge"
+    }
+  ]
+}

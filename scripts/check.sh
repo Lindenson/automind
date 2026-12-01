@@ -43,6 +43,8 @@ if [[ -z "${TEST_DATABASE_URL:-}" && -f .env.docker ]] && docker compose ps --st
   done
   export TEST_DATABASE_URL="postgresql+asyncpg://automind:${POSTGRES_PASSWORD}@127.0.0.1:${AUTOMIND_DB_PORT:-5433}/automind_test"
 fi
+# the core first (spec docs/architecture/SPEC.md P3): the lock of the reference slice and the core's own rules
+scripts/check_core.sh
 cd backend
 uv run ruff check src tests
 uv run ruff format --check src tests

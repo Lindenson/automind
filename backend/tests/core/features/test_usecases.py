@@ -1,0 +1,99 @@
+"""The feature's use cases on the in-memory adapters and the real ZEN engine."""
+
+from __future__ import annotations
+
+import pytest
+
+from automind.core.adapters.memory import InMemoryCases, StaticCatalogue
+from automind.core.adapters.zen import ZenDecisionEngine
+from automind.core.domain.case import (
+    AutoMatched,
+    ConfirmAll,
+    FreeText,
+    NeedsReading,
+    NothingToPropose,
+    Proposed,
+    VersionsConfirmed,
+    VersionsProposed,
+)
+from automind.core.features.version_confirmation.dto import AnswerVersionsCmd, ProposeVersionsCmd
+from automind.core.features.version_confirmation.usecases import AnswerVersions, ProposeVersions
+from automind.core.ports import VersionConflict
+from tests.core.conftest import CASE, SPORTAGE, TUCSON, found, two_cars, world
+
+CATALOGUE = {("Hyundai", "Tucson"): found("t1", "t2"), ("Kia", "Sportage"): found("s1")}
+
+
+async def test_propose_asks_for_the_ambiguous_car_and_takes_the_only_fit() -> None:
+    cases, catalogue = world(two_cars(), CATALOGUE)
+    proposal = await ProposeVersions(cases, catalogue, ZenDecisionEngine())(
+        ProposeVersionsCmd(case=CASE, cars=(TUCSON, SPORTAGE))
+    )
+    assert isinstance(proposal.outcome, VersionsProposed)
+    assert [c.car for c in proposal.outcome.choices] == [TUCSON] and proposal.outcome.accepted == (SPORTAGE,)
+    assert [t.rule for t in proposal.decided_by] == ["ambiguous", "only-fit"]
+    stored = await cases.load(CASE)
+    assert isinstance(stored.car(TUCSON).version, Proposed) and isinstance(stored.car(SPORTAGE).version, AutoMatched)
+    assert stored.revision == 1 and [e.kind for e in cases.published][-1] == "question_opened"
+
+
+async def test_used_car_is_always_proposed() -> None:
+    cases, catalogue = world(two_cars(used=True), CATALOGUE)
+    proposal = await ProposeVersions(cases, catalogue, ZenDecisionEngine())(
+        ProposeVersionsCmd(case=CASE, cars=(SPORTAGE,))
+    )
+    assert isinstance(proposal.outcome, VersionsProposed) and proposal.decided_by[0].rule == "used-car"
+
+
+async def test_unknown_model_gives_no_card() -> None:
+    cases, catalogue = world(two_cars(), {})
+    proposal = await ProposeVersions(cases, catalogue, ZenDecisionEngine())(
+        ProposeVersionsCmd(case=CASE, cars=(TUCSON,))
+    )
+    assert proposal.outcome == NothingToPropose(unknown=(TUCSON,))
+
+
+async def test_answer_confirms_and_saves_but_typed_words_save_nothing() -> None:
+    cases, catalogue = world(two_cars(), CATALOGUE)
+    proposal = await ProposeVersions(cases, catalogue, ZenDecisionEngine())(
+        ProposeVersionsCmd(case=CASE, cars=(TUCSON,))
+    )
+    question = proposal.outcome.question  # type: ignore[union-attr]
+    answer = AnswerVersions(cases)
+    typed = await answer(AnswerVersionsCmd(case=CASE, question=question, answer=FreeText(text="а дизель?")))
+    assert isinstance(typed.outcome, NeedsReading) and (await cases.load(CASE)).revision == 1
+    done = await answer(AnswerVersionsCmd(case=CASE, question=question, answer=ConfirmAll()))
+    assert done.outcome == VersionsConfirmed(cars=(TUCSON,)) and (await cases.load(CASE)).revision == 2
+
+
+class FlakyCases(InMemoryCases):
+    """Someone else saves the case once, between our load and our save."""
+
+    def __init__(self, *args: object) -> None:
+        super().__init__(*args)  # type: ignore[arg-type]
+        self.raced = False
+
+    async def save(self, case):  # type: ignore[no-untyped-def]
+        if not self.raced:
+            self.raced = True
+            await super().save(await self.load(case.id))
+        return await super().save(case)
+
+
+async def test_a_conflict_is_retried_once_from_a_fresh_load() -> None:
+    cases = FlakyCases(two_cars())
+    proposal = await ProposeVersions(cases, StaticCatalogue(CATALOGUE), ZenDecisionEngine())(
+        ProposeVersionsCmd(case=CASE, cars=(TUCSON,))
+    )
+    assert isinstance(proposal.outcome, VersionsProposed) and (await cases.load(CASE)).revision == 2
+
+
+async def test_a_second_conflict_propagates() -> None:
+    class AlwaysRaced(InMemoryCases):
+        async def save(self, case):  # type: ignore[no-untyped-def]
+            raise VersionConflict(case.id, case.revision, case.revision + 1)
+
+    with pytest.raises(VersionConflict):
+        await ProposeVersions(AlwaysRaced(two_cars()), StaticCatalogue(CATALOGUE), ZenDecisionEngine())(
+            ProposeVersionsCmd(case=CASE, cars=(TUCSON,))
+        )
