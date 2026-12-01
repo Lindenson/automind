@@ -1,0 +1,11 @@
+# Runs the core's gate (the lock and the architecture rules, a few seconds) on every commit. Protected file
+# (guard/PROTECTED). The full gate, scripts/check.sh, runs in CI on every PR.
+repos:
+  - repo: local
+    hooks:
+      - id: architecture-check
+        name: architecture check (scripts/check_core.sh)
+        entry: scripts/check_core.sh
+        language: system
+        pass_filenames: false
+        always_run: true

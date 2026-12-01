@@ -1,0 +1,23 @@
+# Rules C1-C13 of the architecture spec, enforced for the whole core. Protected file (guard/PROTECTED).
+# Used as `ruff --config ../guard/core/ruff.toml` from backend/ (scripts/check_core.sh); paths relative to guard/core/.
+line-length = 120
+target-version = "py313"
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP", "C90", "PLR", "SIM", "RET", "PGH", "ERA", "BLE"]
+ignore = ["PLR2004"]
+
+[lint.isort]
+known-first-party = ["automind", "tests"]  # the config lives outside backend/, so first party is named, not found
+
+[lint.mccabe]
+max-complexity = 10        # C: a function's complexity is at most 10
+
+[lint.pylint]
+max-args = 5               # C: at most 5 arguments; more = a command object
+max-branches = 10
+max-returns = 6
+max-statements = 30
+
+[lint.per-file-ignores]
+"../../backend/tests/**" = ["PLR"]

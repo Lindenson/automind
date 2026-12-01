@@ -1,0 +1,41 @@
+# The architecture owner reviews every change of the reference slice, the spec and the rules (SPEC.md section 8, P4).
+# Branch protection on main MUST require a review from code owners; the agent works from another account.
+
+/docs/architecture/SPEC.md                                     @Lindenson
+/AGENTS.md                                                     @Lindenson
+/CLAUDE.md                                                     @Lindenson
+/.claude/settings.json                                         @Lindenson
+/.github/CODEOWNERS                                            @Lindenson
+/.github/workflows/architecture.yml                            @Lindenson
+/.github/pull_request_template.md                              @Lindenson
+/.pre-commit-config.yaml                                       @Lindenson
+/guard/PROTECTED                                               @Lindenson
+/guard/core/                                                   @Lindenson
+/tools/etalon_lock.py                                          @Lindenson
+/scripts/check.sh                                              @Lindenson
+/scripts/check_core.sh                                         @Lindenson
+/backend/core.importlinter                                     @Lindenson
+/backend/src/automind/core/__init__.py                         @Lindenson
+/backend/src/automind/core/kernel/                             @Lindenson
+/backend/src/automind/core/board/                              @Lindenson
+/backend/src/automind/core/ports/cases.py                      @Lindenson
+/backend/src/automind/core/ports/decisions.py                  @Lindenson
+/backend/src/automind/core/adapters/zen/                       @Lindenson
+/backend/src/automind/core/adapters/langgraph/                 @Lindenson
+/backend/src/automind/core/adapters/memory/cases.py            @Lindenson
+/backend/src/automind/core/features/common.py                  @Lindenson
+/backend/src/automind/core/features/version_confirmation/      @Lindenson
+/backend/src/automind/core/domain/case/version.py              @Lindenson
+/backend/src/automind/core/domain/case/variant.py              @Lindenson
+/backend/src/automind/core/domain/case/versioning.py           @Lindenson
+/backend/src/automind/core/domain/case/decisions.py            @Lindenson
+/backend/src/automind/core/domain/case/answers.py              @Lindenson
+/backend/tests/core/conftest.py                                @Lindenson
+/backend/tests/core/architecture/                              @Lindenson
+/backend/tests/core/domain/test_version_state.py               @Lindenson
+/backend/tests/core/domain/test_case_versions.py               @Lindenson
+/backend/tests/core/domain/test_case_properties.py             @Lindenson
+/backend/tests/core/rules/test_version_decision.py             @Lindenson
+/backend/tests/core/rules/fixtures/                            @Lindenson
+/backend/tests/core/features/                                  @Lindenson
+/backend/tests/core/board/                                     @Lindenson

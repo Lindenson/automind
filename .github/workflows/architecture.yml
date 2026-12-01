@@ -1,0 +1,65 @@
+# The architecture gate (docs/architecture/SPEC.md section 8). Protected file. Branch protection on main MUST require
+# both jobs. `check` runs the repository's one gate, scripts/check.sh (it starts with scripts/check_core.sh: the lock
+# and the core's rules), against a Postgres service; the frontend steps run too (node_modules installed).
+name: architecture
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: automind
+          POSTGRES_PASSWORD: automind
+          POSTGRES_DB: automind_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U automind -d automind_test" --health-interval 5s --health-timeout 5s
+          --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+asyncpg://automind:automind@127.0.0.1:5432/automind_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.6"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: second database for the migration tests
+        run: PGPASSWORD=automind psql -h 127.0.0.1 -U automind -d automind_test -c "CREATE DATABASE automind_mig"
+      - run: cd backend && uv sync --frozen
+      - run: cd frontend && npm ci --no-audit --no-fund
+      - run: scripts/check.sh
+
+  protected-change-gate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: A change of the reference slice needs the architecture-change label
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          changed=$(git diff --name-only "$BASE"...HEAD)
+          hits=$(python3 - "$changed" <<'PY'
+          import fnmatch, pathlib, sys
+          patterns = [l.split("#")[0].strip() for l in pathlib.Path("guard/PROTECTED").read_text().splitlines()]
+          patterns = [p for p in patterns if p] + ["guard/etalon.lock"]
+          for path in sys.argv[1].split():
+              if any(fnmatch.fnmatch(path, p.replace("**", "*")) for p in patterns):
+                  print(path)
+          PY
+          )
+          if [ -n "$hits" ] && [[ ",$LABELS," != *",architecture-change,"* ]]; then
+            echo "Protected files changed without the architecture-change label:"; echo "$hits"; exit 1
+          fi

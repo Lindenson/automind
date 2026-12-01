@@ -1,0 +1,48 @@
+# Files of the reference slice, the frame and the rules that check them (docs/architecture/SPEC.md section 8).
+# A change to any of them needs: the label `architecture-change`, a review by a code owner (.github/CODEOWNERS),
+# and a new guard/etalon.lock written by `python tools/etalon_lock.py --write` in the same PR.
+# One glob per line, relative to the repository root (the core lives in backend/).
+
+# the spec, the rules for agents, the gates
+docs/architecture/SPEC.md
+AGENTS.md
+CLAUDE.md
+.claude/settings.json
+.github/CODEOWNERS
+.github/workflows/architecture.yml
+.github/pull_request_template.md
+.pre-commit-config.yaml
+guard/PROTECTED
+guard/core/**
+tools/etalon_lock.py
+scripts/check.sh
+scripts/check_core.sh
+backend/core.importlinter
+
+# the reference slice and the frame
+backend/src/automind/core/__init__.py
+backend/src/automind/core/kernel/**
+backend/src/automind/core/board/**
+backend/src/automind/core/ports/cases.py
+backend/src/automind/core/ports/decisions.py
+backend/src/automind/core/adapters/zen/**
+backend/src/automind/core/adapters/langgraph/**
+backend/src/automind/core/adapters/memory/cases.py
+backend/src/automind/core/features/common.py
+backend/src/automind/core/features/version_confirmation/**
+backend/src/automind/core/domain/case/version.py
+backend/src/automind/core/domain/case/variant.py
+backend/src/automind/core/domain/case/versioning.py
+backend/src/automind/core/domain/case/decisions.py
+backend/src/automind/core/domain/case/answers.py
+
+# their tests and the architecture checks
+backend/tests/core/conftest.py
+backend/tests/core/architecture/**
+backend/tests/core/domain/test_version_state.py
+backend/tests/core/domain/test_case_versions.py
+backend/tests/core/domain/test_case_properties.py
+backend/tests/core/rules/test_version_decision.py
+backend/tests/core/rules/fixtures/**
+backend/tests/core/features/**
+backend/tests/core/board/**
