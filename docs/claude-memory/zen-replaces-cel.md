@@ -19,7 +19,8 @@ metadata:
   label `architecture-change`. Never rewrite `guard/etalon.lock`.
 - 2026-12-01 G0 merged (PR #199) by the agent on the owner's explicit "делай это"; main protected (PR + checks
   `check`/`protected-change-gate`, admins included); code-owner review off until the agent has its own non-admin
-  account. Ids: `core.kernel` is the home of `CarKey`/`VariantId`, legacy keeps `shared.kernel`, bridge converts.
+  account. 2026-12-01: agent now works as GitHub `baba99tanya-web` (Write, no admin; classic token — a
+  fine-grained one cannot write to another user's repo); `Lindenson` logged out of gh. Ids: `core.kernel` is the home of `CarKey`/`VariantId`, legacy keeps `shared.kernel`, bridge converts.
 
 **Why:** "главное не меняется" — the owner wants a fixed, enforced architecture instead of patches.
 **How to apply:** follow spec 018 §G and tasks G0/T400–T450; a slice needing a protected change → stop and write
