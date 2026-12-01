@@ -12,7 +12,6 @@ Intended differences are listed in `KNOWN_DIFFERENCES`, each with the reason; ev
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -157,10 +156,10 @@ async def legacy(f: VersionFacts, monkeypatch: pytest.MonkeyPatch) -> VersionVer
 
 
 @pytest.mark.parametrize("given", all_fact_sets(), ids=point_id)
-def test_the_table_equals_the_real_legacy_code(given: VersionFacts, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_the_table_equals_the_real_legacy_code(given: VersionFacts, monkeypatch: pytest.MonkeyPatch) -> None:
     given = given.model_copy(update={"car": CarKey(KEY)})
     table = ZenDecisionEngine().decide(VERSION_DECISION, given).value.verdict
-    old = asyncio.run(legacy(given, monkeypatch))
+    old = await legacy(given, monkeypatch)
     if point_id(given) in KNOWN_DIFFERENCES:
         assert table != old, f"listed as a difference but equal: {point_id(given)}"
     else:
