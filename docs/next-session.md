@@ -1,4 +1,4 @@
-# Next session: start here (2026-11-30 evening: spec 018 amended by the owner's etalon — ZEN, `core`, slices; G0 = the owner's PR with the guard)
+# Next session: start here (2026-12-01: G0 merged, agent account, T401 characterization merged; waiting for the owner's table PR)
 
 **State (2026-11-30, after the etalon analysis).** The owner's architect delivered `~/Desktop/automind-core-etalon.zip`
 (normative `docs/architecture/SPEC.md` + reference slice `version_confirmation` + guard). Owner's decisions:
@@ -14,9 +14,13 @@ ADR-043 (revised: one core), ADR-048 (flag).
   exists. `.claude/settings.json` now denies edits of protected files — a slice that needs one stops and says which
   rule blocks.
 - **Branch protection on `main`** (set 2026-12-01): PR required, checks `check` + `protected-change-gate` required,
-  admins included, no force push / deletion. Code-owner review is OFF: every PR is authored by `Lindenson`, who
-  cannot approve his own PR; turn it on once the agent works from its own account without admin (owner creates
-  it — the agent cannot sign up an account).
+  admins included, no force push / deletion.
+- **The agent's GitHub account is `baba99tanya-web`** (Write, no admin; classic token with `repo`+`workflow` in the
+  gh keyring; a fine-grained token cannot write to another user's repo). `Lindenson` is logged out of gh on this
+  machine: the agent cannot change protection, settings or the label rules. Owner PRs (protected files) are pushed
+  by the owner from his own terminal. **Check:** the owner said code-owner review is on, but PR #201 merged without
+  his approval (`mergeStateStatus: CLEAN`) — ask him to re-check Settings → Branches → `main` → "Require review from
+  Code Owners".
 - Gate quirk: the workflow triggers on `opened/synchronize/reopened`, not `labeled`; a label added after opening is
   seen only after a push or close/reopen. Proposal for the owner (protected file): add
   `types: [opened, synchronize, reopened, labeled, unlabeled]`.
@@ -24,8 +28,21 @@ ADR-043 (revised: one core), ADR-048 (flag).
   only, `adapters/legacy` converts, each slice's deletion removes its users.
 - Still for the architect: SPEC.md paths (`backend/…`, `scripts/check.sh`, P5 scope, §9 per-slice flag) and
   docstrings for the 33 etalon entries in `scripts/structure_baseline.txt`.
-- Next: **T401 S0** (characterization against the real `needs_confirmation`/`prepare_variants`/`apply_variants`;
-  delete the T311 skeleton packages), T402 adapters, T403 subgraph + flag, T404 deletion.
+- **T401 (2026-12-01):** PR #201 merged — `backend/tests/core/characterization/test_version_confirmation_legacy.py`
+  runs the version table against the real `auto_resolve` → `needs_confirmation` → `prepare_variants` on the full
+  grid (80 points): 79 equal. The one difference (`unknown_model`, the catalogue now finds one version of a new
+  car): owner chose "legacy is right" → listed in `KNOWN_DIFFERENCES` until the owner's PR.
+- **Waiting for the owner:** `~/Desktop/owner-s0-table.patch` + `~/Desktop/owner-s0-table-README.md` (applies on
+  `f2de341`): table row `unknown-now-found` + golden line, the `KNOWN_DIFFERENCES` entry removed, T311 paths dropped
+  from `scripts/check.sh` (protected, lines 70–71); the owner runs `tools/etalon_lock.py --write` (denied to the
+  agent — the deny rule fired, as it should).
+- **Next for the agent:** after the owner's PR — delete the five T311 packages (`conversation`, `vehicle_identity`,
+  `evidence`, `assessment`, `reporting`) with their `.importlinter` contracts (contexts-*, *-through-api,
+  context-domain-pure, evidence-acquisition-api-only), mypy overrides in `backend/pyproject.toml` and the
+  `scripts/lint_regex.py` package entries; `bootstrap/` stays (not in T311's five; its fate with T402/`core/app`).
+  Not blocked: **T402** adapters (`adapters/legacy` CaseFile ↔ Case, `VersionCatalogue` over `vehicle_variants` +
+  resolver with `Source.RESOLVER`, the reply mapper `choice` → `button`/`text`). Note for the bridge: the table's
+  `candidates` fact = legacy `ambiguous` (the fuzzy `rank` margin), not the raw row count.
 - T315/T316 extractors (F1) remain valid (slice S3 uses them) and can run while G0 waits.
 - Open questions to the owner: install the mutation cron? repo is PUBLIC (with `docs/claude-memory/`) — keep or
   make private? paid pre-prod replay after T403 — yes in advance or ask then?
