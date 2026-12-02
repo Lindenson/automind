@@ -174,7 +174,7 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
     (`AllRejected`), `Case.sync_cars` (`CarIdentity`: named version + rejections, `Aspect.TRIM`; `TooManyCars`),
     `Car.stated_version` from what was named, `Case.confirm_cars`, the grid through the aggregate; B22, B23
     registered (spec §G6).
-- [ ] T402 S0 adapters: `adapters/legacy` (`CaseFile.case_v2` ↔ `Case` behind `CaseRepository`, `sync_cars` on load,
+- [x] T402 S0 adapters (T402a `LegacyCatalogue` #204, T402b `case_v2` + `LegacyCases` #205, T402c reply mapper): `adapters/legacy` (`CaseFile.case_v2` ↔ `Case` behind `CaseRepository`, `sync_cars` on load,
   the projection written only, a differing projection → `ContractError` + metric; flagged chats: the core owns the
   versions, legacy reads the projection), `VersionCatalogue` over `vehicle_variants` + resolver (`Source.RESOLVER`
   always confirmed), the reply mapper (`choice` → `button`/`text`, `edit_field` leaves the subgraph, unknown ids read
