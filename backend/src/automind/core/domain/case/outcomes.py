@@ -72,3 +72,27 @@ class AnswerIgnored(BaseModel):
 
 
 AnswerOutcome = VersionsConfirmed | VersionsSkipped | CarDropped | NeedsReading | AnswerIgnored
+
+
+# --- Case.sync_cars ----------------------------------------------------------------------------------------------
+class CarsSynced(BaseModel):
+    """What taking the cars from the reading changed; all empty: nothing (the case is returned as it was)."""
+
+    model_config = FROZEN
+    kind: Literal["synced"] = "synced"
+    added: tuple[CarKey, ...] = ()
+    removed: tuple[CarKey, ...] = ()
+    reidentified: tuple[CarKey, ...] = ()
+    closed: QuestionId | None = None  # the open question, closed because it offered a removed or reidentified car
+
+
+class TooManyCars(BaseModel):
+    """The reading has more cars than a case holds: nothing changed (the person is asked to choose)."""
+
+    model_config = FROZEN
+    kind: Literal["too_many_cars"] = "too_many_cars"
+    count: int
+    limit: int
+
+
+SyncOutcome = CarsSynced | TooManyCars

@@ -13,7 +13,7 @@ from typing import Any, Self
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from automind.core.domain.case.answers import ConfirmAll, FreeText, PickVariant, RemoveCar, Skip, VersionsAnswer
-from automind.core.domain.case.car import Car
+from automind.core.domain.case.car import Car, CarIdentity
 from automind.core.domain.case.decisions import VersionFacts, VersionVerdict
 from automind.core.domain.case.events import (
     CarRemoved,
@@ -27,13 +27,17 @@ from automind.core.domain.case.outcomes import (
     AnswerIgnored,
     AnswerOutcome,
     CarDropped,
+    CarsSynced,
     NeedsReading,
     ProposeOutcome,
+    SyncOutcome,
+    TooManyCars,
     VersionsConfirmed,
     VersionsProposed,
     VersionsSkipped,
 )
 from automind.core.domain.case.question import OpenQuestion, VersionsQuestion
+from automind.core.domain.case.syncing import confirmable, confirmed_car, sync_events, synced
 from automind.core.domain.case.variant import Lookup
 from automind.core.domain.case.version import Proposed, confirm, pick, reject
 from automind.core.domain.case.versioning import Sorted, apply_verdict, facts, offered, variant_of
@@ -88,12 +92,36 @@ class Case(BaseModel):
         Called by the repository only, after its revision check passed."""
         return self._next(revision=self.revision + 1, events=()), self.events
 
-    # --- versions: what the rule table decides on ---------------------------------------------------------------
+    # --- cars from the reading (legacy until S3); the intake card's yes (legacy until S2, through app) --------
+    def sync_cars(self, identities: tuple[CarIdentity, ...]) -> tuple[Case, SyncOutcome]:
+        """The cars as the reading has them (`syncing.synced`; a car that `resets` is reidentified). The open question
+        closes when it offers a car that left or was reidentified. More than MAX_CARS: TooManyCars, nothing changed."""
+        if len(identities) > MAX_CARS:
+            return self, TooManyCars(count=len(identities), limit=MAX_CARS)
+        cars, change = synced(self.cars, identities)
+        if cars == self.cars:
+            return self, CarsSynced()
+        q = self.question
+        closed = q.id if q and {*change.removed, *change.reidentified}.intersection(q.cars()) else None
+        events = [*sync_events(change), *([QuestionClosed(question=closed)] if closed else [])]
+        nxt = self._next(cars=cars, question=None if closed else q, events=(*self.events, *events))
+        return nxt, change.model_copy(update={"closed": closed})
+
+    def confirm_cars(self) -> tuple[Case, VersionsConfirmed]:
+        """Every Proposed and AutoMatched version confirmed (basis kept), no other; an open question closes."""
+        done = {c.key: confirmed_car(c) for c in self.cars if confirmable(c)}
+        if not done:
+            return self, VersionsConfirmed(cars=())
+        cars = tuple(done[c.key][0] if c.key in done else c for c in self.cars)
+        closed = [QuestionClosed(question=self.question.id)] if self.question else []
+        events = (*self.events, *(event for _, event in done.values()), *closed)
+        return self._next(cars=cars, question=None, events=events), VersionsConfirmed(cars=tuple(done))
+
     def version_facts(self, lookups: Mapping[CarKey, Lookup]) -> tuple[VersionFacts, ...]:
         """The facts of the version table, one per looked-up car."""
         return tuple(facts(self.car(key), lookup) for key, lookup in lookups.items())
 
-    # --- versions: propose ----------------------------------------------------------------------------------
+    # --- versions: the table's facts, propose ---------------------------------------------------------------
     def propose_versions(
         self, lookups: Mapping[CarKey, Lookup], verdicts: Mapping[CarKey, VersionVerdict]
     ) -> tuple[Case, ProposeOutcome]:

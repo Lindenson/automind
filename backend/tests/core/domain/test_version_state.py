@@ -24,14 +24,16 @@ TRANSITIONS = {
     "pick_b": lambda s: v.pick(s, B),
     "reject": lambda s: v.reject(s),
     "mark_unknown": lambda s: v.mark_unknown(s, ()),
+    "reopen": lambda s: v.reopen(s),
+    "reidentify": lambda s: v.reidentify(s),
 }
-#            state            propose auto   confirm pick_b reject unknown
+#            state            propose auto   confirm pick_b reject unknown reopen reidentify
 ALLOWED = {
-    "unresolved": (True, True, False, False, False, True),
-    "proposed": (True, False, True, True, True, True),
-    "auto_matched": (True, False, True, False, False, False),
-    "confirmed": (False, False, False, False, False, False),
-    "unknown_model": (False, False, False, False, False, False),
+    "unresolved": (True, True, False, False, False, True, False, True),
+    "proposed": (True, False, True, True, True, True, False, True),
+    "auto_matched": (True, False, True, False, False, False, False, True),
+    "confirmed": (False, False, False, False, False, False, False, True),
+    "unknown_model": (False, False, False, False, False, False, True, True),
 }
 
 
@@ -56,3 +58,8 @@ def test_pick_is_stated_and_only_among_offered() -> None:
     assert v.pick(STATES["proposed"], B) == Confirmed(variant=B, basis=Basis.STATED)
     with pytest.raises(InvalidTransition):
         v.pick(STATES["proposed"], variant("never-offered"))
+
+
+@pytest.mark.parametrize("state", STATES)
+def test_reidentify_forgets_everything_about_the_version(state: str) -> None:
+    assert v.reidentify(STATES[state]) == Unresolved()

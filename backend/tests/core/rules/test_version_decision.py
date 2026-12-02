@@ -30,7 +30,9 @@ def facts(
 GOLDEN = {
     "settled-confirmed": (facts(state="confirmed", candidates=3), K.KEEP),
     "settled-auto": (facts(state="auto_matched"), K.KEEP),
+    "unknown-now-found": (facts(state="unknown_model"), K.AUTO_ACCEPT),
     "settled-unknown": (facts(state="unknown_model", lookup="not_found", candidates=0), K.KEEP),
+    "all-rejected": (facts(lookup="all_rejected", candidates=0, in_catalog=False), K.KEEP),
     "asked-again": (facts(state="proposed", lookup="not_found", candidates=0), K.PROPOSE),
     "no-such-model": (facts(lookup="not_found", candidates=0, in_catalog=False), K.ASK_MODEL),
     "wrong-generation": (facts(lookup="wrong_generation", candidates=0, in_catalog=False), K.ASK_GENERATION),
@@ -61,7 +63,7 @@ def all_fact_sets() -> list[VersionFacts]:
     out = []
     for state, lookup, n, used, cat in itertools.product(
         ["unresolved", "proposed", "auto_matched", "confirmed", "unknown_model"],
-        ["found", "not_found", "wrong_generation"],
+        ["found", "not_found", "wrong_generation", "all_rejected"],
         [0, 1, 2, 5],
         [False, True],
         [False, True],
@@ -75,11 +77,14 @@ def all_fact_sets() -> list[VersionFacts]:
 def legacy(f: VersionFacts) -> VersionVerdict:
     """The behaviour being replaced: `dialog/policy/rules/confirm.needs_confirmation` deciding which cars go to
     `prepare_variants`, then `prepare_variants` (catalogue → resolver → GenerationMismatch / UnknownModel)."""
-    if f.state in ("confirmed", "auto_matched", "unknown_model"):
+    if f.lookup == "all_rejected":  # legacy's S0 path never filters rejections: it sees the one rejected version
+        f = facts(f.state, "found", 1, f.used, in_catalog=True)
+    needs = f.candidates != 1 or f.used or not f.in_catalog
+    # legacy `auto_resolve` does not exclude UNKNOWN_MODEL: its only fitting new car is taken (owner, 2026-12-01)
+    if f.state in ("confirmed", "auto_matched") or (f.state == "unknown_model" and needs):
         return K.KEEP
     if f.state == "proposed":
         return K.PROPOSE  # always confirmed by the person; the earlier proposal is kept when the lookup lost it
-    needs = f.candidates != 1 or f.used or not f.in_catalog
     if not needs:
         return K.AUTO_ACCEPT  # legacy: left out of the confirmation, identified as AUTO_OK
     if f.lookup == "not_found":
@@ -89,11 +94,32 @@ def legacy(f: VersionFacts) -> VersionVerdict:
     return K.PROPOSE
 
 
-@pytest.mark.parametrize(
-    "given", all_fact_sets(), ids=lambda f: f"{f.state}-{f.lookup}-{f.candidates}-{f.used}-{f.in_catalog}"
-)
+def point_id(f: VersionFacts) -> str:
+    return f"{f.state}-{f.lookup}-{f.candidates}-{f.used}-{f.in_catalog}"
+
+
+# grid point → why the table differs from the legacy behaviour (spec 018 §G, T401); each one decided by the owner.
+# `all_rejected`: the catalogue holds one version and the person rejected it. Legacy's S0 path never filters
+# rejections, so it takes or offers that version again; the core keeps the car for a clarifying question
+# (owner 2026-12-02, row `all-rejected`; the question itself is B23, slice S1). Checked here against the copy of the
+# legacy rules and in the characterization against the real legacy code.
+REJECTED_AGAIN = "legacy offers or takes the rejected version again; the core keeps the car (row all-rejected, B23)"
+KNOWN_DIFFERENCES: dict[str, str] = {
+    "unresolved-all_rejected-0-False-False": REJECTED_AGAIN,
+    "unresolved-all_rejected-0-True-False": REJECTED_AGAIN,
+    "proposed-all_rejected-0-False-False": REJECTED_AGAIN,
+    "proposed-all_rejected-0-True-False": REJECTED_AGAIN,
+    "unknown_model-all_rejected-0-False-False": REJECTED_AGAIN,
+}
+
+
+@pytest.mark.parametrize("given", all_fact_sets(), ids=point_id)
 def test_total_and_equal_to_legacy(rules: ZenDecisionEngine, given: VersionFacts) -> None:
-    assert rules.decide(VERSION_DECISION, given).value.verdict == legacy(given)
+    table, old = rules.decide(VERSION_DECISION, given).value.verdict, legacy(given)
+    if point_id(given) in KNOWN_DIFFERENCES:
+        assert table != old, f"listed as a difference but equal: {point_id(given)}"
+    else:
+        assert table == old, f"{point_id(given)}: table {table}, legacy {old}"
 
 
 def fixture_table(resource: str) -> DecisionTable[VersionFacts, VersionDecision]:

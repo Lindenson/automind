@@ -7,7 +7,8 @@ The legacy decision for one car is three steps of today's turn, run here as they
 
 A grid point becomes a `CaseCar` and an `Assessment` (the facts the table reads); the resolver and the catalogue are
 stubbed at the node's module, nothing else is. The legacy outcome is read back from the case and the node's output.
-Intended differences are listed in `KNOWN_DIFFERENCES`, each with the reason; every other point must be equal.
+Intended differences are listed in `KNOWN_DIFFERENCES` (one list with the rules test), each with the reason; every
+other point must be equal.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.domain.case import VersionFacts, VersionVerdict
 from automind.core.features.version_confirmation.rules import VERSION_DECISION
 from automind.core.kernel import CarKey
-from tests.core.rules.test_version_decision import all_fact_sets
+from tests.core.rules.test_version_decision import KNOWN_DIFFERENCES, all_fact_sets, point_id
 
 K = VersionVerdict
 KEY = "car#1"
@@ -47,18 +48,6 @@ RESOLUTION = {
     "auto_matched": "AUTO_OK",
     "confirmed": "CONFIRMED",
     "unknown_model": "UNKNOWN_MODEL",
-}
-
-
-def point_id(f: VersionFacts) -> str:
-    return f"{f.state}-{f.lookup}-{f.candidates}-{f.used}-{f.in_catalog}"
-
-
-# grid point → why the core differs from the legacy outcome (spec 018 §G, T401). Each one is decided by the owner.
-KNOWN_DIFFERENCES: dict[str, str] = {
-    # owner 2026-12-01: the legacy outcome is right (the catalogue learned the model: take the only fitting version
-    # of a new car); the table gets the row `unknown-now-found` in the owner's PR, which also removes this entry.
-    "unknown_model-found-1-False-True": "table keeps the unknown model; legacy auto-accepts (table fix pending)",
 }
 
 
@@ -100,6 +89,8 @@ def car_of(f: VersionFacts) -> CaseCar:
 def assessment_of(f: VersionFacts) -> Assessment:
     """What the car-checked stage hands the policy: catalogue rows only when the version comes from the catalogue;
     `ambiguous` = more than one row fits (the legacy `rank` decides by margin; the table reads the count)."""
+    if f.lookup == "all_rejected":  # the one catalogue version is the rejected one: legacy does not know that
+        return Assessment(state=CarState(in_catalog=True, ambiguous=False), candidates=[row(0)])
     rows = [row(i) for i in range(f.candidates)] if f.lookup == "found" and f.in_catalog else []
     return Assessment(state=CarState(in_catalog=bool(rows), ambiguous=len(rows) > 1), candidates=rows)
 

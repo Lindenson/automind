@@ -20,7 +20,7 @@ class VersionFacts(BaseModel):
 
     car: CarKey
     state: str  # the car's version state kind: unresolved, proposed, auto_matched, confirmed, unknown_model
-    lookup: str  # found, not_found, wrong_generation
+    lookup: str  # found, not_found, wrong_generation, all_rejected
     candidates: int  # versions that fit (0 unless found)
     used: bool
     in_catalog: bool  # the versions come from the curated catalogue (not a resolver)
