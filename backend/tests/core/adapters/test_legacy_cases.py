@@ -1,0 +1,238 @@
+"""`LegacyCases`, the bridge behind `CaseRepository` (spec 018 §G5, T402): the core's case stored whole in
+`CaseFile.case_v2`, the cars synced from the legacy reading on load, the projection for legacy code only written
+(LIVE) and compared on load — a difference is counted, and in LIVE mode it is a `ContractError`."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import pytest
+from prometheus_client import REGISTRY
+
+from automind.chat.application.ports import VersionConflict as FileConflict
+from automind.chat.domain.case import CaseCar, CaseFile, Constraints, Pending
+from automind.chat.domain.identification.rejection import Rejection, RejectLevel
+from automind.core.adapters.legacy import LegacyCases, Mode
+from automind.core.adapters.legacy.identities import identity
+from automind.core.domain.case import (
+    Aspect,
+    Basis,
+    Case,
+    Condition,
+    ConfirmAll,
+    Confirmed,
+    DomainEvent,
+    NamedVersion,
+    NotFound,
+    Proposed,
+    Rejected,
+    UnknownModel,
+    Unresolved,
+    VersionVerdict,
+)
+from automind.core.kernel import CarKey, CaseId, ContractError
+from automind.core.ports import VersionConflict
+from tests.core.conftest import found
+
+CHAT = CaseId("chat-1")
+CAR = CarKey("car1")
+
+
+class Files:
+    """The chat's case file as the turn context keeps it: one record, a version per save."""
+
+    def __init__(self, *cars: CaseCar) -> None:
+        self.data = CaseFile(cars=list(cars)).model_dump(mode="json")
+        self.version, self.conflict = 1, False
+
+    async def case(self) -> CaseFile:
+        return CaseFile.model_validate(self.data)
+
+    async def save_case(self, case: CaseFile, changes: list[str], *, publish: bool = True) -> int:
+        if self.conflict:
+            raise FileConflict(self.version + 1)
+        self.data, self.version = case.model_dump(mode="json"), self.version + 1
+        return self.version
+
+    def legacy_writes(self, change: Callable[[CaseFile], None]) -> None:
+        """A legacy node changes the file and saves it."""
+        file = CaseFile.model_validate(self.data)
+        change(file)
+        self.data, self.version = file.model_dump(mode="json"), self.version + 1
+
+    def car(self) -> CaseCar:
+        return CaseFile.model_validate(self.data).car(CAR)
+
+
+def tucson(**facts: str) -> CaseCar:
+    return CaseCar(key=CAR, request_text="tucson", make="Hyundai", model=facts.get("model", "Tucson"))
+
+
+class Bridge:
+    def __init__(self, files: Files, mode: Mode = Mode.LIVE) -> None:
+        self.published: list[DomainEvent] = []
+        self.cases = LegacyCases(CHAT, files, mode, self._publish)
+
+    async def _publish(self, event: DomainEvent) -> None:
+        self.published.append(event)
+
+    async def proposed(self) -> Case:
+        """The case loaded, the Tucson proposed (versions a, b), saved."""
+        case = await self.cases.load(CHAT)
+        case, _ = case.propose_versions({CAR: found("a", "b")}, {CAR: VersionVerdict.PROPOSE})
+        return await self.cases.save(case)
+
+
+def differs(mode: Mode) -> float:
+    return REGISTRY.get_sample_value("automind_core_projection_differs_total", {"mode": mode.value}) or 0.0
+
+
+async def test_a_file_without_case_v2_starts_an_empty_case_synced_from_the_reading() -> None:
+    unknown = CaseCar(key="car2", request_text="something red")
+    case = await Bridge(Files(tucson(), unknown)).cases.load(CHAT)
+    assert [(c.key, c.model, c.version) for c in case.cars] == [(CAR, "Tucson", Unresolved())]
+    assert case.revision == 0
+
+
+async def test_a_save_stores_the_case_and_writes_the_projection() -> None:
+    files = Files(tucson())
+    bridge = Bridge(files)
+    saved = await bridge.proposed()
+    assert saved.revision == 1 and not saved.events
+    legacy = files.car()
+    assert (legacy.resolution, legacy.variant_id, legacy.label) == ("PROPOSED", "a", "A")
+    pending = CaseFile.model_validate(files.data).pending
+    assert pending is not None and pending.kind == "CONFIRM_VARIANTS"
+    options = pending.items[0]["options"]
+    assert isinstance(options, list) and [o["id"] for o in options] == ["option:car1:a", "option:car1:b"]
+    assert [e.kind for e in bridge.published] == ["car_added", "version_proposed", "question_opened"]
+
+
+async def test_the_stored_case_comes_back_whole() -> None:
+    files = Files(tucson())
+    saved = await Bridge(files).proposed()
+    loaded = await Bridge(files).cases.load(CHAT)
+    assert loaded == saved
+    assert isinstance(loaded.car(CAR).version, Proposed) and loaded.car(CAR).version.alternatives
+
+
+async def test_a_confirmed_choice_for_me_and_a_closed_question_are_projected() -> None:
+    files = Files(tucson())
+    bridge = Bridge(files)
+    case = await bridge.proposed()
+    assert case.question is not None
+    case, _ = case.answer_versions(case.question.id, ConfirmAll(chosen_for_me=True))
+    await bridge.cases.save(case)
+    legacy = files.car()
+    assert (legacy.resolution, legacy.chosen_for_me) == ("CONFIRMED", True)
+    assert CaseFile.model_validate(files.data).pending is None
+    assert (await bridge.cases.load(CHAT)).car(CAR).version == Confirmed(variant=found("a").best, basis=Basis.ASSUMED)
+
+
+async def test_an_unknown_model_is_projected_with_the_closest_models() -> None:
+    files = Files(tucson())
+    bridge = Bridge(files)
+    case = await bridge.cases.load(CHAT)
+    case, _ = case.propose_versions({CAR: NotFound(closest=("Tucson N",))}, {CAR: VersionVerdict.ASK_MODEL})
+    await bridge.cases.save(case)
+    assert (await bridge.cases.load(CHAT)).car(CAR).version == UnknownModel(closest=("Tucson N",))
+    assert (files.car().resolution, files.car().alternatives) == ("UNKNOWN_MODEL", [{"model": "Tucson N"}])
+
+
+async def test_a_pending_of_another_kind_is_left_alone() -> None:
+    files = Files(tucson())
+    files.legacy_writes(lambda f: setattr(f, "pending", Pending(kind="CONFIRM_COST")))
+    bridge = Bridge(files)
+    case = await bridge.cases.load(CHAT)
+    case, _ = case.propose_versions({CAR: found("a")}, {CAR: VersionVerdict.AUTO_ACCEPT})
+    await bridge.cases.save(case)
+    pending = CaseFile.model_validate(files.data).pending
+    assert pending is not None and pending.kind == "CONFIRM_COST"
+
+
+async def test_live_a_legacy_writer_of_the_version_is_a_contract_error() -> None:
+    files = Files(tucson())
+    await Bridge(files).proposed()
+    files.legacy_writes(lambda f: setattr(f.car(CAR), "resolution", "CONFIRMED"))
+    before = differs(Mode.LIVE)
+    with pytest.raises(ContractError, match="PROPOSED"):
+        await Bridge(files).cases.load(CHAT)
+    assert differs(Mode.LIVE) == before + 1
+
+
+async def test_live_a_pending_dropped_by_legacy_is_a_contract_error() -> None:
+    files = Files(tucson())
+    await Bridge(files).proposed()
+    files.legacy_writes(lambda f: setattr(f, "pending", None))
+    with pytest.raises(ContractError, match="pending"):
+        await Bridge(files).cases.load(CHAT)
+
+
+async def test_a_reidentified_car_is_not_checked_and_its_version_is_reset() -> None:
+    files = Files(tucson())
+    await Bridge(files).proposed()
+
+    def another_model(f: CaseFile) -> None:
+        f.cars = [tucson(model="Santa Fe")]
+        f.pending = None
+
+    files.legacy_writes(another_model)
+    case = await Bridge(files).cases.load(CHAT)
+    assert (case.car(CAR).model, case.car(CAR).version, case.question) == ("Santa Fe", Unresolved(), None)
+
+
+async def test_shadow_keeps_the_legacy_fields_and_only_counts_a_difference() -> None:
+    files = Files(tucson())
+    await Bridge(files, Mode.SHADOW).proposed()
+    assert (files.car().resolution, CaseFile.model_validate(files.data).pending) == ("UNRESOLVED", None)
+    before = differs(Mode.SHADOW)
+    loaded = await Bridge(files, Mode.SHADOW).cases.load(CHAT)
+    assert isinstance(loaded.car(CAR).version, Proposed)
+    assert differs(Mode.SHADOW) == before + 1
+
+
+async def test_a_stale_case_is_a_version_conflict() -> None:
+    files = Files(tucson())
+    bridge = Bridge(files)
+    stale = await bridge.cases.load(CHAT)
+    await bridge.proposed()
+    with pytest.raises(VersionConflict):
+        await bridge.cases.save(stale)
+
+
+async def test_a_file_saved_meanwhile_is_a_version_conflict() -> None:
+    files = Files(tucson())
+    bridge = Bridge(files)
+    case = await bridge.cases.load(CHAT)
+    files.conflict = True
+    with pytest.raises(VersionConflict):
+        await bridge.cases.save(case)
+
+
+async def test_another_chat_is_unknown() -> None:
+    with pytest.raises(KeyError):
+        await Bridge(Files(tucson())).cases.load(CaseId("chat-2"))
+
+
+def test_the_identity_of_a_legacy_car_carries_its_hints_and_rejections() -> None:
+    car = CaseCar(
+        key=CAR,
+        request_text="",
+        make="Kia",
+        model="Sportage",
+        condition="USED",
+        constraints=Constraints(
+            generation_hint="NQ5",
+            trim_hint="GT-Line",
+            gearbox_hint="automatic",
+            drive_hint="AWD",
+            version_hint="1.6 T-GDi",
+        ),
+        identity_rejected=[Rejection(level=RejectLevel.ENGINE, value="2.0 CRDi")],
+    )
+    got = identity(car)
+    assert got.condition is Condition.USED
+    assert got.named == NamedVersion(
+        generation="NQ5", trim="GT-Line", gearbox="automatic", drive="AWD", version="1.6 T-GDi"
+    )
+    assert got.rejected == (Rejected(aspect=Aspect.ENGINE, value="2.0 CRDi"),)

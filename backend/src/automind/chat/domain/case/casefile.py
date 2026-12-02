@@ -21,6 +21,7 @@ from automind.chat.domain.case.enums import (
     Usage,
 )
 from automind.chat.domain.case.person import Budget, Needs, Priority, Profile, Rates, RunningLimit, StatedEnergy
+from automind.core.domain.case import Case
 
 
 class RaceSettings(BaseModel):
@@ -113,6 +114,9 @@ class CaseFile(BaseModel):
     basis: dict[str, ProfileBasis] = Field(default_factory=dict)
     ownership_years: int | None = Field(default=None, ge=1, le=20)
     stated_energy: list[StatedEnergy] = Field(default_factory=list)  # the user's own consumption figures
+    # spec 018 §G5: the core's case of a chat flagged for a slice, stored whole; the version fields of the cars and
+    # a CONFIRM_VARIANTS pending are then its projection, written by the bridge only (core.adapters.legacy)
+    case_v2: Case | None = None
 
     @model_validator(mode="after")
     def _legacy_basis(self) -> CaseFile:
