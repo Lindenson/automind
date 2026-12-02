@@ -10,7 +10,16 @@ from automind.core.domain.case.events import DomainEvent, ModelUnknown, VersionA
 from automind.core.domain.case.outcomes import NothingToPropose
 from automind.core.domain.case.question import VersionChoice, VersionsQuestion
 from automind.core.domain.case.variant import Found, Lookup, NotFound, Source, VariantRef
-from automind.core.domain.case.version import Basis, Proposed, auto_match, mark_unknown, propose
+from automind.core.domain.case.version import (
+    Basis,
+    Proposed,
+    UnknownModel,
+    VersionState,
+    auto_match,
+    mark_unknown,
+    propose,
+    reopen,
+)
 from automind.core.kernel import CarKey, InvariantViolated
 
 ALTERNATIVES = 2  # versions offered besides the proposal
@@ -49,9 +58,15 @@ def apply_verdict(car: Car, lookup: Lookup, verdict: VersionVerdict, out: Sorted
             best = require_found(lookup, verdict).best
             out.accepted.append(car.key)
             event = VersionAccepted(car=car.key, variant=best.id, confirmed=False)
-            return car.model_copy(update={"version": auto_match(car.version, best)}), [event]
+            return car.model_copy(update={"version": auto_match(looked_up_again(car.version), best)}), [event]
         case VersionVerdict.PROPOSE:
             return propose_car(car, lookup.variants if isinstance(lookup, Found) else (), out)
+
+
+def looked_up_again(state: VersionState) -> VersionState:
+    """An unknown model the catalogue now knows is looked up afresh (row `unknown-now-found`, and any verdict that
+    proposes or takes a version of it)."""
+    return reopen(state) if isinstance(state, UnknownModel) else state
 
 
 def propose_car(car: Car, looked_up: tuple[VariantRef, ...], out: Sorted) -> tuple[Car, list[DomainEvent]]:
@@ -59,7 +74,7 @@ def propose_car(car: Car, looked_up: tuple[VariantRef, ...], out: Sorted) -> tup
     if not variants:
         raise InvariantViolated(f"{car.key}: nothing to propose (no version found, none proposed before)")
     basis = Basis.STATED if car.stated_version else Basis.LOOKED_UP
-    state = propose(car.version, variants[0], variants[1 : 1 + ALTERNATIVES], basis)
+    state = propose(looked_up_again(car.version), variants[0], variants[1 : 1 + ALTERNATIVES], basis)
     out.choices.append(VersionChoice(car=car.key, proposed=state.variant, alternatives=state.alternatives))
     return car.model_copy(update={"version": state}), [VersionProposed(car=car.key, variant=state.variant.id)]
 

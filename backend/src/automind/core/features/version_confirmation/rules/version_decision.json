@@ -76,10 +76,30 @@
             "verdict": "\"keep\""
           },
           {
+            "_id": "unknown-now-found",
+            "_description": "the catalogue now knows the unknown model: one new car fits, take it",
+            "state": "\"unknown_model\"",
+            "lookup": "",
+            "candidates": "1",
+            "used": "false",
+            "in_catalog": "true",
+            "verdict": "\"auto_accept\""
+          },
+          {
             "_id": "settled-unknown",
             "_description": "an unknown model is asked as a question, never proposed",
             "state": "\"unknown_model\"",
             "lookup": "",
+            "candidates": "",
+            "used": "",
+            "in_catalog": "",
+            "verdict": "\"keep\""
+          },
+          {
+            "_id": "all-rejected",
+            "_description": "the person rejected every version: nothing to offer, the car waits for a clarifying question (B23, S1)",
+            "state": "",
+            "lookup": "\"all_rejected\"",
             "candidates": "",
             "used": "",
             "in_catalog": "",

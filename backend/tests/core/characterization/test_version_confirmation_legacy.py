@@ -55,10 +55,16 @@ def point_id(f: VersionFacts) -> str:
 
 
 # grid point → why the core differs from the legacy outcome (spec 018 §G, T401). Each one is decided by the owner.
+# `all_rejected`: the catalogue holds one version and the person rejected it. Legacy's S0 path never filters
+# rejections, so it takes or offers that version again; the core keeps the car for a clarifying question
+# (owner 2026-12-02, table row `all-rejected`; the question itself is B23, slice S1).
+REJECTED_AGAIN = "legacy offers or takes the rejected version again; the core keeps the car (row all-rejected, B23)"
 KNOWN_DIFFERENCES: dict[str, str] = {
-    # owner 2026-12-01: the legacy outcome is right (the catalogue learned the model: take the only fitting version
-    # of a new car); the table gets the row `unknown-now-found` in the owner's PR, which also removes this entry.
-    "unknown_model-found-1-False-True": "table keeps the unknown model; legacy auto-accepts (table fix pending)",
+    "unresolved-all_rejected-0-False-False": REJECTED_AGAIN,
+    "unresolved-all_rejected-0-True-False": REJECTED_AGAIN,
+    "proposed-all_rejected-0-False-False": REJECTED_AGAIN,
+    "proposed-all_rejected-0-True-False": REJECTED_AGAIN,
+    "unknown_model-all_rejected-0-False-False": REJECTED_AGAIN,
 }
 
 
@@ -100,6 +106,8 @@ def car_of(f: VersionFacts) -> CaseCar:
 def assessment_of(f: VersionFacts) -> Assessment:
     """What the car-checked stage hands the policy: catalogue rows only when the version comes from the catalogue;
     `ambiguous` = more than one row fits (the legacy `rank` decides by margin; the table reads the count)."""
+    if f.lookup == "all_rejected":  # the one catalogue version is the rejected one: legacy does not know that
+        return Assessment(state=CarState(in_catalog=True, ambiguous=False), candidates=[row(0)])
     rows = [row(i) for i in range(f.candidates)] if f.lookup == "found" and f.in_catalog else []
     return Assessment(state=CarState(in_catalog=bool(rows), ambiguous=len(rows) > 1), candidates=rows)
 

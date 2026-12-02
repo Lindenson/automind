@@ -30,7 +30,9 @@ def facts(
 GOLDEN = {
     "settled-confirmed": (facts(state="confirmed", candidates=3), K.KEEP),
     "settled-auto": (facts(state="auto_matched"), K.KEEP),
+    "unknown-now-found": (facts(state="unknown_model"), K.AUTO_ACCEPT),
     "settled-unknown": (facts(state="unknown_model", lookup="not_found", candidates=0), K.KEEP),
+    "all-rejected": (facts(lookup="all_rejected", candidates=0, in_catalog=False), K.KEEP),
     "asked-again": (facts(state="proposed", lookup="not_found", candidates=0), K.PROPOSE),
     "no-such-model": (facts(lookup="not_found", candidates=0, in_catalog=False), K.ASK_MODEL),
     "wrong-generation": (facts(lookup="wrong_generation", candidates=0, in_catalog=False), K.ASK_GENERATION),
@@ -61,7 +63,7 @@ def all_fact_sets() -> list[VersionFacts]:
     out = []
     for state, lookup, n, used, cat in itertools.product(
         ["unresolved", "proposed", "auto_matched", "confirmed", "unknown_model"],
-        ["found", "not_found", "wrong_generation"],
+        ["found", "not_found", "wrong_generation", "all_rejected"],
         [0, 1, 2, 5],
         [False, True],
         [False, True],
@@ -75,11 +77,15 @@ def all_fact_sets() -> list[VersionFacts]:
 def legacy(f: VersionFacts) -> VersionVerdict:
     """The behaviour being replaced: `dialog/policy/rules/confirm.needs_confirmation` deciding which cars go to
     `prepare_variants`, then `prepare_variants` (catalogue → resolver → GenerationMismatch / UnknownModel)."""
-    if f.state in ("confirmed", "auto_matched", "unknown_model"):
+    needs = f.candidates != 1 or f.used or not f.in_catalog
+    # legacy `auto_resolve` does not exclude UNKNOWN_MODEL: its only fitting new car is taken (owner, 2026-12-01).
+    # `all_rejected` is new: legacy's S0 path never filters rejections (it offers a rejected version, see the
+    # characterization's KNOWN_DIFFERENCES); the core keeps the car for a clarifying question (owner 2026-12-02, B23)
+    settled = f.state in ("confirmed", "auto_matched") or f.lookup == "all_rejected"
+    if settled or (f.state == "unknown_model" and needs):
         return K.KEEP
     if f.state == "proposed":
         return K.PROPOSE  # always confirmed by the person; the earlier proposal is kept when the lookup lost it
-    needs = f.candidates != 1 or f.used or not f.in_catalog
     if not needs:
         return K.AUTO_ACCEPT  # legacy: left out of the confirmation, identified as AUTO_OK
     if f.lookup == "not_found":

@@ -372,199 +372,6 @@ forbidden_modules =
     automind.observability
     automind.delivery
 
-# ---- spec 018 contexts (ADR-043), blocking from T311 -------------------------------------------------------
-[importlinter:contract:contexts-direction]
-name = Contexts call only to their right: conversation → reporting → assessment → evidence → vehicle_identity (ADR-043 rule 1)
-type = layers
-layers =
-    automind.conversation
-    automind.reporting
-    automind.assessment
-    automind.evidence
-    automind.vehicle_identity
-
-[importlinter:contract:context-layers]
-name = Inside a context: api_types ← domain ← application ← api / infrastructure (ADR-043 rule 3)
-type = layers
-containers =
-    automind.conversation
-    automind.reporting
-    automind.assessment
-    automind.evidence
-    automind.vehicle_identity
-layers =
-    api | infrastructure
-    application
-    domain
-    api_types
-
-[importlinter:contract:conversation-through-api]
-name = Other contexts and delivery reach conversation only through its api / api_types (ADR-043 rule 1)
-type = forbidden
-allow_indirect_imports = True
-source_modules =
-    automind.reporting
-    automind.assessment
-    automind.evidence
-    automind.vehicle_identity
-    automind.delivery
-forbidden_modules =
-    automind.conversation.domain
-    automind.conversation.application
-    automind.conversation.infrastructure
-
-[importlinter:contract:reporting-through-api]
-name = Other contexts and delivery reach reporting only through its api / api_types (ADR-043 rule 1)
-type = forbidden
-allow_indirect_imports = True
-source_modules =
-    automind.conversation
-    automind.assessment
-    automind.evidence
-    automind.vehicle_identity
-    automind.delivery
-forbidden_modules =
-    automind.reporting.domain
-    automind.reporting.application
-    automind.reporting.infrastructure
-
-[importlinter:contract:assessment-through-api]
-name = Other contexts and delivery reach assessment only through its api / api_types (ADR-043 rule 1)
-type = forbidden
-allow_indirect_imports = True
-source_modules =
-    automind.conversation
-    automind.reporting
-    automind.evidence
-    automind.vehicle_identity
-    automind.delivery
-forbidden_modules =
-    automind.assessment.domain
-    automind.assessment.application
-    automind.assessment.infrastructure
-
-[importlinter:contract:evidence-through-api]
-name = Other contexts and delivery reach evidence only through its api / api_types (ADR-043 rule 1)
-type = forbidden
-allow_indirect_imports = True
-source_modules =
-    automind.conversation
-    automind.reporting
-    automind.assessment
-    automind.vehicle_identity
-    automind.delivery
-forbidden_modules =
-    automind.evidence.domain
-    automind.evidence.application
-    automind.evidence.infrastructure
-
-[importlinter:contract:vehicle-identity-through-api]
-name = Other contexts and delivery reach vehicle_identity only through its api / api_types (ADR-043 rule 1)
-type = forbidden
-allow_indirect_imports = True
-source_modules =
-    automind.conversation
-    automind.reporting
-    automind.assessment
-    automind.evidence
-    automind.delivery
-forbidden_modules =
-    automind.vehicle_identity.domain
-    automind.vehicle_identity.application
-    automind.vehicle_identity.infrastructure
-
-[importlinter:contract:context-domain-pure]
-name = Context domains import only shared kernel/rules/extract/trace and the stdlib; they name message keys, never render text (ADR-043 rule 3, ADR-033)
-type = forbidden
-source_modules =
-    automind.conversation.domain
-    automind.reporting.domain
-    automind.assessment.domain
-    automind.evidence.domain
-    automind.vehicle_identity.domain
-forbidden_modules =
-    automind.chat
-    automind.acquisition
-    automind.delivery
-    automind.observability
-    automind.bootstrap
-    automind.shared.contracts
-    automind.shared.infrastructure
-    automind.shared.metering
-    automind.shared.vehicle
-    automind.shared.evidence
-    automind.shared.text
-    automind.shared.provenance
-    automind.shared.research_order
-    automind.shared.messages
-    sqlalchemy
-    langgraph
-    langchain
-    langchain_core
-    fastapi
-    httpx
-    mcp
-
-[importlinter:contract:contexts-not-on-old-chat]
-name = The new contexts never import the old chat, delivery or the composition root (spec 018 D3, ADR-043 rule 5)
-type = forbidden
-source_modules =
-    automind.conversation
-    automind.reporting
-    automind.assessment
-    automind.evidence
-    automind.vehicle_identity
-forbidden_modules =
-    automind.chat
-    automind.delivery
-    automind.bootstrap
-
-[importlinter:contract:contexts-acquisition-via-evidence]
-name = Only evidence.infrastructure may import acquisition, and only its api (ADR-043 rule 6; narrowed to the adapter at F4a)
-type = forbidden
-source_modules =
-    automind.conversation
-    automind.reporting
-    automind.assessment
-    automind.vehicle_identity
-    automind.evidence.api
-    automind.evidence.api_types
-    automind.evidence.domain
-    automind.evidence.application
-forbidden_modules =
-    automind.acquisition
-
-[importlinter:contract:evidence-acquisition-api-only]
-name = evidence reaches acquisition only through automind.acquisition.api (spec 018 §A)
-type = forbidden
-allow_indirect_imports = True
-source_modules =
-    automind.evidence
-forbidden_modules =
-    automind.acquisition.admin_api
-    automind.acquisition.agents
-    automind.acquisition.backend
-    automind.acquisition.car_data
-    automind.acquisition.catalogue
-    automind.acquisition.domain
-    automind.acquisition.drift
-    automind.acquisition.engine
-    automind.acquisition.facade
-    automind.acquisition.gates
-    automind.acquisition.gold
-    automind.acquisition.identity_readers
-    automind.acquisition.infrastructure
-    automind.acquisition.parsing
-    automind.acquisition.pipeline
-    automind.acquisition.ports
-    automind.acquisition.read
-    automind.acquisition.recheck
-    automind.acquisition.registry
-    automind.acquisition.replay
-    automind.acquisition.reputation
-    automind.acquisition.snapshots
-    automind.acquisition.worker
-
 [importlinter:contract:shared-kernel-pure]
 name = The shared kernel imports only the standard library and itself (spec 018 T312, ADR-043)
 type = forbidden
@@ -581,11 +388,6 @@ forbidden_modules =
     automind.shared.research_order
     automind.shared.text
     automind.shared.vehicle
-    automind.conversation
-    automind.vehicle_identity
-    automind.evidence
-    automind.assessment
-    automind.reporting
     automind.bootstrap
     pydantic
     sqlalchemy
@@ -609,11 +411,6 @@ forbidden_modules =
     automind.shared.research_order
     automind.shared.text
     automind.shared.vehicle
-    automind.conversation
-    automind.vehicle_identity
-    automind.evidence
-    automind.assessment
-    automind.reporting
     automind.bootstrap
     pydantic
     sqlalchemy
@@ -639,11 +436,6 @@ forbidden_modules =
     automind.shared.research_order
     automind.shared.text
     automind.shared.vehicle
-    automind.conversation
-    automind.vehicle_identity
-    automind.evidence
-    automind.assessment
-    automind.reporting
     automind.bootstrap
     pydantic
     sqlalchemy

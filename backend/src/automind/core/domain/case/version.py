@@ -7,7 +7,11 @@ tests/architecture/test_single_owner.py).
         │  └──auto_match──► AutoMatched ──confirm──► Confirmed
         │                     │
         └──────reject─────────┘ (Proposed only)
-    Unresolved ──mark_unknown──► UnknownModel ──(the person names another model)──► Unresolved
+    Unresolved / Proposed ──mark_unknown──► UnknownModel ──reopen──► Unresolved
+    any state ──reidentify──► Unresolved   (the car itself changed: make, model or condition)
+
+`reopen`: the unknown model is looked up again (the catalogue learned it). `reidentify`: the version belonged to a
+car the person no longer means, so nothing of it is kept.
 """
 
 from __future__ import annotations
@@ -114,3 +118,15 @@ def mark_unknown(s: VersionState, closest: tuple[str, ...]) -> UnknownModel:
     if not isinstance(s, Unresolved | Proposed):
         raise InvalidTransition("version", s.kind, "unknown_model")
     return UnknownModel(closest=closest)
+
+
+def reopen(s: VersionState) -> Unresolved:
+    """Look the unknown model up again (the catalogue may know it now). Allowed from UnknownModel only."""
+    if not isinstance(s, UnknownModel):
+        raise InvalidTransition("version", s.kind, "unresolved")
+    return Unresolved()
+
+
+def reidentify(s: VersionState) -> Unresolved:
+    """The car changed (make, model or condition): its version is unknown again. Allowed from every state."""
+    return Unresolved()

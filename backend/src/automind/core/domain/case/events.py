@@ -42,6 +42,22 @@ class ModelUnknown(BaseModel):
     car: CarKey
 
 
+class CarAdded(BaseModel):
+    """The reading named a new car: it joins the case unresolved."""
+
+    model_config = FROZEN
+    kind: Literal["car_added"] = "car_added"
+    car: CarKey
+
+
+class CarReidentified(BaseModel):
+    """The car's make, model or condition changed: its version was reset."""
+
+    model_config = FROZEN
+    kind: Literal["car_reidentified"] = "car_reidentified"
+    car: CarKey
+
+
 class CarRemoved(BaseModel):
     model_config = FROZEN
     kind: Literal["car_removed"] = "car_removed"
@@ -61,5 +77,13 @@ class QuestionClosed(BaseModel):
 
 
 DomainEvent = (
-    VersionProposed | VersionAccepted | VersionDropped | ModelUnknown | CarRemoved | QuestionOpened | QuestionClosed
+    VersionProposed
+    | VersionAccepted
+    | VersionDropped
+    | ModelUnknown
+    | CarAdded
+    | CarReidentified
+    | CarRemoved
+    | QuestionOpened
+    | QuestionClosed
 )

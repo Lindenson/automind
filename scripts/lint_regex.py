@@ -25,7 +25,7 @@ from collections.abc import Iterator
 from re import _constants as C  # noqa: N812 - the parser's opcode names
 from re import _parser as P  # noqa: N812
 
-PACKAGES = ["automind.shared.extract", "automind.conversation.domain.extractors", "automind.vehicle_identity.domain"]
+PACKAGES = ["automind.shared.extract"]
 
 PROBES = (
     [chr(c) for c in range(0x20, 0x7F)]

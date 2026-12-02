@@ -240,6 +240,29 @@ The live graph runs on the flat `TurnState`; the core's graph on `TurnBoard`. Ea
    and writes back. For chats **with** the slice's flag the core owns the slice's data (for S0: the versions) and
    legacy code only reads the projection — one writer (G3 of SPEC.md). For chats **without** the flag the legacy code
    keeps writing (`resolution` for S0) as today; the bridge is one-way only for flagged chats.
+   **Storage (decided 2026-12-02):** a flagged chat's `Case` is stored whole in a typed field `case_v2` of
+   `CaseFile` (one record, one revision, no DB migration). The projection for legacy code (`resolution`,
+   `variant_id`, `label`, `alternatives`, `chosen_for_me`, `pending` of kind `CONFIRM_VARIANTS`) is only written by
+   the bridge, never read back into `Case`; a projection that differs from `case_v2` at load is a `ContractError`
+   and a metric (a legacy writer the flag missed). A `Case` is never built from an old `CaseFile`: the flag is set at
+   chat creation, so a flagged chat has `case_v2` from its first turn. After the legacy path is deleted, `case_v2`
+   moves to its own table.
+   **Who a car is stays legacy's until S3:** the bridge hands make, model, condition, what was named about the
+   version and what was rejected (`CarIdentity`) to `Case.sync_cars` on every load. A changed make or model, new ↔
+   used (unknown → new or used is not a change), another named version or another rejection reidentifies the car
+   (its version reset); more than three cars is `TooManyCars`, nothing changed. `VersionCatalogue` leaves out the
+   versions the person rejected on every aspect its adapter can match, VERSION always (the real adapter of T402
+   matches all aspects); when every version is rejected the lookup is `AllRejected` and the table keeps the car
+   (row `all-rejected`; the clarifying question is B23, S1). Until S1 a new hint resets even a confirmed version (the
+   shadow metric of T403 counts it); in S1 `VariantRef` gets the version's attributes and a confirmed version is
+   reset only when a hint contradicts it.
+   **The other legacy writers of the version (decided 2026-12-02):** `revalidation` does not run in flagged chats
+   until S5 (a metric counts how often it fires in unflagged ones); the intake card's yes calls
+   `Case.confirm_cars()` through `app` (Proposed and AutoMatched only, never Unresolved); a typed yes / no on the
+   versions card goes to `AnswerVersions`. The identification ladder (spec 008: `open_world`, `intake/pick.py`) is
+   the second way to a version, so **the S0 flag is switched on together with S1**; until then S0 runs in
+   **shadow** on new chats: the core decides beside legacy, legacy stays the writer, and a metric counts the
+   differences (verdict per car, card offered or not).
 3. **A reply mapper on entry.** The client resumes with `{"choice", "text", "request_id"}`
    (`delivery/web/ws.py:257`); `LangGraphWait` expects `{"button"}` or `{"text"}`. The old versions card sends
    `option:<car>:<id>`, `remove:<car>` and `choose` — the same ids as the etalon (`choose` = take the proposal for
@@ -252,3 +275,10 @@ The live graph runs on the flat `TurnState`; the core's graph on `TurnBoard`. Ea
    version would live half in the old case, half in the new). Chats created before the slice stay on the legacy path
    (no checkpoint migration, V8). The legacy path of the slice is deleted 14 days after 100 % of new chats run the
    slice, or earlier when no active chat is left on it. There is no common date for the whole migration.
+
+### G6. Defects found while moving slices (continues the source register, §19)
+
+| ID | Priority | Where | Defect | Example | Check | Slice |
+| --- | --- | --- | --- | --- | --- | --- |
+| B22 | medium | `version_decision` row `settled-unknown`; legacy `needs_confirmation` | an unknown model the catalogue now knows with **several** versions stays unknown (only the one-version case is taken, row `unknown-now-found`) | a new model added to the catalogue with 3 versions: the person is still asked "which model?" | by code (grid point `unknown_model-found-2/5-*`) | S0 (owner decides the row) |
+| B23 | medium | `version_decision` row `all-rejected` | the person rejected every version of the model: the car is kept with no question; it needs a clarifying question ("which version then?" or another model) | "not the 1.6, not the 2.0" on a model with only these two | by code (grid points `*-all_rejected-*`); legacy's S0 path offers the rejected version again | S1 |

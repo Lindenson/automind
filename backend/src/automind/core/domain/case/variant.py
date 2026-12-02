@@ -1,4 +1,5 @@
-"""A catalogue version of a car, and what looking one up gives: found, not found, or a generation that does not fit."""
+"""A catalogue version of a car, and what looking one up gives: found, not found, a generation that does not fit, or
+every version rejected by the person."""
 
 from __future__ import annotations
 
@@ -69,4 +70,13 @@ class WrongGeneration(BaseModel):
     detail: str
 
 
-Lookup = Found | NotFound | WrongGeneration
+class AllRejected(BaseModel):
+    """The model has versions, but the person rejected every one of them: nothing is left to offer (B23: a
+    clarifying question belongs to S1)."""
+
+    model_config = FROZEN
+
+    kind: Literal["all_rejected"] = "all_rejected"
+
+
+Lookup = Found | NotFound | WrongGeneration | AllRejected

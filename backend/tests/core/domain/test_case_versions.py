@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import pytest
 
+from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.domain.case import (
+    AllRejected,
     AnswerIgnored,
+    AutoMatched,
     Basis,
+    Car,
     CarDropped,
+    Case,
+    Condition,
     ConfirmAll,
     Confirmed,
+    Found,
     FreeText,
+    Lookup,
     NeedsReading,
     NotFound,
     NothingToPropose,
@@ -18,15 +26,20 @@ from automind.core.domain.case import (
     Proposed,
     RemoveCar,
     Skip,
+    Source,
     UnknownModel,
     Unresolved,
+    VersionFacts,
     VersionsConfirmed,
     VersionsProposed,
     VersionsSkipped,
     VersionVerdict,
+    WrongGeneration,
 )
+from automind.core.features.version_confirmation.rules import VERSION_DECISION
 from automind.core.kernel import InvariantViolated, QuestionId, VariantId
-from tests.core.conftest import SPORTAGE, TUCSON, found, two_cars
+from tests.core.conftest import CASE, SPORTAGE, TUCSON, found, two_cars, variant
+from tests.core.rules.test_version_decision import all_fact_sets
 
 P = VersionVerdict.PROPOSE
 
@@ -139,3 +152,56 @@ def test_committed_moves_the_revision_and_hands_over_the_events() -> None:
     case, _ = proposed_case()
     stored, events = case.committed()
     assert (stored.revision, stored.events, len(events)) == (1, (), 3)
+
+
+def test_an_unknown_model_the_catalogue_now_knows_is_taken() -> None:
+    unknown, _ = two_cars().propose_versions({TUCSON: NotFound()}, {TUCSON: VersionVerdict.ASK_MODEL})
+    case, outcome = unknown.propose_versions({TUCSON: found("t1")}, {TUCSON: VersionVerdict.AUTO_ACCEPT})
+    assert outcome == NothingToPropose(accepted=(TUCSON,))
+    assert case.car(TUCSON).version == AutoMatched(variant=found("t1").best)
+
+
+# --- the table's whole grid through the aggregate: every verdict is a transition the case allows --------------
+SETTLED = variant("settled")
+STATE_OF = {
+    "unresolved": Unresolved(),
+    "proposed": Proposed(variant=SETTLED, basis=Basis.LOOKED_UP),
+    "auto_matched": AutoMatched(variant=SETTLED),
+    "confirmed": Confirmed(variant=SETTLED, basis=Basis.STATED),
+    "unknown_model": UnknownModel(),
+}
+AFTER = {
+    VersionVerdict.AUTO_ACCEPT: "auto_matched",
+    VersionVerdict.PROPOSE: "proposed",
+    VersionVerdict.ASK_MODEL: "unknown_model",
+}
+
+
+def lookup_of(f: VersionFacts) -> Lookup:
+    if f.lookup == "not_found":
+        return NotFound()
+    if f.lookup == "wrong_generation":
+        return WrongGeneration(detail="years")
+    if f.lookup == "all_rejected":
+        return AllRejected()
+    source = Source.CATALOGUE if f.in_catalog else Source.RESOLVER
+    return Found(variants=tuple(variant(f"v{i}") for i in range(f.candidates)), source=source)
+
+
+@pytest.mark.parametrize(
+    "given", all_fact_sets(), ids=lambda f: f"{f.state}-{f.lookup}-{f.candidates}-{f.used}-{f.in_catalog}"
+)
+def test_every_grid_point_runs_through_the_case(rules: ZenDecisionEngine, given: VersionFacts) -> None:
+    car = Car(
+        key=TUCSON,
+        make="Hyundai",
+        model="Tucson",
+        condition=Condition.USED if given.used else Condition.NEW,
+        version=STATE_OF[given.state],
+    )
+    case, lookup = Case.start(CASE, (car,)), {TUCSON: lookup_of(given)}
+    (facts,) = case.version_facts(lookup)
+    assert facts.model_copy(update={"car": given.car}) == given  # the case hands the table this very point
+    verdict = rules.decide(VERSION_DECISION, facts).value.verdict
+    after, _ = case.propose_versions(lookup, {TUCSON: verdict})
+    assert after.car(TUCSON).version.kind == AFTER.get(verdict, given.state)
