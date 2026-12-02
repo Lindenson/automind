@@ -1,4 +1,23 @@
-# Next session: start here (2026-12-01: G0 merged, agent account, T401 characterization merged; waiting for the owner's table PR)
+# Next session: start here (2026-12-02: S0 domain merged (#203); T402 done as #204 → #205 → #206, waiting for merge)
+
+**State 2026-12-02 (handoff after T402).**
+- Owner's S0 domain PR #203 merged (`1418af6`): transition domain in `core/domain/case`, T311 packages deleted.
+- **T402 done**, three stacked PRs, CI green, `scripts/check.sh` green (core 829 passed; backend 3569 passed, 35
+  xfailed; import-linter 6 + 18 kept; structure 1402 = baseline). No protected file touched.
+  - #204 (`018-t402a-legacy-catalogue`): `core/adapters/legacy/{catalogue,rejections}.py` — `LegacyCatalogue` over
+    `assess_car` + `resolve_with_llm` (`Source.RESOLVER`), rejections on all seven aspects, `AllRejected`.
+  - #205 (`018-t402b-case-bridge`): `CaseFile.case_v2`, `chat/domain/case/core_projection.py`,
+    `core/adapters/legacy/{cases,identities}.py` — `LegacyCases` (LIVE/SHADOW, metric
+    `automind_core_projection_differs_total{mode}`, LIVE difference = `ContractError`).
+  - #206 (`018-t402c-reply-mapper`): `core/adapters/legacy/replies.py` — resume payload → `UserAnswer` | `LeaveCard`.
+- **Merge order:** #204 → #205 → #206, normal merge commit; deleting a merged base branch retargets the next PR.
+- **Open question to the owner (in #204):** a clear winner (legacy `ambiguous` false) is handed over alone — equals
+  legacy, but a used car's card loses its alternatives. One-line change if alternatives matter more.
+- **Next: T403** — S0 subgraph in the live graph in SHADOW mode: wire `LegacyCases`, `legacy_catalogue`, `reply`;
+  metrics; revalidation off in flagged chats; intake card → `confirm_cars` through `app`. Needs the owner's yes on
+  the flag migration and on the paid pre-prod replay. Do not start before #204–#206 are merged.
+- Gate quirk reminder: `gh pr create --label` → `protected-change-gate` fails; close/reopen the PR.
+
 
 **State (2026-11-30, after the etalon analysis).** The owner's architect delivered `~/Desktop/automind-core-etalon.zip`
 (normative `docs/architecture/SPEC.md` + reference slice `version_confirmation` + guard). Owner's decisions:
