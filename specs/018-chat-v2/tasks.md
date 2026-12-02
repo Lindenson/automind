@@ -168,19 +168,32 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
     owner 2026-12-01: legacy is right; the row `unknown-now-found` comes in the owner's PR
     (`~/Desktop/s0-table-unknown-now-found.patch`), which also removes the `KNOWN_DIFFERENCES` entry;
   - [x] ids per §G3 (`core.kernel` is the home; the bridge converts from `shared.kernel`);
-  - [ ] the five context packages of T311 and their import-linter contracts and mypy overrides deleted — after the
-    owner's PR drops their paths from `scripts/check.sh` (protected, lines 70–71).
-- [ ] T402 S0 adapters: `adapters/legacy` (`CaseFile` ↔ `Case` behind `CaseRepository`; flagged chats: the core owns
-  the versions, legacy reads the projection), `VersionCatalogue` over `vehicle_variants` + resolver (`Source.RESOLVER`
+  - [x] the five context packages of T311 and their import-linter contracts and mypy overrides deleted (in the
+    owner's PR `arch/s0-transition-domain`, which drops their paths from `scripts/check.sh`);
+  - [x] domain of the transition (owner's PR): `reopen`, `reidentify`, rows `unknown-now-found` and `all-rejected`
+    (`AllRejected`), `Case.sync_cars` (`CarIdentity`: named version + rejections, `Aspect.TRIM`; `TooManyCars`),
+    `Car.stated_version` from what was named, `Case.confirm_cars`, the grid through the aggregate; B22, B23
+    registered (spec §G6).
+- [ ] T402 S0 adapters: `adapters/legacy` (`CaseFile.case_v2` ↔ `Case` behind `CaseRepository`, `sync_cars` on load,
+  the projection written only, a differing projection → `ContractError` + metric; flagged chats: the core owns the
+  versions, legacy reads the projection), `VersionCatalogue` over `vehicle_variants` + resolver (`Source.RESOLVER`
   always confirmed), the reply mapper (`choice` → `button`/`text`, `edit_field` leaves the subgraph, unknown ids read
   as words).
-- [ ] T403 S0 subgraph in the live graph: `TurnState` ↔ `TurnBoard` adapters on entry and exit, the per-slice flag
+  The real `VersionCatalogue` adapter excludes rejections on **every** aspect (model, generation, version, trim,
+  engine, gearbox, drive — legacy `exclude_rejected` on the variant's facts), one test per aspect; every version
+  rejected → `AllRejected`.
+- [ ] T403 S0 subgraph in the live graph, **in shadow until S1** (spec §G5: the core decides beside legacy, a metric
+  of differences; `revalidation` off in flagged chats with a frequency metric in unflagged ones; the intake card
+  calls `Case.confirm_cars()` through `app`; a shadow metric of a Confirmed version reset only because of a new
+  hint or a new rejection, no contradiction checked until S1): `TurnState` ↔ `TurnBoard` adapters on entry and exit, the per-slice flag
   set at chat creation (migration: owner's yes), card keys rendered by `shared.messages` (keys in `locales/*.yaml`);
   scenario tests on LangGraph with a checkpoint; behaviour diff (flag off: differs 0); pre-prod + live replay of the
   owner's chat (paid: owner's yes).
 - [ ] T404 S0 legacy path deleted (14 days after 100 % of new chats on S0, or earlier when no active chat is left
   on it): `needs_confirmation`, `prepare_variants`, `apply_variants`, `CaseCar.resolution` writes.
-- [ ] T410 S1 `clarification` (plan written when S0 is live: `Clarification` in `Case` with attempts, tables
+- [ ] T410 S1 `clarification` (with it the S0 flag goes live; B23: a clarifying question when every version is
+  rejected; `VariantRef` gets the version's attributes and a confirmed version is reset only when a hint contradicts
+  it; plan written when S0 is live: `Clarification` in `Case` with attempts, tables
   `clarification_step`, `essential_questions`; replaces `intake/steps.py`, `IntakeStep`, `MissingEssentials`,
   `ask_node`).
 - [ ] T420 S2 `research_approval` (approval of a plan and a sum in `Case`; tables `intake_card_needed`,

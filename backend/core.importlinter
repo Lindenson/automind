@@ -41,6 +41,7 @@ source_modules =
 forbidden_modules =
     automind.core.domain.case.case
     automind.core.domain.case.versioning
+    automind.core.domain.case.syncing
     automind.core.domain.case.version
     automind.core.domain.case.car
     automind.core.domain.case.question
