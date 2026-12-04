@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from automind.chat.domain.case import version_writes
 from automind.chat.domain.case.car import CaseCar, Constraints
 from automind.chat.domain.case.casefile import CaseFile, Prediction, RaceSettings
 from automind.chat.domain.case.enums import Condition, CriterionKey, Depth, Persona, PersonaSource, Strength, Usage
@@ -372,7 +373,7 @@ def _forget_variant(c: CaseFile, car: CaseCar) -> None:
     "before → after"), the car is identified again and the confirmation card must be confirmed again."""
     if car.label:
         car.previous_label = car.label
-    car.variant_id, car.label, car.resolution, car.alternatives = None, None, "UNRESOLVED", []
+    version_writes.forget(car)
     car.identify = None
     car.chosen_for_me = False  # spec 008: a correction opens the levels again; "choose for me" was for the old ones
     c.intake.card_confirmed = False
