@@ -4,9 +4,9 @@ every version rejected by the person."""
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from automind.core.kernel import InvariantViolated, VariantId
 
@@ -31,14 +31,45 @@ class Source(StrEnum):
     RESOLVER = "resolver"
 
 
+class Lead(StrEnum):
+    """How clearly the best version leads the others. The catalogue's adapter measures it (it sees the similarity;
+    the boundaries are a fact parameter, `config/versions.yaml`); the domain only reads the bucket (spec 019 §3.5)."""
+
+    SINGLE = "single"  # one version fits
+    CLEAR = "clear"  # several fit, the first clearly wins
+    NARROW = "narrow"  # several fit, none clearly wins
+
+
 class Found(BaseModel):
-    """Versions that fit the car, best first."""
+    """Versions that fit the car, best first; how clearly the first leads; and the other versions of the same model
+    (`siblings`, not rejected, best first) to offer when the lookup itself has no list (spec 019 §3.5).
+
+    Invariants: `lead` is SINGLE exactly when one version fits; a version from the resolver is one version. When the
+    adapter does not say how clearly the first leads, several versions are NARROW: the person chooses."""
 
     model_config = FROZEN
 
     kind: Literal["found"] = "found"
     variants: tuple[VariantRef, ...] = Field(min_length=1)
     source: Source = Source.CATALOGUE
+    lead: Lead
+    siblings: tuple[VariantRef, ...] = ()
+
+    @model_validator(mode="before")
+    @classmethod
+    def _unranked_is_narrow(cls, data: object) -> object:
+        if isinstance(data, dict) and data.get("lead") is None and isinstance(data.get("variants"), tuple | list):
+            return {**data, "lead": Lead.SINGLE if len(data["variants"]) == 1 else Lead.NARROW}
+        return data
+
+    @model_validator(mode="after")
+    def _lead_fits_the_count(self) -> Self:
+        single = len(self.variants) == 1
+        if (self.lead is Lead.SINGLE) != single:
+            raise InvariantViolated(f"lead {self.lead} with {len(self.variants)} versions")
+        if self.source is Source.RESOLVER and not single:
+            raise InvariantViolated("the resolver hands over one version")
+        return self
 
     @property
     def best(self) -> VariantRef:

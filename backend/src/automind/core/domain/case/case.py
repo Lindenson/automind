@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from automind.core.domain.case.answers import ConfirmAll, FreeText, PickVariant, RemoveCar, Skip, VersionsAnswer
 from automind.core.domain.case.car import Car, CarIdentity
-from automind.core.domain.case.decisions import VersionFacts, VersionVerdict
+from automind.core.domain.case.decisions import AlternativesByCar, Verdicts, VersionFacts
 from automind.core.domain.case.events import (
     CarRemoved,
     DomainEvent,
@@ -40,7 +40,7 @@ from automind.core.domain.case.question import OpenQuestion, VersionsQuestion
 from automind.core.domain.case.syncing import confirmable, confirmed_car, sync_events, synced
 from automind.core.domain.case.variant import Lookup
 from automind.core.domain.case.version import Proposed, confirm, pick, reject
-from automind.core.domain.case.versioning import Sorted, apply_verdict, facts, offered, variant_of
+from automind.core.domain.case.versioning import Sorted, apply_verdict, facts, offered, same_cars, variant_of
 from automind.core.kernel import CarKey, CaseId, InvariantViolated, QuestionId
 
 MAX_CARS = 3
@@ -123,16 +123,15 @@ class Case(BaseModel):
 
     # --- versions: the table's facts, propose ---------------------------------------------------------------
     def propose_versions(
-        self, lookups: Mapping[CarKey, Lookup], verdicts: Mapping[CarKey, VersionVerdict]
+        self, lookups: Mapping[CarKey, Lookup], verdicts: Verdicts, alternatives: AlternativesByCar
     ) -> tuple[Case, ProposeOutcome]:
-        """Apply the table's verdict to each car; open a versions question when any car is proposed."""
-        if verdicts.keys() != lookups.keys():
-            raise InvariantViolated(f"verdicts for {sorted(verdicts)} but lookups for {sorted(lookups)}")
+        """Apply the tables' verdicts to each car; open a versions question when any car is proposed."""
+        same_cars(lookups, verdicts, alternatives)
         cars = {c.key: c for c in self.cars}
         events: list[DomainEvent] = [QuestionClosed(question=self.question.id)] if self.question else []
         sorted_out = Sorted()
         for key, verdict in verdicts.items():
-            cars[key], changed = apply_verdict(cars[key], lookups[key], verdict, sorted_out)
+            cars[key], changed = apply_verdict(cars[key], lookups[key], verdict, alternatives[key], sorted_out)
             events.extend(changed)
         nxt = self._next(cars=tuple(cars.values()), question=None, events=(*self.events, *events))
         if not sorted_out.choices:

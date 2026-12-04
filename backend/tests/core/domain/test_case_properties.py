@@ -18,7 +18,7 @@ from automind.core.domain.case import (
     VersionVerdict,
 )
 from automind.core.kernel import DomainError, QuestionId, VariantId
-from tests.core.conftest import SPORTAGE, TUCSON, found, two_cars
+from tests.core.conftest import SPORTAGE, TUCSON, found, propose, two_cars
 
 answers = st.one_of(
     st.just(ConfirmAll()),
@@ -47,7 +47,7 @@ def _propose(case: Case, a: VersionVerdict, b: VersionVerdict) -> Case:
         for (k, lk), verdict in zip(lookups.items(), (a, b), strict=False)
     }
     chosen = dict(zip(lookups, (a, b), strict=False))
-    return case.propose_versions(lookups, chosen)[0]
+    return propose(case, lookups, chosen)[0]
 
 
 def _answer(case: Case, answer: VersionsAnswer, stale: bool) -> Case:

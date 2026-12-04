@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from automind.core.domain.case import AllRejected, Aspect, Car, Found, Lookup, NotFound, VariantRef
+from automind.core.domain.case import AllRejected, Aspect, Car, Found, Lead, Lookup, NotFound, VariantRef
 
 
 class StaticCatalogue:
@@ -18,7 +18,12 @@ class StaticCatalogue:
         if not isinstance(found, Found):
             return found
         kept = tuple(v for v in found.variants if not _rejected(car, v))
-        return Found(variants=kept, source=found.source) if kept else AllRejected()
+        if not kept:
+            return AllRejected()
+        winner_kept = kept[0] == found.variants[0]  # a clear lead is lost with its winner
+        lead = Lead.SINGLE if len(kept) == 1 else found.lead if winner_kept else Lead.NARROW
+        siblings = tuple(v for v in found.siblings if not _rejected(car, v))
+        return Found(variants=kept, source=found.source, lead=lead, siblings=siblings)
 
 
 def _rejected(car: Car, v: VariantRef) -> bool:

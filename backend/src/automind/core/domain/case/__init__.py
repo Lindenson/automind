@@ -4,7 +4,14 @@ modules inside (checked by import-linter, contract `case-is-one-aggregate`)."""
 from automind.core.domain.case.answers import ConfirmAll, FreeText, PickVariant, RemoveCar, Skip, VersionsAnswer
 from automind.core.domain.case.car import Aspect, Car, CarIdentity, Condition, NamedVersion, Rejected
 from automind.core.domain.case.case import MAX_CARS, Case
-from automind.core.domain.case.decisions import VersionDecision, VersionFacts, VersionVerdict
+from automind.core.domain.case.decisions import (
+    AlternativesDecision,
+    Circle,
+    Pool,
+    VersionDecision,
+    VersionFacts,
+    VersionVerdict,
+)
 from automind.core.domain.case.events import DomainEvent
 from automind.core.domain.case.outcomes import (
     AnswerIgnored,
@@ -21,7 +28,16 @@ from automind.core.domain.case.outcomes import (
     VersionsSkipped,
 )
 from automind.core.domain.case.question import OpenQuestion, VersionChoice, VersionsQuestion
-from automind.core.domain.case.variant import AllRejected, Found, Lookup, NotFound, Source, VariantRef, WrongGeneration
+from automind.core.domain.case.variant import (
+    AllRejected,
+    Found,
+    Lead,
+    Lookup,
+    NotFound,
+    Source,
+    VariantRef,
+    WrongGeneration,
+)
 from automind.core.domain.case.version import (
     AutoMatched,
     Basis,
@@ -33,6 +49,10 @@ from automind.core.domain.case.version import (
 )
 
 __all__ = [
+    "Pool",
+    "Lead",
+    "Circle",
+    "AlternativesDecision",
     "MAX_CARS",
     "AllRejected",
     "AnswerIgnored",

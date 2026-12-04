@@ -6,8 +6,9 @@ the lookup needs are read from the legacy car of the same key; the rejections ar
 and are applied on every aspect. When every version is rejected the lookup is `AllRejected`, and the resolver is not
 asked (it would name a rejected version again).
 
-The legacy ranking decides whether one row clearly wins (`Assessment.state.ambiguous`); the table counts versions,
-so a clear winner is handed over alone, as legacy took it alone."""
+The legacy ranking decides whether one row clearly wins (`Assessment.state.ambiguous`): every kept candidate is
+handed over with `Lead.CLEAR` when the first clearly wins, `Lead.NARROW` otherwise (spec 019 §3.5; the margin moves
+to `config/versions.yaml` in T403c). `siblings` are not filled yet (T403c)."""
 
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from automind.core.domain.case import (
     AllRejected,
     Car,
     Found,
+    Lead,
     Lookup,
     NotFound,
     Rejected,
@@ -77,13 +79,14 @@ def legacy_catalogue(ports: Ports, case: CaseFile, current_year: int) -> LegacyC
 def _from_catalogue(a: Assessment, rejected: tuple[Rejected, ...]) -> Lookup:
     kept = without_rejected(a.candidates, rejected)
     winner = not a.state.ambiguous and bool(kept) and kept[0] is a.candidates[0]
-    return _found(kept[:1] if winner else kept, Source.CATALOGUE)
+    return _found(kept, Source.CATALOGUE, Lead.CLEAR if winner else Lead.NARROW)
 
 
-def _found(rows: list[VariantRow], source: Source) -> Lookup:
+def _found(rows: list[VariantRow], source: Source, several: Lead = Lead.NARROW) -> Lookup:
     if not rows:
         return AllRejected()
-    return Found(variants=tuple(_ref(r) for r in rows), source=source)
+    lead = Lead.SINGLE if len(rows) == 1 else several
+    return Found(variants=tuple(_ref(r) for r in rows), source=source, lead=lead)
 
 
 def _ref(row: VariantRow) -> VariantRef:

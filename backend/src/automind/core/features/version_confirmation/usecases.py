@@ -11,13 +11,14 @@ from automind.core.features.version_confirmation.dto import (
     ProposeVersionsCmd,
     VersionsAnswered,
 )
-from automind.core.features.version_confirmation.rules import VERSION_DECISION
+from automind.core.features.version_confirmation.rules import VERSION_ALTERNATIVES, VERSION_DECISION
 from automind.core.kernel import CarKey
 from automind.core.ports import CaseRepository, DecisionEngine, VersionCatalogue
 
 
 class ProposeVersions:
-    """Look the cars' versions up, let the version table decide per car, and let the case propose or accept."""
+    """Look the cars' versions up, let the version and alternatives tables decide per car, and let the case
+    propose or accept."""
 
     def __init__(self, cases: CaseRepository, catalogue: VersionCatalogue, rules: DecisionEngine) -> None:
         self.cases, self.catalogue, self.rules = cases, catalogue, rules
@@ -28,10 +29,14 @@ class ProposeVersions:
     async def _once(self, cmd: ProposeVersionsCmd) -> Proposal:
         case = await self.cases.load(cmd.case)
         lookups = {key: await self.catalogue.lookup(case.car(key)) for key in cmd.cars}
-        decided = {f.car: self.rules.decide(VERSION_DECISION, f) for f in case.version_facts(lookups)}
-        case, outcome = case.propose_versions(lookups, {key: d.value.verdict for key, d in decided.items()})
+        facts = case.version_facts(lookups)
+        decided = {f.car: self.rules.decide(VERSION_DECISION, f) for f in facts}
+        others = {f.car: self.rules.decide(VERSION_ALTERNATIVES, f) for f in facts}
+        verdicts = {key: d.value.verdict for key, d in decided.items()}
+        case, outcome = case.propose_versions(lookups, verdicts, {key: d.value for key, d in others.items()})
         await self.cases.save(case)
-        return Proposal(outcome=outcome, car_names=_names(case), decided_by=tuple(d.trace for d in decided.values()))
+        traces = tuple(d.trace for d in (*decided.values(), *others.values()))
+        return Proposal(outcome=outcome, car_names=_names(case), decided_by=traces)
 
 
 class AnswerVersions:

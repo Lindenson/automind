@@ -3,9 +3,19 @@ Internal to the aggregate (imported by `case.py` only, never from outside the pa
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from automind.core.domain.case.answers import PickVariant
 from automind.core.domain.case.car import Car, Condition
-from automind.core.domain.case.decisions import VersionFacts, VersionVerdict
+from automind.core.domain.case.decisions import (
+    AlternativesByCar,
+    AlternativesDecision,
+    Circle,
+    Pool,
+    Verdicts,
+    VersionFacts,
+    VersionVerdict,
+)
 from automind.core.domain.case.events import DomainEvent, ModelUnknown, VersionAccepted, VersionProposed
 from automind.core.domain.case.outcomes import NothingToPropose
 from automind.core.domain.case.question import VersionChoice, VersionsQuestion
@@ -21,8 +31,6 @@ from automind.core.domain.case.version import (
     reopen,
 )
 from automind.core.kernel import CarKey, InvariantViolated
-
-ALTERNATIVES = 2  # versions offered besides the proposal
 
 
 class Sorted:
@@ -42,8 +50,19 @@ class Sorted:
         )
 
 
-def apply_verdict(car: Car, lookup: Lookup, verdict: VersionVerdict, out: Sorted) -> tuple[Car, list[DomainEvent]]:
-    """One car after its verdict, and the events of the change."""
+def same_cars(lookups: Mapping[CarKey, Lookup], verdicts: Verdicts, alternatives: AlternativesByCar) -> None:
+    """Raises InvariantViolated unless the lookups and both tables' decisions are about the same cars."""
+    if not lookups.keys() == verdicts.keys() == alternatives.keys():
+        raise InvariantViolated(
+            f"verdicts for {sorted(verdicts)}, alternatives for {sorted(alternatives)}, lookups for {sorted(lookups)}"
+        )
+
+
+def apply_verdict(
+    car: Car, lookup: Lookup, verdict: VersionVerdict, alternatives: AlternativesDecision, out: Sorted
+) -> tuple[Car, list[DomainEvent]]:
+    """One car after its verdicts (the version table's, and the alternatives table's when it is proposed), and the
+    events of the change."""
     match verdict:
         case VersionVerdict.KEEP:
             return car, []
@@ -60,7 +79,7 @@ def apply_verdict(car: Car, lookup: Lookup, verdict: VersionVerdict, out: Sorted
             event = VersionAccepted(car=car.key, variant=best.id, confirmed=False)
             return car.model_copy(update={"version": auto_match(looked_up_again(car.version), best)}), [event]
         case VersionVerdict.PROPOSE:
-            return propose_car(car, lookup.variants if isinstance(lookup, Found) else (), out)
+            return propose_car(car, lookup, alternatives, out)
 
 
 def looked_up_again(state: VersionState) -> VersionState:
@@ -69,14 +88,38 @@ def looked_up_again(state: VersionState) -> VersionState:
     return reopen(state) if isinstance(state, UnknownModel) else state
 
 
-def propose_car(car: Car, looked_up: tuple[VariantRef, ...], out: Sorted) -> tuple[Car, list[DomainEvent]]:
-    variants = keep_current_first(car, looked_up)
+def propose_car(car: Car, lookup: Lookup, decided: AlternativesDecision, out: Sorted) -> tuple[Car, list[DomainEvent]]:
+    variants = keep_current_first(car, lookup.variants if isinstance(lookup, Found) else ())
     if not variants:
         raise InvariantViolated(f"{car.key}: nothing to propose (no version found, none proposed before)")
     basis = Basis.STATED if car.stated_version else Basis.LOOKED_UP
-    state = propose(looked_up_again(car.version), variants[0], variants[1 : 1 + ALTERNATIVES], basis)
+    others = alternatives_of(variants[0], lookup, decided)
+    state = propose(looked_up_again(car.version), variants[0], others, basis)
     out.choices.append(VersionChoice(car=car.key, proposed=state.variant, alternatives=state.alternatives))
     return car.model_copy(update={"version": state}), [VersionProposed(car=car.key, variant=state.variant.id)]
+
+
+def alternatives_of(proposed: VariantRef, lookup: Lookup, decided: AlternativesDecision) -> tuple[VariantRef, ...]:
+    """At most `decided.alternatives` versions of the same model, not the proposal, from the decided pool, inside the
+    decided circle, best first. Fewer when the pool holds fewer: the table's number is a ceiling (spec 019 C2)."""
+    if not isinstance(lookup, Found) or decided.pool is Pool.NONE:
+        return ()
+    pool = lookup.variants if decided.pool is Pool.CANDIDATES else lookup.siblings
+    seen = {proposed.id}
+    picked: list[VariantRef] = []
+    for v in pool:
+        if v.id not in seen and in_circle(v, proposed, decided.circle):
+            seen.add(v.id)
+            picked.append(v)
+    return tuple(picked[: decided.alternatives])
+
+
+def in_circle(v: VariantRef, proposed: VariantRef, circle: Circle) -> bool:
+    """SAME_GENERATION: the years of the proposed version's generation; the proposal fixes the generation, the domain
+    never needs the car's year."""
+    if circle is Circle.SAME_GENERATION:
+        return (v.years_from, v.years_to) == (proposed.years_from, proposed.years_to)
+    return circle is Circle.SAME_MODEL
 
 
 def keep_current_first(car: Car, variants: tuple[VariantRef, ...]) -> tuple[VariantRef, ...]:
@@ -100,6 +143,7 @@ def facts(car: Car, lookup: Lookup) -> VersionFacts:
         state=car.version.kind,
         lookup=lookup.kind,
         candidates=len(found.variants) if found else 0,
+        lead=found.lead.value if found else "none",
         used=car.condition is Condition.USED,
         in_catalog=found is not None and found.source is Source.CATALOGUE,
     )
