@@ -21,8 +21,8 @@ from automind.chat.application.services.identification.stages.narrow_ladder impo
     reconcile,
     wanted,
 )
-from automind.chat.application.services.identification.stages.settle import proposed, settle
-from automind.chat.domain.case import CaseCar, IdentifyOutcome, LadderMemo
+from automind.chat.application.services.identification.stages.settle import settle
+from automind.chat.domain.case import CaseCar, IdentifyOutcome, LadderMemo, version_writes
 from automind.chat.domain.identification import ladder
 from automind.chat.domain.identification.rejection import exclude_rejected
 
@@ -64,7 +64,7 @@ class SourcedVersions:
         if not (d.done and d.step.version is not None):
             return asked(car, d, events)
         v = await self._store(car, g, d.step)
-        car.variant_id, car.label, car.resolution = v.id, v.label, proposed(car)
+        version_writes.propose_found(car, v.id, v.label)
         memo.source_url = d.step.version.source_url or None
         memo.source_name = versions.DATASET_SOURCE if any(s.get("dataset") for s in g.sources) else None
         memo.others = others(pool, car.year if not new else None, d.step.version)

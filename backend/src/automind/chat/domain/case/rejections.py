@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from automind.chat.domain.case import version_writes
 from automind.chat.domain.case.car import CaseCar
 from automind.chat.domain.case.casefile import CaseFile
 from automind.chat.domain.identification.rejection import Rejection, RejectLevel, same_value
@@ -82,5 +83,5 @@ def _take_off(car: CaseCar, r: Rejection) -> None:
         k.drive_hint = None
     if car.label:
         car.previous_label = car.label
-    car.variant_id, car.label, car.resolution, car.alternatives = None, None, "UNRESOLVED", []
+    version_writes.forget(car)
     car.identify, car.ladder, car.chosen_for_me = None, None, False

@@ -3,7 +3,7 @@ again; a yes (or "choose for me") to proposed versions confirms them, a no drops
 
 from __future__ import annotations
 
-from automind.chat.domain.case import CaseFile
+from automind.chat.domain.case import CaseFile, version_writes
 from automind.chat.domain.identification import identification
 
 
@@ -35,12 +35,11 @@ def pending_answered(case: CaseFile, request: str) -> tuple[CaseFile, list[str]]
     proposal = c.pending is not None and c.pending.kind == "CONFIRM_VARIANTS"
     if proposal and request in ("confirm_yes", "choose_for_me"):
         for car in c.cars:
-            if car.resolution == "PROPOSED" and car.variant_id:
-                car.resolution = "CONFIRMED"
+            if version_writes.confirm_proposed(car):
                 log.append(f"{car.key} confirmed: {car.label}")
     if proposal and request == "confirm_no":
         for car in c.cars:
             if car.resolution == "PROPOSED":
-                car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"
+                version_writes.drop(car)
     c.pending = None
     return c, log
