@@ -16,7 +16,7 @@ No code changed this session. Owner accepted **`specs/019-flexibility/spec.md` v
   not given — ask**); Q3 numbers (3 used, 5 narrow winner, 3 resolver); paid replays: ask for each one.
 
 **Do next (in this order):**
-1. Spec 019 §6 doc changes in one docs PR: 018 §G4/§G5 (no shadow/flag, order D18, link to 019), new
+1. **Done (branch `docs-019-amendments`, PR pending merge):** spec 019 §6 doc changes in one docs PR: 018 §G4/§G5 (no shadow/flag, order D18, link to 019), new
    `docs/adr/ADR-049-no-rollout-flags-on-stand.md` (ADR-048 superseded), `tasks.md` (T403 → 1a/1b/1c, T404
    cancelled, tasks for steps 2–3), constitution Principle 0 + Principle X redefined → 2.0.0 with Sync Impact Report.
 2. Owner patch **first**: `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`, `entries`) + tests +

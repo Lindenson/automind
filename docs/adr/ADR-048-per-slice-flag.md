@@ -1,6 +1,6 @@
 # ADR-048: A per-slice flag chosen at chat creation; the legacy path of a slice has a deadline
 
-- **Status:** Accepted
+- **Status:** Superseded by [ADR-049](ADR-049-no-rollout-flags-on-stand.md) (2026-12-04: only the stand, no flag, no shadow)
 - **Date:** 2026-11-30
 - **Spec:** `specs/018-chat-v2` §G5, D9; `docs/architecture/SPEC.md` §9 ("two mechanisms for one task do not live
   longer than one PR")

@@ -36,4 +36,5 @@
 - [ADR-034](ADR-034-rules-engine-zen.md) — Business rules are GoRules ZEN decision tables behind a port (Accepted)
 - [ADR-043](ADR-043-contexts-and-ownership.md) — One core with one aggregate; features as slices; data ownership (Accepted; revised 2026-11-30, was: five domain contexts)
 - [ADR-046](ADR-046-extractors-in-code.md) — Extractors are code with a contract; no external parsers for now (Accepted)
-- [ADR-048](ADR-048-per-slice-flag.md) — A per-slice flag chosen at chat creation; the legacy path of a slice has a deadline (Accepted)
+- [ADR-048](ADR-048-per-slice-flag.md) — A per-slice flag chosen at chat creation; the legacy path of a slice has a deadline (Superseded by ADR-049)
+- [ADR-049](ADR-049-no-rollout-flags-on-stand.md) — No rollout flags on the stand; a slice goes live and deletes its legacy code in one PR (Accepted)
