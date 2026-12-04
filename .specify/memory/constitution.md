@@ -1,6 +1,25 @@
 <!--
 Sync Impact Report
 ==================
+Version change: 1.4.0 → 2.0.0
+Bump rationale: MAJOR — a principle redefined (X) and a new first principle placed above the others (owner's
+decision of 2026-12-04, spec 019 "Flexibility constitution", accepted as v4):
+  0.  Configurability First (new) — behaviour is data (ZEN tables, prompts, guardrail and search parameters,
+      locales); the domain owns concepts; the one turn graph never reads settings; every setting is checked at
+      load (fail-closed), traced, and changed only through gates; owner-only settings (class H) are separated.
+      Criterion #1: stands above every acceptance criterion except the etalon's immutable rules
+      (`docs/architecture/SPEC.md`), which it continues. Rules C1–C9 of spec 019 §1.3 are its detail.
+  X.  Simplicity and Extensibility (redefined) — "no vector databases before a concrete requirement" no longer
+      forbids `pgvector`: the requirement exists (spec 019 D15, search for imprecise wishes) and it is an extension
+      of the one PostgreSQL, not a new store. A separate vector database or search service stays forbidden.
+Modified principles: X (redefined). Added: 0. Removed: none.
+Templates: plan-template.md Constitution Check must now cover 0 and I–XIII (read at runtime, no file change);
+spec-template.md, tasks-template.md unchanged.
+Dependent artifacts: specs/018-chat-v2 (spec.md §G4/§G5 and tasks.md amended in the same PR), ADR-049 (supersedes
+ADR-048). Owner's protected follow-ups (spec 019 §7): `docs/architecture/SPEC.md` §0 and `AGENTS.md` §2 / §4.6.
+
+Previous change
+---------------
 Version change: 1.3.0 → 1.4.0
 Bump rationale: MINOR — principle V materially expanded (spec 012 "Structural refactoring", owner's choice A of
 2026-11-06): the layers stay, but live inside bounded areas — chat, acquisition, observability — next to a shared
@@ -70,6 +89,43 @@ AutoMind is an AI-powered automotive research and engineering platform. This con
 the non-negotiable rules that every specification, plan, task, and line of code MUST satisfy.
 
 ## Core Principles
+
+### 0. Configurability First (CRITERION #1)
+
+> "Everything must be as flexible as possible: prompts, guardrails with settings, what is forbidden, the rules engine
+> with modification. A fine domain that understands this. And a fine graph that handles everything and does not
+> depend on particular settings and rule changes. This is the constitution! Criterion number one." — owner,
+> 2026-12-04
+
+- Three layers. **Settings (data)**: ZEN decision tables, prompts, guardrail parameters, search parameters,
+  lexicon and phrases (`locales/*.yaml`) — changed by editing a data file, never code. **Domain**: concepts (car,
+  version, alternatives, clarification, consent, guardrail verdict, search outcome) as types, states and
+  transitions — changed only when a **new concept** appears. **Graph**: one turn graph of adapter nodes and routes
+  over typed outcomes — changed only by a new feature or a new **kind** of outcome, never by a settings change.
+- A business decision of the form "conditions → choice" MUST be a row of a ZEN table; text for a model MUST be a
+  prompt in the registry; a parameter of a fact's computation MUST be YAML (one file per topic); a phrase for the
+  person MUST be a `locales` key. Business modules (`domain`, `features`, routes, nodes, graph assembly) MUST NOT
+  hold thresholds, word lists, prompts or choices. If a value changes **what the person gets**, it is data; if it
+  changes only **how the machinery works** (timeouts, retries), it is a technical constant in `Settings`.
+- The graph, nodes and routes MUST read only typed outcomes from the board; they MUST NOT read configuration, row
+  ids, prompt names or threshold values.
+- Every settings file MUST have a schema checked at load, fail-closed, with no defaults. A ZEN table MUST be total
+  over its allowed fact grid, deterministic (hit policy `first` allowed), without dead rows, with a golden per row;
+  two tables over the same facts MUST share a grid test of their invariants.
+- Every decision MUST be traceable: table name + content hash + row id; prompt id + hash; parameter file hash;
+  model id and index version. Decisions are reproducible; a whole turn is explainable from its trace.
+- A settings change MUST pass its gates (goldens, totality, dead rows, shared grid, `rules diff`, prompt evals, the
+  search golden set). Class A (product data) is proposed by an agent and merged by the owner. Class H (money,
+  token budgets, deny-list, robots/terms, keys, model ids, retention and logging of personal data) is changed
+  only by the owner and lives in `config/owner/`.
+- Node contracts use one mechanism per layer: frozen board types; reads and writes from the signature in one
+  place; one writer per section; runtime type check of results; board connectivity checked at graph assembly; no
+  second contract library.
+- Detail and numbering for PRs: `specs/019-flexibility/spec.md` §1 (C1–C9). This principle stands above the others
+  and continues the etalon's immutable rules (`docs/architecture/SPEC.md`).
+
+Rationale: the product's behaviour must be tunable without touching code, and the code must not break when the
+behaviour is tuned; that is what makes agents' and the owner's changes safe and reviewable.
 
 ### I. Evidence First — Never Invent Data (NON-NEGOTIABLE)
 
@@ -224,8 +280,11 @@ Rationale: correctness of the engineering core is the product's credibility.
 
 ### X. Simplicity and Extensibility (YAGNI)
 
-- Build only what the current milestone requires; do not add infrastructure (vector databases,
-  queues, Kubernetes, distributed services) before a concrete requirement exists.
+- Build only what the current milestone requires; do not add infrastructure (queues, Kubernetes,
+  distributed services, separate stores or search services) before a concrete requirement exists.
+- Vector search is allowed only as `pgvector` inside the one PostgreSQL, for the requirement of spec 019 D15
+  (catalogue search tolerant of typos and imprecise wishes); a separate vector database stays forbidden. The
+  embedding model is an owner-only setting (Principle 0, class H).
 - New research agents, data providers, powertrain types, simulation models, and LLM providers
   MUST be addable through defined interfaces without rewriting the main orchestration.
 - Deferred capabilities (secondary-market prices, track battles, advanced physics, multi-user, etc.) MUST
@@ -339,4 +398,4 @@ Rationale: an engine that learns needs its own time and must not slow or be stop
 - Every plan and code review MUST verify compliance with the principles above. Deviations MUST
   be explicitly justified (Complexity Tracking) or rejected.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-11-06
+**Version**: 2.0.0 | **Ratified**: 2026-11-01 | **Last Amended**: 2026-12-04

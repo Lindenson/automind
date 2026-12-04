@@ -5,6 +5,10 @@ Status: approved by the owner 2026-11-29 (scope, CEL, strangler with deletion); 
 aggregate and the order of work after F1 follow the owner's etalon (`docs/architecture/SPEC.md`, normative, and the
 reference slice in `backend/src/automind/core`). Where this file and `docs/architecture/SPEC.md` disagree, SPEC.md
 wins. F0 and F1 are unchanged; F2–F5 are executed as the slices of §G4.
+**Amended 2026-12-04 (spec 019, the flexibility constitution):** only the stand — no shadow, no per-chat slice flag,
+no 14 days (D11, D12; ADR-049 supersedes ADR-048); one graph assembled from feature fragments (D13); the order after
+S0 is step 1 (1a graph fragments → 1b S0 live → 1c alternatives) → step 2 guardrails → step 3 search pyramid (D18).
+Criterion #1 of `specs/019-flexibility/spec.md` §1 (C1–C9) stands above the other acceptance criteria of this spec.
 Source: `source-spec.md` (the owner's plan "Спецификация переработки automind.chat, v2", @Miguel, 2026-11-29) — the
 target architecture, kept verbatim. This file records what is decided **on top of** the source: scope, deviations
 forced by the live repository, the order of work and the gates. `coverage-audit.md` checks every source section
@@ -51,7 +55,7 @@ re-export of its new home.
 | D6 | (2026-11-30) Business decisions are **GoRules ZEN** decision tables (`zen-engine`, in process) behind the port `DecisionEngine`; fail-closed; `RuleTrace` per decision (ADR-034, §G2). |
 | D7 | (2026-11-30) The owner's etalon is normative: `docs/architecture/SPEC.md` + the reference slice `version_confirmation`, protected by `guard/PROTECTED` and its lock; changed only by the owner in a PR labelled `architecture-change` (§G1). |
 | D8 | (2026-11-30) Structure: one package `automind/core` with **one aggregate `Case`**; features as vertical slices; facts and sources behind their own port, the case holds references (§G3; ADR-043 rewritten). |
-| D9 | (2026-11-30) Migration slice by slice (SPEC.md §9), each slice behind a **per-slice flag** set when a chat is created and never switched; the slice's legacy path is deleted 14 days after 100 % of new chats run it, or earlier when no active chat is left on it (ADR-048, §G5). |
+| D9 | (2026-11-30) Migration slice by slice (SPEC.md §9), each slice behind a **per-slice flag** set when a chat is created and never switched; the slice's legacy path is deleted 14 days after 100 % of new chats run it, or earlier when no active chat is left on it (ADR-048, §G5). **Flag part superseded 2026-12-04** (spec 019 D11–D12, ADR-049): no flag, no shadow; a slice goes live and deletes its legacy code in one PR. |
 | D10 | (2026-11-30) P5: no skip/skipif/xfail under `backend/tests/core` (characterization tests included); elsewhere a ratchet — the count per file only goes down (`guard/core/switched_off.json`). |
 
 ## C. Deviations from the source (forced by the repository)
@@ -65,7 +69,7 @@ re-export of its new home.
 | V5 | `extract_claims`, `propose_queries` are LLM operations of `evidence` | they stay inside acquisition as they are today (its readers and planners); the catalogue §9 of chat-side operations is `understand`, `interpret_reply`, `resolve_version`, `phrase_claims`, `answer_general` | acquisition is out of scope |
 | V6 | Trace + Snapshot as new storage | grown from `policy_decisions` (015 PL3, `DecisionRecord`) and `turn_understanding` (013 S3): new tables `decision_steps`, `decision_snapshots`, `artifacts` (content-addressed); the two old tables are migrated into steps and dropped at F3 end | the prototypes exist and are live |
 | V7 | OpenTelemetry traces | Prometheus metrics (existing registry) + Decision Trace + structured logs; an OTel span exporter is optional (ADR-039), not a gate | no OTel in the stack today (015 D1) |
-| V8 | migration of v1 data: `LegacyCaseReader` | yes, plus: old chats keep the old graph until their turn ends (per-chat flag, F3), checkpoints of the old graph are never migrated | as the source, made concrete |
+| V8 | migration of v1 data: `LegacyCaseReader` | yes, plus: old chats keep the old graph until their turn ends (per-chat flag, F3), checkpoints of the old graph are never migrated | as the source, made concrete; **2026-12-04:** only the stand, old chats and checkpoints are reset at each slice deploy (spec 019 D11) |
 | V9 | B13: "89 SkipValidation" | 100 today | counted 2026-11-29 |
 | V10 | §20 phases 3 and 4 in parallel | one executor: F4a (fact model) first, then F3, then F4b (report) — the source's own advice for one executor | |
 
@@ -225,28 +229,43 @@ Checked 2026-11-30: `zen-engine` 2.1.8, MIT, wheel `cp38-abi3-manylinux_2_28` (x
 | **S4** `next_action` | the policy rules (`dialog/policy/rules/*`, `decide.py`) | the situation's facts | `next_action` | T323, B20; T322 Decision Trace must be live before S4 |
 | **S5** `assessment`, `research`, `report` | assessment, research and report services, `guard.py`, `phrases.py`, `report_*` | references to facts | per src §11–13 | F4a (facts port + acquisition adapter, T340–T344), F4b (T360–T364), F5 (T370–T374); planned as slices when S4 is done |
 
+**Order (spec 019 D18, 2026-12-04).** S0 goes live in three PRs (019 §3): **1a** the graph assembled from fragments
+(`board/fragment.py`, generic `build_graph` + `CONNECTIONS`, board lifetime, legacy as a fragment with seams; no
+behaviour change) → **1b** S0 in the live graph, the identification ladder through `Case`, gearbox / drive / trim in
+`CarIdentity`, S0 legacy deleted → **1c** alternatives (fact `lead`, `Found.siblings`, table `version_alternatives`,
+circle). Then **step 2** guardrails, one module (019 §4), then **step 3** the search pyramid (019 §5); S1–S5 follow.
+Every decision in all of them is a ZEN table (019 C1).
+
 F1 stays as it is (T315/T316 next). Cross-cutting: T322 Decision Trace (before S4; `RuleTrace` is logged from S0),
 T325 fingerprint (S5), T326 B14 (any slice). The old graph is deleted when the last slice is on (content of T357).
-Each slice is one PR or a short series; it ends with its legacy code deleted (after the flag period, G5) and the
+Each slice is one PR or a short series; it ends with its legacy code deleted in the same PR (D12) and the
 DoD of SPEC.md §9 plus this repository's gate (behaviour diff, live replay of the owner's chats).
 
 ### G5. Integrating a slice into the live graph
 
+**Amended 2026-12-04 (spec 019 D11–D13, D20, ADR-049).** There is no per-chat flag and no shadow: a slice owns its
+data in every chat from the PR that introduces it, and that PR deletes the legacy writers. The text below is the
+amended version; what it replaced is in git history and ADR-048.
+
 The live graph runs on the flat `TurnState`; the core's graph on `TurnBoard`. Each slice needs:
 
-1. **A subgraph.** The slice runs as a LangGraph subgraph with its own `TurnBoard` state; an adapter on entry
-   builds the board from `TurnState`, an adapter on exit writes the slice's result back (route, card, outcome).
+1. **A fragment of the one graph** (D13, spec 019 §3.1–§3.3). A feature declares its fragment (`Fragment[E]`:
+   nodes of kind `STEP` / `WAIT`, named entries, routes over its exit enum) in `routes.py`; `app/graph.py` connects
+   fragments by data (`CONNECTIONS`) and a generic `build_graph` checks the assembly at start (routes total, every
+   exit connected, every node reachable, a `WAIT` followed by one `STEP`, every read board section written on every
+   path). The board lives one turn and is reset to the turn-entry sections (`turn`, `guarded_input`) at turn entry;
+   during the move it is a `board: TurnBoard` channel of `TurnState` with a per-section reducer. Legacy nodes form
+   a fragment; the seams between them and the board are declared adapter nodes in `core/adapters/legacy/seams.py`.
 2. **A bridge between the cases.** `adapters/legacy` behind the port `CaseRepository` reads `CaseFile` into `Case`
-   and writes back. For chats **with** the slice's flag the core owns the slice's data (for S0: the versions) and
-   legacy code only reads the projection — one writer (G3 of SPEC.md). For chats **without** the flag the legacy code
-   keeps writing (`resolution` for S0) as today; the bridge is one-way only for flagged chats.
-   **Storage (decided 2026-12-02):** a flagged chat's `Case` is stored whole in a typed field `case_v2` of
+   and writes back. The core owns the slice's data (for S0: the versions) in every chat and legacy code only reads
+   the projection — one writer (G3 of SPEC.md) from the first PR (D20).
+   **Storage (decided 2026-12-02):** a chat's `Case` is stored whole in a typed field `case_v2` of
    `CaseFile` (one record, one revision, no DB migration). The projection for legacy code (`resolution`,
    `variant_id`, `label`, `alternatives`, `chosen_for_me`, `pending` of kind `CONFIRM_VARIANTS`) is only written by
    the bridge, never read back into `Case`; a projection that differs from `case_v2` at load is a `ContractError`
-   and a metric (a legacy writer the flag missed). A `Case` is never built from an old `CaseFile`: the flag is set at
-   chat creation, so a flagged chat has `case_v2` from its first turn. After the legacy path is deleted, `case_v2`
-   moves to its own table.
+   and a metric (a legacy writer left behind). A `Case` is never built from an old `CaseFile`: checkpoints and old
+   chats are reset at the slice's deploy (D11), so every chat has `case_v2` from its first turn. `case_v2` and the
+   projection stay until S5, then `case_v2` moves to its own table.
    **Who a car is stays legacy's until S3:** the bridge hands make, model, condition, what was named about the
    version and what was rejected (`CarIdentity`) to `Case.sync_cars` on every load. A changed make or model, new ↔
    used (unknown → new or used is not a change), another named version or another rejection reidentifies the car
@@ -254,15 +273,17 @@ The live graph runs on the flat `TurnState`; the core's graph on `TurnBoard`. Ea
    versions the person rejected on every aspect its adapter can match, VERSION always (the real adapter of T402
    matches all aspects); when every version is rejected the lookup is `AllRejected` and the table keeps the car
    (row `all-rejected`; the clarifying question is B23, S1). Until S1 a new hint or a new rejection resets even a
-   confirmed version (the shadow metric of T403 counts it); in S1 `VariantRef` gets the version's attributes and a confirmed version is
+   confirmed version; in S1 `VariantRef` gets the version's attributes and a confirmed version is
    reset only when a hint contradicts it.
-   **The other legacy writers of the version (decided 2026-12-02):** `revalidation` does not run in flagged chats
-   until S5 (a metric counts how often it fires in unflagged ones); the intake card's yes calls
+   **The other legacy writers of the version (decided 2026-12-02, amended 2026-12-04):** the version re-check of
+   `revalidation` is deleted in 1b; its features (named gearbox, drive, trim level) move into `CarIdentity`, and
+   their change reidentifies the car through `Case.sync_cars` (D21). The intake card's yes calls
    `Case.confirm_cars()` through `app` (Proposed and AutoMatched only, never Unresolved); a typed yes / no on the
-   versions card goes to `AnswerVersions`. The identification ladder (spec 008: `open_world`, `intake/pick.py`) is
-   the second way to a version, so **the S0 flag is switched on together with S1**; until then S0 runs in
-   **shadow** on new chats: the core decides beside legacy, legacy stays the writer, and a metric counts the
-   differences (verdict per car, card offered or not).
+   versions card goes to `AnswerVersions`. The identification ladder (spec 008: `open_world`, `intake/pick.py`)
+   stops writing the version in 1b: its result becomes what the person named (`CarIdentity`) and
+   `version_decision` decides (D20; an AST test fails on a write of `variant_id` / `resolution` outside the bridge).
+   "Generation no longer on sale" for a confirmed version of a new car is an accepted regression until S1, counted
+   by `automind_core_offsale_kept_total` (D23; threshold set by the owner).
 3. **A reply mapper on entry.** The client resumes with `{"choice", "text", "request_id"}`
    (`delivery/web/ws.py:257`); `LangGraphWait` expects `{"button"}` or `{"text"}`. The old versions card sends
    `option:<car>:<id>`, `remove:<car>` and `choose` — the same ids as the etalon (`choose` = take the proposal for
@@ -271,10 +292,9 @@ The live graph runs on the flat `TurnState`; the core's graph on `TurnBoard`. Ea
    `ws.py:255`) is not a card answer: the mapper leaves the subgraph to the existing edit path. Any other id is read
    as words, as the old `CardChoice.OTHER` does (`chat/domain/intake/card_choice.py`), never a `ContractError`
    mid-card. The client is not changed.
-4. **The per-slice flag (ADR-048).** Set when the chat is created, never switched during a chat (else a car's
-   version would live half in the old case, half in the new). Chats created before the slice stay on the legacy path
-   (no checkpoint migration, V8). The legacy path of the slice is deleted 14 days after 100 % of new chats run the
-   slice, or earlier when no active chat is left on it. There is no common date for the whole migration.
+4. **No flag (ADR-049, replaces ADR-048).** The slice goes live in every chat and deletes its legacy code in the
+   same PR. Checkpoints on the stand are reset at each slice deploy until S5 (no checkpoint migration, V8); the PR
+   and the deploy note carry the warning.
 
 ### G6. Defects found while moving slices (continues the source register, §19)
 

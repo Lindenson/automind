@@ -182,16 +182,43 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
   The real `VersionCatalogue` adapter excludes rejections on **every** aspect (model, generation, version, trim,
   engine, gearbox, drive — legacy `exclude_rejected` on the variant's facts), one test per aspect; every version
   rejected → `AllRejected`.
-- [ ] T403 S0 subgraph in the live graph, **in shadow until S1** (spec §G5: the core decides beside legacy, a metric
-  of differences; `revalidation` off in flagged chats with a frequency metric in unflagged ones; the intake card
-  calls `Case.confirm_cars()` through `app`; a shadow metric of a Confirmed version reset only because of a new
-  hint or a new rejection, no contradiction checked until S1): `TurnState` ↔ `TurnBoard` adapters on entry and exit, the per-slice flag
-  set at chat creation (migration: owner's yes), card keys rendered by `shared.messages` (keys in `locales/*.yaml`);
-  scenario tests on LangGraph with a checkpoint; behaviour diff (flag off: differs 0); pre-prod + live replay of the
-  owner's chat (paid: owner's yes).
-- [ ] T404 S0 legacy path deleted (14 days after 100 % of new chats on S0, or earlier when no active chat is left
-  on it): `needs_confirmation`, `prepare_variants`, `apply_variants`, `CaseCar.resolution` writes.
-- [ ] T410 S1 `clarification` (with it the S0 flag goes live; B23: a clarifying question when every version is
+- [ ] ~~T403 S0 subgraph in the live graph, in shadow until S1~~ — **replaced 2026-12-04** by T403a/b/c (spec 019
+  §3, D11–D13, D18, D20; ADR-049: no flag, no shadow, the slice deletes its legacy code in its PR). Criterion #1
+  (019 §1, C1–C9) is part of the gate of every task below; each PR carries the slice checklist "what is configurable
+  without code" (C8).
+  - [ ] T403-owner **owner's patch first** (protected): `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`,
+    `NodeSpec`, `entries`, `Route[E]`) + tests; `adapters/langgraph/**` (`WAIT` → interrupt, assembly from
+    fragments). The agent prepares it on `~/Desktop` with a README; the owner commits with `architecture-change`.
+  - [ ] T403a **1a — the graph from fragments, behaviour diff 0** (019 §3.1–§3.3): `app/graph.py` generic
+    `build_graph` + `CONNECTIONS` (no feature names in the builder); assembly checks at start (unique names, routes
+    total over the exit enum, every exit connected or a declared turn end, every referenced entry declared, every
+    node reachable, one `STEP` after a `WAIT`, board connectivity on every path — C9); `WAIT` idempotent (two resumes
+    → one case write); board lifetime: `board: TurnBoard` channel in `TurnState` with a per-section reducer, reset at
+    turn entry to `turn` + `guarded_input` (written by the turn entry), no section of a `domain/case` type; legacy
+    nodes as a fragment, seams in `core/adapters/legacy/seams.py` (listed in an AST test, the only core nodes that
+    write `TurnState` fields); route totality test and AST tests of routes and business modules (C8).
+  - [ ] T403b **1b — S0 live** (019 §3.4): fragment `versions` (`prepare` STEP → `wait` WAIT → `apply` STEP) in
+    place of the legacy nodes; deleted in the same PR: `needs_confirmation` (`chat/dialog/policy/rules/confirm.py`),
+    legacy `prepare_variants` / `apply_variants`, `CaseCar.resolution` writes by legacy code, the version re-check of
+    `revalidation`; `LegacyCases` `LIVE` only (`SHADOW` and its metric deleted; `case_v2` + projection stay until
+    S5); intake card yes → `Case.confirm_cars()` through `app`; the identification ladder (`open_world`,
+    `intake/pick.py`) writes `CarIdentity`, not the version (D20; AST test: `variant_id` / `resolution` written only
+    by the bridge); named gearbox, drive, trim level in `CarIdentity`, their change reidentifies through
+    `Case.sync_cars` (D21); metric `automind_core_offsale_kept_total` (D23, threshold: owner); card keys in
+    `locales/*.yaml`; scenario test on LangGraph with a checkpoint; behaviour diff with the intended changes listed;
+    checkpoint reset announced; redeploy + live replay of the owner's chat (paid: owner's yes per run).
+  - [ ] T403c-owner owner's patch for alternatives (protected, the agent prepares it, 019 §3.5, §7): fact `lead`
+    (`none | single | clear | narrow`) and the facts model links in `domain/case/decisions.py`, `Found.siblings` in
+    `variant.py`, `versioning.py`, table `version_alternatives` + golden per row, `version_decision` rows
+    `ambiguous` (`lead = narrow`) and `only-fit` (`lead ∈ {single, clear}`), the shared-grid test of both tables,
+    `etalon.lock`. Numbers 3 / 5 / 3 (Q3, confirmed).
+  - [ ] T403c **1c — alternatives live**: the catalogue adapter returns all non-rejected candidates and fills
+    `siblings`; `lead` boundaries in `config/versions.yaml` (schema at load, hash in the trace); the domain shows
+    `min(alternatives, source size in the circle)`; the comparison with legacy on the grid lists the one intended
+    difference (alternatives for a used car with a clear winner and for the resolver).
+- [ ] ~~T404 S0 legacy path deleted 14 days after 100 % of new chats~~ — **cancelled 2026-12-04** (ADR-049): the
+  legacy S0 path is deleted in T403b.
+- [ ] T410 S1 `clarification` (B23: a clarifying question when every version is
   rejected; `VariantRef` gets the version's attributes and a confirmed version is reset only when a hint contradicts
   it; plan written when S0 is live: `Clarification` in `Case` with attempts, tables
   `clarification_step`, `essential_questions`; replaces `intake/steps.py`, `IntakeStep`, `MissingEssentials`,
@@ -203,6 +230,49 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
 - [ ] T440 S4 `next_action` (T323 content, B20; T322 Decision Trace live before it).
 - [ ] T450 S5 `assessment` / `research` / `report` — facts and sources behind their own port, the case holds
   references (spec §G3); planned as slices when S4 is done (T340–T344, T360–T364, T370–T374 content).
+
+## Spec 019 steps 2 and 3 (after T403c, before T410; order D18)
+
+Gate: the gate above plus criterion #1 (spec 019 §1, C1–C9): every decision a ZEN table with golden rows,
+totality and no dead rows (C4), a trace of table / prompt / parameter hashes (C5), class A data proposed by the agent
+and merged by the owner, class H only the owner's (C6, C7).
+
+**Step 2 — guardrails, one module (019 §4, D14).**
+- [ ] T460 plan of step 2: exact layout in the etalon's shape (verdicts in the domain, `features/guardrails/rules/`
+  with `input_gate`, `output_gate`, `untrusted_gate`, a port for the gateway); the map of model calls G1–G5
+  re-checked against the code.
+- [ ] T461 `check_input` in the `app` wrapper before the board (019 §4.4): facts `awaiting`, `fits_expected` (T315
+  extractors), `lang`, `length`, `junk`, `injection`, `pii`, `topic` (parameters in YAML, decisions in `input_gate`);
+  turn entry writes `turn` + `guarded_input`; resume path with `ResumeVerdict` (`Answer`, `Utterance`, `Hold`);
+  redaction before the board, checkpoint, prompt, log and trace; the 2000-character cut of `delivery/web/ws.py`
+  becomes a `Trimmed` verdict; topic classifier G4 and embeddings G5 (`embed(EmbedRequest) -> Vectors`) counted in
+  the turn's budget and trace.
+- [ ] T462 `prompt_for` + `check_output` (019 §4.3): `GuardedPrompt`, `Unchecked[T]` built only inside the module
+  (AST tests on constructors and on the private value), the gateway accepts only `GuardedPrompt`; `chat/dialog/guard.py`
+  becomes `check_output` with its rules as data, then deleted; all 8 G1 calls go through it; import-linter: only
+  guardrails and `GuardedLLM` import the gateway.
+- [ ] T463 untrusted content (019 §4.5): `check_untrusted` → `CheckedPage | Dropped` for every page before a prompt;
+  reader output checked value-by-value against the page; `GuardedLLM` (coarse check) wraps the LLM port handed to
+  `acquisition` (G2, test on `live_ports`); G3 kept as a listed exception with its deadline (before S5).
+- [ ] T464 class H to `config/owner/` (019 §4.6, C7): deny-list (out of `search.yaml`), money thresholds, token
+  budgets, log and retention policy, model ids; CODEOWNERS and the agent's deny-list on `config/owner/**` are the
+  owner's PR.
+
+**Step 3 — the search pyramid (019 §5, D15, D16, D22).**
+- [ ] T470 golden search set per language (ru, es, en: typos, transliteration, codes, partial names, wishes);
+  measure today's rapidfuzz on it (recall@5, false `take`, needless `web`); the agent proposes acceptance thresholds,
+  the owner approves (D22).
+- [ ] T471 port `VersionSearch` with its own index table in the core: initial load, update in the same call when the
+  resolver writes a version, nightly reconciliation by row hash (engine writes visible within a day, accepted);
+  `acquisition/**` not edited.
+- [ ] T472 `Identify` (019 §5.3): L0a normalisation (`aliases.yaml`, `makes.yaml`, `models.yaml`), L0b exact code
+  index, L1 `pg_trgm` with similarity buckets as fact parameters; table `search_escalation` (`take`, `propose`,
+  `ask`, `web`); the level switches on only when the golden set passes.
+- [ ] T473 web level (019 §5.6): Serper → Gemini reader through `check_untrusted`, cache `search_cache`, deny-list
+  (class H), a link per fact; Gemini's built-in search only as the eval reference (D16).
+- [ ] T474 `Recommend` (019 §5.4): attribute filter over the catalogue (`unknown` facts for missing attributes, the
+  table decides ask / search / drop), `pgvector` ranking of the free part of the wish, embedding model id and index
+  version in the trace (class H); constitution Principle X as amended in 2.0.0.
 
 ## F2 — Rules engine, Trace, case model
 
