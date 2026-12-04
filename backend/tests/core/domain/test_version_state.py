@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from automind.core.domain.case import AutoMatched, Basis, Confirmed, Proposed, UnknownModel, Unresolved
+from automind.core.domain.case import AutoMatched, Basis, Confirmed, Declined, Proposed, UnknownModel, Unresolved
 from automind.core.domain.case import version as v
 from automind.core.kernel import InvalidTransition
 from tests.core.conftest import variant
@@ -12,6 +12,7 @@ from tests.core.conftest import variant
 A, B = variant("a"), variant("b")
 STATES = {
     "unresolved": Unresolved(),
+    "declined": Declined(),
     "proposed": Proposed(variant=A, alternatives=(B,), basis=Basis.LOOKED_UP),
     "auto_matched": AutoMatched(variant=A),
     "confirmed": Confirmed(variant=A, basis=Basis.STATED),
@@ -22,18 +23,20 @@ TRANSITIONS = {
     "auto_match": lambda s: v.auto_match(s, A),
     "confirm": lambda s: v.confirm(s),
     "pick_b": lambda s: v.pick(s, B),
-    "reject": lambda s: v.reject(s),
+    "decline": lambda s: v.decline(s),
+    "accept_b": lambda s: v.accept(s, B, Basis.STATED),
     "mark_unknown": lambda s: v.mark_unknown(s, ()),
     "reopen": lambda s: v.reopen(s),
     "reidentify": lambda s: v.reidentify(s),
 }
-#            state            propose auto   confirm pick_b reject unknown reopen reidentify
+#            state            propose auto   confirm pick_b decline accept unknown reopen reidentify
 ALLOWED = {
-    "unresolved": (True, True, False, False, False, True, False, True),
-    "proposed": (True, False, True, True, True, True, False, True),
-    "auto_matched": (True, False, True, False, False, False, False, True),
-    "confirmed": (False, False, False, False, False, False, False, True),
-    "unknown_model": (False, False, False, False, False, False, True, True),
+    "unresolved": (True, True, False, False, False, True, True, False, True),
+    "declined": (False, False, False, False, False, False, False, False, True),
+    "proposed": (True, False, True, True, True, False, True, False, True),
+    "auto_matched": (True, False, True, False, False, False, False, False, True),
+    "confirmed": (False, False, False, False, False, False, False, False, True),
+    "unknown_model": (False, False, False, False, False, False, False, True, True),
 }
 
 
@@ -58,6 +61,12 @@ def test_pick_is_stated_and_only_among_offered() -> None:
     assert v.pick(STATES["proposed"], B) == Confirmed(variant=B, basis=Basis.STATED)
     with pytest.raises(InvalidTransition):
         v.pick(STATES["proposed"], variant("never-offered"))
+
+
+def test_accept_is_the_persons_choice_never_a_lookup() -> None:
+    assert v.accept(Unresolved(), B, Basis.ASSUMED) == Confirmed(variant=B, basis=Basis.ASSUMED)
+    with pytest.raises(InvalidTransition):
+        v.accept(Unresolved(), B, Basis.LOOKED_UP)
 
 
 @pytest.mark.parametrize("state", STATES)

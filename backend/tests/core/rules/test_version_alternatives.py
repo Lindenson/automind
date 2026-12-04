@@ -76,7 +76,7 @@ def _matches(row: dict[str, str], used: bool, cat: bool, lead: str) -> bool:
 def test_shared_grid_with_the_version_table(rules: ZenDecisionEngine, given: VersionFacts) -> None:
     """Invariants on the two tables' verdicts (spec 019 §3.5): taken without asking ⇒ no alternatives; a used car
     proposed with versions found ⇒ some (D17; a proposal asked again after the lookup lost it has none to show).
-    For ask_model, ask_generation and keep the domain does not read alternatives."""
+    For ask_model, ask_generation, keep and confirm the domain does not read alternatives."""
     verdict = rules.decide(VERSION_DECISION, given).value.verdict
     others = rules.decide(VERSION_ALTERNATIVES, given).value
     if verdict is VersionVerdict.AUTO_ACCEPT:

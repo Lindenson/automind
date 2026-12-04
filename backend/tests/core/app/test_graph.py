@@ -3,8 +3,10 @@ the real pipeline."""
 
 from __future__ import annotations
 
+from enum import StrEnum
+
 from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.graph import StateGraph
+from langgraph.graph import END, StateGraph
 from langgraph.types import Command
 
 from automind.core.adapters.langgraph import LangGraphWait, add_assembly, board_serde
@@ -12,7 +14,7 @@ from automind.core.adapters.memory import InMemoryCases, StaticCatalogue
 from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.app.board import TurnBoard
 from automind.core.app.wiring import container, pipeline
-from automind.core.board import Pipeline, TurnInput, assemble
+from automind.core.board import Opaque, Pipeline, Place, TurnInput, assemble
 from automind.core.domain.case import CarDropped, Confirmed, NeedsReading, Proposed, VersionsConfirmed
 from automind.core.features.version_confirmation import routes as versions
 from automind.core.features.version_confirmation.dto import ConfirmVersions
@@ -21,12 +23,32 @@ from tests.core.conftest import CASE, SPORTAGE, TUCSON, found, two_cars
 CATALOGUE = {("Hyundai", "Tucson"): found("t1", "t2"), ("Kia", "Sportage"): found("s1")}
 
 
+class Rest(StrEnum):
+    """The rest of the turn graph enters the slice by its other entries (a typed answer, the intake card's yes)."""
+
+    TYPED = "typed"
+    CONFIRM = "confirm"
+    DONE = "done"
+
+
+async def rest_of_the_turn(board: TurnBoard) -> dict[str, object]:
+    return {}
+
+
 def slice_graph(pipe: Pipeline, saver: InMemorySaver):  # type: ignore[no-untyped-def]
-    """The reference slice alone, the board as the whole state; every exit ends the turn."""
-    ends = {("versions", e): None for e in versions.Exit}
-    assembly = assemble([versions.FRAGMENT], ends, ("versions", "start"), pipe, ["turn", "action"])
+    """The reference slice, the board as the whole state; assessing goes to the rest of the turn, which ends it, and
+    every other exit ends the turn."""
+    rest = Opaque(name="rest", exits=Rest, entries={"assess": "rest"})
+    links: dict[tuple[str, StrEnum], Place | None] = {("versions", e): None for e in versions.Exit}
+    links[("versions", versions.Exit.ASSESS)] = ("rest", "assess")
+    links |= {("rest", Rest.TYPED): ("versions", "typed"), ("rest", Rest.CONFIRM): ("versions", "confirm")}
+    links[("rest", Rest.DONE)] = None
+    given = ["turn", "action", "versions_typed"]
+    assembly = assemble([versions.FRAGMENT, rest], links, ("versions", "start"), pipe, given)
     g = StateGraph(TurnBoard)
     add_assembly(g, assembly, pipe, TurnBoard)
+    g.add_node("rest", rest_of_the_turn)
+    g.add_edge("rest", END)
     return g.compile(checkpointer=saver)
 
 

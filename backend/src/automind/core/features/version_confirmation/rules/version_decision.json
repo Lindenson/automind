@@ -50,6 +50,11 @@
             "id": "in_catalog",
             "name": "In catalogue",
             "field": "in_catalog"
+          },
+          {
+            "id": "stated",
+            "name": "Said exactly",
+            "field": "stated"
           }
         ],
         "outputs": [
@@ -69,6 +74,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"keep\""
           },
           {
@@ -80,7 +86,56 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"keep\""
+          },
+          {
+            "_id": "declined",
+            "_description": "the person skipped the proposal: nothing is offered until the car changes (plan-1b 3d)",
+            "state": "\"declined\"",
+            "lookup": "",
+            "candidates": "",
+            "lead": "",
+            "used": "",
+            "in_catalog": "",
+            "stated": "",
+            "verdict": "\"keep\""
+          },
+          {
+            "_id": "picked",
+            "_description": "the person picked this version while the car was identified: confirmed without a question (3b)",
+            "state": "",
+            "lookup": "",
+            "candidates": "",
+            "lead": "",
+            "used": "",
+            "in_catalog": "",
+            "stated": "\"picked\"",
+            "verdict": "\"confirm\""
+          },
+          {
+            "_id": "delegated",
+            "_description": "the person let us choose while the car was identified: the version found is confirmed (3b)",
+            "state": "",
+            "lookup": "",
+            "candidates": "",
+            "lead": "",
+            "used": "",
+            "in_catalog": "",
+            "stated": "\"delegated\"",
+            "verdict": "\"confirm\""
+          },
+          {
+            "_id": "named-version",
+            "_description": "the person named one exact catalogue version (a version chip): offered to confirm (3b)",
+            "state": "",
+            "lookup": "",
+            "candidates": "",
+            "lead": "",
+            "used": "",
+            "in_catalog": "",
+            "stated": "\"version\"",
+            "verdict": "\"propose\""
           },
           {
             "_id": "unknown-now-found",
@@ -91,6 +146,7 @@
             "lead": "\"single\", \"clear\"",
             "used": "false",
             "in_catalog": "true",
+            "stated": "",
             "verdict": "\"auto_accept\""
           },
           {
@@ -102,6 +158,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"keep\""
           },
           {
@@ -113,6 +170,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"keep\""
           },
           {
@@ -124,6 +182,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"propose\""
           },
           {
@@ -135,6 +194,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"ask_model\""
           },
           {
@@ -146,6 +206,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"ask_generation\""
           },
           {
@@ -157,6 +218,7 @@
             "lead": "\"narrow\"",
             "used": "",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"propose\""
           },
           {
@@ -168,6 +230,7 @@
             "lead": "",
             "used": "true",
             "in_catalog": "",
+            "stated": "",
             "verdict": "\"propose\""
           },
           {
@@ -179,6 +242,7 @@
             "lead": "",
             "used": "",
             "in_catalog": "false",
+            "stated": "",
             "verdict": "\"propose\""
           },
           {
@@ -190,6 +254,7 @@
             "lead": "\"single\", \"clear\"",
             "used": "false",
             "in_catalog": "true",
+            "stated": "",
             "verdict": "\"auto_accept\""
           }
         ]

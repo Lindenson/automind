@@ -6,12 +6,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from automind.core.domain.case.answers import PickVariant
-from automind.core.domain.case.car import Car, Condition
+from automind.core.domain.case.car import Car, Condition, Said
 from automind.core.domain.case.decisions import (
     AlternativesByCar,
     AlternativesDecision,
     Circle,
     Pool,
+    StatedFact,
     Verdicts,
     VersionFacts,
     VersionVerdict,
@@ -25,6 +26,7 @@ from automind.core.domain.case.version import (
     Proposed,
     UnknownModel,
     VersionState,
+    accept,
     auto_match,
     mark_unknown,
     propose,
@@ -78,6 +80,15 @@ def apply_verdict(
             out.accepted.append(car.key)
             event = VersionAccepted(car=car.key, variant=best.id, confirmed=False)
             return car.model_copy(update={"version": auto_match(looked_up_again(car.version), best)}), [event]
+        case VersionVerdict.CONFIRM:
+            best = require_found(lookup, verdict).best
+            if car.stated.said not in (Said.PICKED, Said.DELEGATED):
+                raise InvariantViolated(f"{car.key}: confirmed by a table, but the person picked nothing")
+            basis = Basis.ASSUMED if car.stated.said is Said.DELEGATED else Basis.STATED
+            new = accept(looked_up_again(car.version), best, basis)
+            out.accepted.append(car.key)
+            event = VersionAccepted(car=car.key, variant=best.id, confirmed=True, basis=basis)
+            return car.model_copy(update={"version": new}), [event]
         case VersionVerdict.PROPOSE:
             return propose_car(car, lookup, alternatives, out)
 
@@ -146,7 +157,20 @@ def facts(car: Car, lookup: Lookup) -> VersionFacts:
         lead=found.lead.value if found else "none",
         used=car.condition is Condition.USED,
         in_catalog=found is not None and found.source is Source.CATALOGUE,
+        stated=stated(car, found),
     )
+
+
+def stated(car: Car, found: Found | None) -> StatedFact:
+    """The fact `stated`: what the person said exactly, when the lookup found it — the one version named (VERSION,
+    PICKED), or any found version (DELEGATED); `none` otherwise (the named version is gone: an ordinary lookup)."""
+    said = car.stated.said
+    if found is None or said is Said.NOTHING:
+        return "none"
+    if said is Said.DELEGATED:
+        return "delegated"
+    named = len(found.variants) == 1 and found.variants[0].id == car.stated.variant
+    return ("version" if said is Said.VERSION else "picked") if named else "none"
 
 
 def offered(q: VersionsQuestion, answer: PickVariant) -> bool:

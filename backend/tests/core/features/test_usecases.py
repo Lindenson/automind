@@ -9,6 +9,7 @@ from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.domain.case import (
     AutoMatched,
     ConfirmAll,
+    Confirmed,
     Found,
     FreeText,
     Lead,
@@ -18,8 +19,8 @@ from automind.core.domain.case import (
     VersionsConfirmed,
     VersionsProposed,
 )
-from automind.core.features.version_confirmation.dto import AnswerVersionsCmd, ProposeVersionsCmd
-from automind.core.features.version_confirmation.usecases import AnswerVersions, ProposeVersions
+from automind.core.features.version_confirmation.dto import AnswerVersionsCmd, ConfirmCarsCmd, ProposeVersionsCmd
+from automind.core.features.version_confirmation.usecases import AnswerVersions, ConfirmCars, ProposeVersions
 from automind.core.ports import VersionConflict
 from tests.core.conftest import CASE, SPORTAGE, TUCSON, found, two_cars, world
 
@@ -79,6 +80,18 @@ async def test_answer_confirms_and_saves_but_typed_words_save_nothing() -> None:
     assert isinstance(typed.outcome, NeedsReading) and (await cases.load(CASE)).revision == 1
     done = await answer(AnswerVersionsCmd(case=CASE, question=question, answer=ConfirmAll()))
     assert done.outcome == VersionsConfirmed(cars=(TUCSON,)) and (await cases.load(CASE)).revision == 2
+
+
+async def test_the_intake_cards_yes_confirms_what_was_proposed_or_taken_and_saves_only_then() -> None:
+    cases, catalogue = world(two_cars(), CATALOGUE)
+    confirm = ConfirmCars(cases)
+    nothing = await confirm(ConfirmCarsCmd(case=CASE))
+    assert nothing.outcome == VersionsConfirmed(cars=()) and (await cases.load(CASE)).revision == 0
+    await ProposeVersions(cases, catalogue, ZenDecisionEngine())(ProposeVersionsCmd(case=CASE, cars=(TUCSON, SPORTAGE)))
+    done = await confirm(ConfirmCarsCmd(case=CASE))
+    stored = await cases.load(CASE)
+    assert done.outcome == VersionsConfirmed(cars=(TUCSON, SPORTAGE)) and stored.revision == 2
+    assert all(isinstance(c.version, Confirmed) for c in stored.cars) and stored.question is None
 
 
 class FlakyCases(InMemoryCases):

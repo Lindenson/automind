@@ -5,14 +5,17 @@ or a view that is missing (spec B5)."""
 from __future__ import annotations
 
 from automind.core.board import AnswerWait, Card, NoCard, TurnInput, UserAnswer, node, open_card
-from automind.core.features.version_confirmation.answers import versions_answer
+from automind.core.features.version_confirmation.answers import typed_answer, versions_answer
 from automind.core.features.version_confirmation.dto import (
     AnswerVersionsCmd,
+    CarsConfirmed,
+    ConfirmCarsCmd,
     ConfirmVersions,
     ProposeVersionsCmd,
     VersionsAnswered,
+    VersionsTyped,
 )
-from automind.core.features.version_confirmation.usecases import AnswerVersions, ProposeVersions
+from automind.core.features.version_confirmation.usecases import AnswerVersions, ConfirmCars, ProposeVersions
 from automind.core.features.version_confirmation.view import card_of
 
 
@@ -35,4 +38,17 @@ async def apply_variants(turn: TurnInput, versions_reply: UserAnswer, answer: An
     return await answer(cmd)
 
 
-NODES = (prepare_variants, wait_versions, apply_variants)
+@node("apply_typed", writes="typed_answered")
+async def apply_typed(turn: TurnInput, versions_typed: VersionsTyped, answer: AnswerVersions) -> VersionsAnswered:
+    """Called: the person typed a yes, a "choose for me" or a no to the card (entry `typed`). Next: assess."""
+    cmd = AnswerVersionsCmd(case=turn.case_id, question=versions_typed.question, answer=typed_answer(versions_typed))
+    return await answer(cmd)
+
+
+@node("confirm_cars", writes="cars_confirmed")
+async def confirm_cars(turn: TurnInput, confirm: ConfirmCars) -> CarsConfirmed:
+    """Called: the person said yes on the intake card (entry `confirm`). Next: assess."""
+    return await confirm(ConfirmCarsCmd(case=turn.case_id))
+
+
+NODES = (prepare_variants, wait_versions, apply_variants, apply_typed, confirm_cars)

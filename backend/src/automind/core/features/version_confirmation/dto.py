@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from automind.core.domain.case import AnswerOutcome, ProposeOutcome, VersionsAnswer
+from automind.core.domain.case import AnswerOutcome, ProposeOutcome, VersionsAnswer, VersionsConfirmed
 from automind.core.kernel import CarKey, CaseId, QuestionId
 from automind.core.ports import RuleTrace
 
@@ -48,3 +48,24 @@ class VersionsAnswered(BaseModel):
 
     model_config = FROZEN
     outcome: AnswerOutcome = Field(discriminator="kind")
+
+
+class VersionsTyped(BaseModel):
+    """Board section `versions_typed`, written by the legacy seam: the person typed an answer to the versions card,
+    named by the interpreter; `question` is the question that was open when the message was read (spec 019 3a)."""
+
+    model_config = FROZEN
+    question: QuestionId
+    answer: Literal["yes", "choose_for_me", "no"]
+
+
+class ConfirmCarsCmd(BaseModel):
+    model_config = FROZEN
+    case: CaseId
+
+
+class CarsConfirmed(BaseModel):
+    """Board section `cars_confirmed`: the versions the intake card's yes confirmed."""
+
+    model_config = FROZEN
+    outcome: VersionsConfirmed
