@@ -7,22 +7,35 @@ from automind.core.domain.case.car import Car, CarIdentity
 from automind.core.domain.case.events import CarAdded, CarReidentified, CarRemoved, DomainEvent, VersionAccepted
 from automind.core.domain.case.outcomes import CarsSynced
 from automind.core.domain.case.version import AutoMatched, Confirmed, Proposed, confirm, reidentify
+from automind.core.kernel import CarKey
+
+Keys = frozenset[CarKey]
 
 
-def synced(cars: tuple[Car, ...], identities: tuple[CarIdentity, ...]) -> tuple[tuple[Car, ...], CarsSynced]:
+def synced(
+    cars: tuple[Car, ...], identities: tuple[CarIdentity, ...], agrees: Keys
+) -> tuple[tuple[Car, ...], CarsSynced]:
     """The cars after taking `identities`, in their order: a new key joins unresolved, a key no longer there leaves,
-    a car that `resets` is reidentified, other changes follow without a reset. And what changed (no question yet)."""
+    a car `reidentified` is found again, other changes follow without a reset. And what changed (no question yet)."""
     old = {c.key: c for c in cars}
     kept = {i.key for i in identities}
-    return tuple(synced_car(old.get(i.key), i) for i in identities), CarsSynced(
+    again = {i.key for i in identities if i.key in old and reidentified(old[i.key], i, agrees)}
+    return tuple(synced_car(old.get(i.key), i, i.key in again) for i in identities), CarsSynced(
         added=tuple(i.key for i in identities if i.key not in old),
         removed=tuple(k for k in old if k not in kept),
-        reidentified=tuple(i.key for i in identities if i.key in old and i.resets(old[i.key])),
+        reidentified=tuple(i.key for i in identities if i.key in again),
     )
 
 
-def synced_car(car: Car | None, i: CarIdentity) -> Car:
-    """`car` as the reading has it now (a new unresolved car for None); its version reset when `i.resets(car)`."""
+def reidentified(car: Car, i: CarIdentity, agrees: Keys) -> bool:
+    """Is `car`'s version found again? When `i` is another car (`resets`), or renames it (`renames`) and the car has
+    no version the catalogue found to fit the new words (`agrees`; an unresolved or declined car is looked up anew)."""
+    holds = isinstance(car.version, Proposed | AutoMatched | Confirmed) and car.key in agrees
+    return i.resets(car) or (i.renames(car) and not holds)
+
+
+def synced_car(car: Car | None, i: CarIdentity, again: bool) -> Car:
+    """`car` as the reading has it now (a new unresolved car for None); its version reset when `again`."""
     facts = {
         "make": i.make,
         "model": i.model,
@@ -41,7 +54,7 @@ def synced_car(car: Car | None, i: CarIdentity) -> Car:
             rejected=i.rejected,
             stated=i.stated,
         )
-    version = reidentify(car.version) if i.resets(car) else car.version
+    version = reidentify(car.version) if again else car.version
     return car.model_copy(update={**facts, "version": version})
 
 

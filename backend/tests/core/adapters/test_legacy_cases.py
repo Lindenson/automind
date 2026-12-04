@@ -10,9 +10,10 @@ import pytest
 from prometheus_client import REGISTRY
 
 from automind.chat.application.ports import VersionConflict as FileConflict
+from automind.chat.application.services.identification.contracts import VariantRow
 from automind.chat.domain.case import CaseCar, CaseFile, Constraints, Pending
 from automind.chat.domain.identification.rejection import Rejection, RejectLevel
-from automind.core.adapters.legacy import LegacyCases, Mode
+from automind.core.adapters.legacy import Agreeing, LegacyCases, Mode
 from automind.core.adapters.legacy.identities import identity
 from automind.core.domain.case import (
     Aspect,
@@ -69,9 +70,15 @@ def tucson(**facts: str) -> CaseCar:
 
 
 class Bridge:
-    def __init__(self, files: Files, mode: Mode = Mode.LIVE) -> None:
+    """The bridge over `files`; the catalogue holds `rows` (by id) for the judgement of renamed cars."""
+
+    def __init__(self, files: Files, mode: Mode = Mode.LIVE, rows: tuple[VariantRow, ...] = ()) -> None:
         self.published: list[DomainEvent] = []
-        self.cases = LegacyCases(CHAT, files, mode, self._publish)
+        self.rows = {r["id"]: r for r in rows}
+        self.cases = LegacyCases(CHAT, files, mode, self._publish, Agreeing(self._row))
+
+    async def _row(self, variant_id: str) -> VariantRow | None:
+        return self.rows.get(variant_id)
 
     async def _publish(self, event: DomainEvent) -> None:
         self.published.append(event)
@@ -236,3 +243,84 @@ def test_the_identity_of_a_legacy_car_carries_its_hints_and_rejections() -> None
         generation="NQ5", trim="GT-Line", gearbox="automatic", drive="AWD", version="1.6 T-GDi"
     )
     assert got.rejected == (Rejected(aspect=Aspect.ENGINE, value="2.0 CRDi"),)
+
+
+def test_an_assumed_year_is_not_named() -> None:
+    given = CaseCar(key=CAR, request_text="", make="Kia", model="Sportage", year=2019)
+    assumed = given.model_copy(update={"year_assumed": True})
+    assert (identity(given).named.year, identity(assumed).named.year) == (2019, None)
+
+
+# --- 3f: a renamed car keeps the version the catalogue finds fits the new words ------------------------------------
+AUTOMATIC_A = VariantRow(
+    id="a",
+    label="A",
+    make="Hyundai",
+    model="Tucson",
+    generation="NX4",
+    generation_years_from=2021,
+    generation_years_to=None,
+    variant_name="1.6 T-GDi 8AT",
+    powertrain="ICE",
+    trim=None,
+    trim_level=None,
+    price_eur=None,
+    transmission="8-speed automatic",
+    drive="FWD",
+    engine_cc=None,
+    power_kw=None,
+    body_class=None,
+    fuel=None,
+)
+
+
+async def confirmed_then(change: Callable[[CaseCar], None], rows: tuple[VariantRow, ...] = (AUTOMATIC_A,)) -> Case:
+    """The Tucson confirmed on version "a" (an automatic), then the reading changes the legacy car: the case loaded."""
+    files = Files(tucson())
+    bridge = Bridge(files, rows=rows)
+    case = await bridge.proposed()
+    assert case.question is not None
+    await bridge.cases.save(case.answer_versions(case.question.id, ConfirmAll())[0])
+    files.legacy_writes(lambda f: change(f.car(CAR)))
+    return await bridge.cases.load(CHAT)
+
+
+def says(**facts: object) -> Callable[[CaseCar], None]:
+    """The reading names `facts`: constraints (`gearbox_hint`, …) or the car's own fields (`year`, `condition`)."""
+
+    def change(car: CaseCar) -> None:
+        hints = {k: v for k, v in facts.items() if k.endswith("_hint")}
+        car.constraints = car.constraints.model_copy(update=hints)
+        for k, v in facts.items():
+            if not k.endswith("_hint"):
+                setattr(car, k, v)
+
+    return change
+
+
+@pytest.mark.parametrize(
+    "change",
+    [says(gearbox_hint="automatic"), says(drive_hint="FWD"), says(condition="USED", year=2022)],
+    ids=["automatic", "front-wheel", "used-year-in-span"],
+)
+async def test_a_version_that_fits_the_new_words_stays_confirmed(change: Callable[[CaseCar], None]) -> None:
+    case = await confirmed_then(change)
+    assert isinstance(case.car(CAR).version, Confirmed)
+
+
+@pytest.mark.parametrize(
+    ("change", "rows"),
+    [
+        (says(gearbox_hint="manual"), (AUTOMATIC_A,)),
+        (says(drive_hint="AWD"), (AUTOMATIC_A,)),
+        (says(condition="USED", year=2015), (AUTOMATIC_A,)),
+        (says(trim_hint="N Line"), (AUTOMATIC_A,)),
+        (says(gearbox_hint="automatic"), ()),
+    ],
+    ids=["manual", "all-wheel", "used-year-before-the-generation", "trim-never-judged", "version-gone"],
+)
+async def test_a_version_the_new_words_contradict_is_found_again(
+    change: Callable[[CaseCar], None], rows: tuple[VariantRow, ...]
+) -> None:
+    case = await confirmed_then(change, rows)
+    assert case.car(CAR).version == Unresolved()

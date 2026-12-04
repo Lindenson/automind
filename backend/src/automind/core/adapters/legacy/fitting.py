@@ -1,7 +1,9 @@
 """Catalogue rows that fit what the person said (spec 019 plan-1b 3h): a row a rejection hits (`without_rejected`)
 or that contradicts the person's words (`verify`: make, model, generation, a used car's year, the engine named) is
 left out the same way. A lookup whose every row was left out is `AllRejected` (the table keeps the car), never
-`NotFound` (which would ask for the model again)."""
+`NotFound` (which would ask for the model again).
+
+`fits` judges a version already held (3f): `verify`, and the gearbox and the drive named."""
 
 from __future__ import annotations
 
@@ -13,11 +15,22 @@ from automind.chat.domain.case import CaseCar
 from automind.chat.domain.identification.verify import verify
 from automind.core.adapters.legacy.rejections import without_rejected
 from automind.core.domain.case import Rejected
+from automind.shared.evidence import sense
 
 
 def fitting(rows: Sequence[VariantRow], car: CaseCar, rejected: Sequence[Rejected]) -> list[VariantRow]:
     """The rows of `rows` no rejection hits and nothing the person said about `car` contradicts, in their order."""
     return [row for row in without_rejected(rows, rejected) if verify(RowFacts.of(row), car).ok]
+
+
+def fits(row: VariantRow, car: CaseCar) -> bool:
+    """Nothing the person said about `car` contradicts `row`: `verify`, the gearbox and the drive they named."""
+    k = car.constraints
+    return (
+        verify(RowFacts.of(row), car).ok
+        and not sense.gearbox_conflict(row["transmission"], k.gearbox_hint)
+        and not sense.drive_conflict(row["drive"], k.drive_hint)
+    )
 
 
 @dataclass

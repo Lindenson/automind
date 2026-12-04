@@ -37,7 +37,7 @@ from automind.core.domain.case.outcomes import (
     VersionsSkipped,
 )
 from automind.core.domain.case.question import OpenQuestion, VersionsQuestion
-from automind.core.domain.case.syncing import confirmable, confirmed_car, sync_events, synced
+from automind.core.domain.case.syncing import Keys, confirmable, confirmed_car, sync_events, synced
 from automind.core.domain.case.variant import Lookup
 from automind.core.domain.case.version import Proposed, confirm, decline, pick
 from automind.core.domain.case.versioning import Sorted, apply_verdict, facts, offered, same_cars, variant_of
@@ -88,17 +88,17 @@ class Case(BaseModel):
         raise InvariantViolated(f"no car {key} in case {self.id}")
 
     def committed(self) -> tuple[Case, tuple[DomainEvent, ...]]:
-        """The case as stored after a save (next revision, no recorded events), and the events to publish.
-        Called by the repository only, after its revision check passed."""
+        """The case as stored (next revision, no events) and the events to publish, after the repository's check."""
         return self._next(revision=self.revision + 1, events=()), self.events
 
     # --- cars from the reading (legacy until S3); the intake card's yes (legacy until S2, through app) --------
-    def sync_cars(self, identities: tuple[CarIdentity, ...]) -> tuple[Case, SyncOutcome]:
-        """The cars as the reading has them (`syncing.synced`; a car that `resets` is reidentified). The open question
-        closes when it offers a car that left or was reidentified. More than MAX_CARS: TooManyCars, nothing changed."""
+    def sync_cars(self, identities: tuple[CarIdentity, ...], agrees: Keys = frozenset()) -> tuple[Case, SyncOutcome]:
+        """The cars as the reading has them (`syncing.synced`: a renamed car keeps a version in `agrees`, the cars the
+        catalogue found to fit what is named now). The open question closes when it offers a car that left or was
+        reidentified. More than MAX_CARS: TooManyCars, nothing changed."""
         if len(identities) > MAX_CARS:
             return self, TooManyCars(count=len(identities), limit=MAX_CARS)
-        cars, change = synced(self.cars, identities)
+        cars, change = synced(self.cars, identities, agrees)
         if cars == self.cars:
             return self, CarsSynced()
         q = self.question

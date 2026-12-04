@@ -14,7 +14,8 @@ def identities(file: CaseFile) -> tuple[CarIdentity, ...]:
 
 
 def identity(car: CaseCar) -> CarIdentity:
-    """One legacy car's identity: make, model, condition, what was named about the version, what was rejected."""
+    """One legacy car's identity: make, model, condition, what was named about the version (with
+    the year it gave; an assumed year is not named), what was rejected."""
     k = car.constraints
     named = NamedVersion(
         generation=k.generation_hint,
@@ -23,6 +24,7 @@ def identity(car: CaseCar) -> CarIdentity:
         gearbox=k.gearbox_hint,
         drive=k.drive_hint,
         version=k.version_hint,
+        year=None if car.year_assumed else car.year,
     )
     return CarIdentity(
         key=CarKey(car.key),
