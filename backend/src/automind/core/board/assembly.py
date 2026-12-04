@@ -12,6 +12,11 @@ raises ContractError at start-up when the assembly is broken:
   it (`given`: the sections the turn entry writes). A pause is not a break: what was written before a WAIT lives in
   the checkpoint until the resume. An opaque fragment writes nothing.
 
+**A fragment's sections live one pass of it** (spec 019 §3.2): a turn may enter a fragment again (typed words on its
+card read again); an entry node starts a new pass however it is reached, the fragment's sections are reset to `None`
+before it runs (`Assembly.passes`, done by the adapter) and count as unwritten there. Hence: every section a node
+writes is optional on the board, and the turn entry writes no section a node writes (one writer).
+
 The result is plain data an adapter turns into a runtime graph (`automind.core.adapters.langgraph`)."""
 
 from __future__ import annotations
@@ -20,6 +25,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from automind.core.board.flow import must_be_written
 from automind.core.board.fragment import Fragment, NodeKind, Opaque
 from automind.core.board.pipeline import Pipeline
 from automind.core.board.wait import AnswerWait
@@ -39,14 +45,16 @@ class Branch[B]:
 
 @dataclass(frozen=True)
 class Assembly[B]:
-    """The checked graph: where the turn starts, the core nodes, fixed edges, branches, and where each exit of an
-    opaque fragment goes (its adapter wires those)."""
+    """The checked graph: where the turn starts, the core nodes, fixed edges, branches, where each exit of an
+    opaque fragment goes (its adapter wires those), and the passes: entry node → the sections its fragment writes,
+    reset before that node runs."""
 
     start: str
     nodes: Mapping[str, NodeKind]
     then: Mapping[str, str]
     branches: Mapping[str, Branch[B]]
     opaque_exits: Mapping[str, Mapping[StrEnum, str | None]]
+    passes: Mapping[str, frozenset[str]]
 
 
 def assemble[B](
@@ -64,11 +72,14 @@ def assemble[B](
     then: dict[str, str] = {}
     nodes: dict[str, NodeKind] = {}
     opaque: dict[str, Mapping[StrEnum, str | None]] = {}
+    passes: dict[str, frozenset[str]] = {}
     for f in parts.values():
         if isinstance(f, Opaque):
             opaque[f.name] = {e: target(f.name, e) for e in f.exits}
             continue
         nodes.update(f.nodes)
+        written = frozenset(pipeline.bound(n).writes for n in f.nodes)
+        passes.update(dict.fromkeys(f.entries.values(), written))
         then.update(f.then)
         for at, r in f.routes.items():
             to = {o: n for o, n in r.goto.items()} | {o: target(f.name, e) for o, e in r.leave.items()}
@@ -76,7 +87,7 @@ def assemble[B](
     first = _entry(parts, start)
     if first is None:
         raise ContractError("assembly", f"the turn starts at {start}, which is not a declared entry")
-    assembly = Assembly(start=first, nodes=nodes, then=then, branches=branches, opaque_exits=opaque)
+    assembly = Assembly(start=first, nodes=nodes, then=then, branches=branches, opaque_exits=opaque, passes=passes)
     _check_board(assembly, parts, pipeline, frozenset(given))
     return assembly
 
@@ -141,9 +152,7 @@ def _check_board[B](
     pipeline: Pipeline,
     given: frozenset[str],
 ) -> None:
-    unknown = given - set(pipeline.board.sections())
-    if unknown:
-        raise ContractError("assembly", f"the turn entry writes {sorted(unknown)}, which are not board sections")
+    _check_writers(a.nodes, pipeline, given)
     vertex = {n: f.name for f in parts.values() if isinstance(f, Opaque) for n in f.entries.values()}
     vertex |= {n: n for n in a.nodes}
     succ: dict[str, set[str]] = {v: set() for v in vertex.values()}
@@ -154,30 +163,24 @@ def _check_board[B](
     for name, exits in a.opaque_exits.items():
         succ[name] |= {vertex[t] for t in exits.values() if t is not None}
     start = vertex[a.start]
-    known = _must_be_written(succ, start, given, lambda v: pipeline.bound(v).writes if v in a.nodes else None)
+    known = must_be_written(succ, start, given, lambda v: pipeline.bound(v).writes if v in a.nodes else None, a.passes)
     unreachable = set(succ) - set(known)
     if unreachable:
         raise ContractError("assembly", f"{sorted(unreachable)} cannot be reached from the start of the turn")
     for n in a.nodes:
-        missing = set(pipeline.bound(n).reads) - known[n]
+        missing = set(pipeline.bound(n).reads) - (known[n] - a.passes.get(n, frozenset()))
         if missing:
             raise ContractError(n, f"reads {sorted(missing)}, not written on every path to it from the turn's start")
 
 
-def _must_be_written(
-    succ: Mapping[str, set[str]], start: str, given: frozenset[str], writes: Callable[[str], str | None]
-) -> dict[str, frozenset[str]]:
-    """For each reachable vertex: the sections written on every path from `start` to it (a must-analysis: the
-    meet of the predecessors' sets, iterated to the fixed point)."""
-    known: dict[str, frozenset[str]] = {start: given}
-    todo = [start]
-    while todo:
-        v = todo.pop()
-        written = writes(v)
-        out = known[v] | {written} if written is not None else known[v]
-        for s in succ[v] - {start}:  # a loop back to the start adds nothing: every path starts with `given`
-            merged = out if s not in known else known[s] & out
-            if known.get(s) != merged:
-                known[s] = merged
-                todo.append(s)
-    return known
+def _check_writers(nodes: Iterable[str], pipeline: Pipeline, given: frozenset[str]) -> None:
+    unknown = given - set(pipeline.board.sections())
+    if unknown:
+        raise ContractError("assembly", f"the turn entry writes {sorted(unknown)}, which are not board sections")
+    for n in nodes:
+        section = pipeline.bound(n).writes
+        if section in given:
+            raise ContractError(n, f"writes {section!r}, which the turn entry writes (one writer per section)")
+        field = pipeline.board.model_fields[section]
+        if field.is_required() or field.default is not None:
+            raise ContractError(n, f"writes {section!r}, which is not optional on the board (its pass resets it)")

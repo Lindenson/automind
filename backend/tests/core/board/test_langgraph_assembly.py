@@ -94,6 +94,53 @@ async def test_the_next_turn_starts_from_a_fresh_board() -> None:
     assert second["board"].turn.turn_id == "t2" and second["board"].versions_reply is None
 
 
+class Back(StrEnum):
+    AGAIN = "again"
+    DONE = "done"
+
+
+async def reread(state: LegacyState) -> LegacyState:
+    return {"trail": ["reread"]}
+
+
+def looping():  # type: ignore[no-untyped-def]
+    """Typed words on the card are read again by the legacy graph, which sends the turn back into the fragment."""
+    cases = CountingCases(two_cars(used=True))
+    pipe = pipeline(container(cases, StaticCatalogue(CATALOGUE), ZenDecisionEngine(), LangGraphWait()))
+    legacy = Opaque(name="legacy", exits=Back, entries={"assess": "assess", "reread": "reread"})
+    links = {
+        ("versions", versions.Exit.ASSESS): ("legacy", "assess"),
+        ("versions", versions.Exit.REREAD): ("legacy", "reread"),
+        ("versions", versions.Exit.END): None,
+        ("legacy", Back.AGAIN): ("versions", "start"),
+        ("legacy", Back.DONE): None,
+    }
+    a = assemble([versions.FRAGMENT, legacy], links, ("versions", "start"), pipe, ["turn", "action"])
+    assert a.passes == {"prepare_variants": frozenset({"versions_card", "versions_reply", "versions_answered"})}
+    g = StateGraph(LegacyState)
+    add_assembly(g, a, pipe, TurnBoard, channel="board")
+    g.add_node("assess", assess)
+    g.add_node("reread", reread)
+    exits = a.opaque_exits["legacy"]
+    assert exits == {Back.AGAIN: "prepare_variants", Back.DONE: None}
+    g.add_edge("reread", "prepare_variants")
+    g.add_edge("assess", END)
+    graph = g.compile(checkpointer=InMemorySaver(serde=board_serde(TurnBoard)))
+    return cases, graph, {"configurable": {"thread_id": "chat"}}
+
+
+async def test_a_second_pass_in_the_same_turn_starts_from_the_fragments_sections_reset() -> None:
+    cases, graph, cfg = looping()
+    await graph.ainvoke({"board": board("t1")}, cfg)
+    again = await graph.ainvoke(Command(resume={"text": "нет, дизель"}), cfg)  # read again → a new pass, a new card
+    assert again["trail"] == ["reread"] and again["__interrupt__"][0].value["feature"] == "version_confirmation"
+    state = (await graph.aget_state(cfg)).values["board"]
+    assert state.versions_reply is None and state.versions_answered is None and state.turn.turn_id == "t1"
+    done = await graph.ainvoke(Command(resume={"button": "option:car1:t2"}), cfg)
+    assert done["board"].versions_answered.outcome == VersionsConfirmed(cars=(TUCSON, SPORTAGE))
+    assert done["trail"] == ["reread", "assess"]
+
+
 def test_sections_merge_into_the_board_and_a_whole_board_replaces_it() -> None:
     first = board("t1")
     assert merge_board(first, board("t2")).turn.turn_id == "t2"
