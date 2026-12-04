@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from urllib.parse import parse_qs, urlparse
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+from langgraph.checkpoint.serde.base import SerializerProtocol
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
@@ -35,8 +36,11 @@ def psycopg_conninfo(database_url: str) -> str:
 
 
 @asynccontextmanager
-async def checkpointer(database_url: str | None = None, max_size: int = 10) -> AsyncIterator[AsyncPostgresSaver]:
-    """Open a pooled AsyncPostgresSaver and create its tables if needed."""
+async def checkpointer(
+    database_url: str | None = None, max_size: int = 10, serde: SerializerProtocol | None = None
+) -> AsyncIterator[AsyncPostgresSaver]:
+    """Open a pooled AsyncPostgresSaver and create its tables if needed; `serde`: how state is (de)serialized (the
+    turn graph passes one that restores only the board's classes, spec 019 §3.2)."""
     pool = AsyncConnectionPool(
         conninfo=psycopg_conninfo(database_url or settings().database_url),
         max_size=max_size,
@@ -45,7 +49,7 @@ async def checkpointer(database_url: str | None = None, max_size: int = 10) -> A
     )
     await pool.open()
     try:
-        saver = AsyncPostgresSaver(pool)  # type: ignore[arg-type]
+        saver = AsyncPostgresSaver(pool, serde=serde)  # type: ignore[arg-type]
         await saver.setup()
         yield saver
     finally:

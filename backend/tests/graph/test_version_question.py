@@ -16,9 +16,9 @@ from automind.acquisition.gold.domain.records import DatasetRow
 from automind.acquisition.identity_readers.infrastructure.version_store import cache_key
 from automind.chat.application.services.identification.catalogue import upsert_variant
 from automind.chat.application.services.identification.contracts import VariantIdentity
-from automind.chat.dialog.graph import build_graph
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.infrastructure.persistence.repositories import MessageRepo
+from automind.core.app.graph import build_graph
 from automind.delivery.bootstrap import reference
 from automind.shared.infrastructure import db
 from tests.fakes.fake_llm import FakeLLM

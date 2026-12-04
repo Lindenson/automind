@@ -8,9 +8,9 @@ from sqlalchemy import delete, select
 
 from automind.acquisition.infrastructure.search import SearchUnavailable
 from automind.acquisition.infrastructure.search.cache import CachedSearcher
-from automind.chat.dialog.graph import build_graph
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.infrastructure.persistence.repositories import MessageRepo
+from automind.core.app.graph import build_graph
 from automind.shared.contracts.web import SearchHit
 from automind.shared.infrastructure.db import models as m
 from automind.shared.infrastructure.db.session import sessionmaker

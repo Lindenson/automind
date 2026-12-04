@@ -14,9 +14,10 @@ from sqlalchemy import select
 
 from automind.chat.application.ports import VersionConflict
 from automind.chat.dialog.contract import Retry
-from automind.chat.dialog.graph import build_graph, contracted_nodes
+from automind.chat.dialog.graph import contracted_nodes
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.infrastructure.persistence.repositories import CaseRepo, EventRepo, MessageRepo
+from automind.core.app.graph import build_graph
 from automind.shared.infrastructure.db import models as m
 from automind.shared.infrastructure.db.session import sessionmaker
 from tests.fakes.fake_llm import FakeLLM

@@ -1,4 +1,6 @@
-"""The turn graph: the dialog state machine of one chat turn (plan.md "Turn graph"; research R2, R5), as tables.
+"""The legacy part of the turn graph: the dialog state machine of one chat turn (plan.md "Turn graph"; research R2,
+R5), as tables. The one turn graph is assembled by the composition root (`automind.core.app.graph`, spec 019 §3.1):
+this module installs the legacy nodes and edges into it as an opaque fragment entered at `load_case`.
 
     START → load_case → interpret (LLM) → apply_delta (code) → identify (spec 005) → assess (catalog) → policy
     policy decides the action (chat.dialog.policy) and the graph routes on it (policy.ROUTES):
@@ -18,13 +20,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import END
 
 from automind.chat.dialog.confirmation import AnyNode, Confirmation, Route, add_confirmation
 from automind.chat.dialog.nodes import confirm, feasibility, identify, policy, report, research, talk, understand
 from automind.chat.dialog.policy import policy_targets, route_of
 from automind.chat.dialog.state import TurnState
-from automind.chat.dialog.turn.context import TurnContext
 
 # --- nodes outside the confirmations (each declares its id, contract and retry with @node, chat.dialog.contract) ---
 NODES: tuple[AnyNode, ...] = (
@@ -76,17 +77,17 @@ def contracted_nodes() -> tuple[AnyNode, ...]:
     return NODES + tuple(n for c in CONFIRMATIONS for n in c.nodes(confirm.wait_node))
 
 
-def build_graph(checkpointer: Any = None) -> Any:
-    """The compiled turn graph on `checkpointer` (None: in memory). Every node records itself in the turn's path and
-    checks its contract (`@node`); a node with `Retry.PROVIDER` retries a transient provider failure once."""
-    g = StateGraph(TurnState, context_schema=TurnContext)
+def install(g: Any) -> None:
+    """Add the legacy nodes and edges to the turn graph `g` (a `StateGraph` over `TurnState` with the `TurnContext`
+    context). The edge from the start of the turn to `load_case` is the assembly's. Every node records itself in the
+    turn's path and checks its contract (`@node`); a node with `Retry.PROVIDER` retries a transient provider failure
+    once."""
     for n in NODES:
         g.add_node(n.name, n.for_graph(), retry_policy=n.retry.policy())
     for c in CONFIRMATIONS:
         add_confirmation(g, c, confirm.wait_node)
 
     # understand → decide
-    g.add_edge(START, "load_case")
     g.add_edge("load_case", "interpret")
     g.add_conditional_edges("interpret", understand.route_after_interpret, {"end": END, "apply_delta": "apply_delta"})
     g.add_conditional_edges("apply_delta", understand.route_after_apply, {"end": END, "assess": "identify"})
@@ -104,7 +105,6 @@ def build_graph(checkpointer: Any = None) -> Any:
     g.add_edge("after_research", "assess")
     for terminal in TERMINALS:
         g.add_edge(terminal, END)
-    return g.compile(checkpointer=checkpointer)
 
 
 def _policy_route(state: TurnState) -> str:

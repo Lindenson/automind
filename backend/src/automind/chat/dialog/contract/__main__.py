@@ -6,7 +6,8 @@ cd backend && uv run python -m automind.chat.dialog.contract > ../specs/014-node
 from __future__ import annotations
 
 from automind.chat.dialog.contract.table import render
-from automind.chat.dialog.graph import build_graph, contracted_nodes
+from automind.chat.dialog.graph import contracted_nodes
+from automind.core.app.graph import build_graph
 
 
 def main() -> None:

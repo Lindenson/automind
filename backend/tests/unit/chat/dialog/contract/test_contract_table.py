@@ -6,7 +6,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from automind.chat.dialog.contract.table import render
-from automind.chat.dialog.graph import build_graph, contracted_nodes
+from automind.chat.dialog.graph import contracted_nodes
+from automind.core.app.graph import build_graph
 
 TABLE = Path(__file__).resolve().parents[6] / "specs" / "014-node-contracts" / "contract.md"
 

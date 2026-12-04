@@ -4,10 +4,10 @@ import json
 import time
 from pathlib import Path
 
-from automind.chat.dialog.graph import build_graph
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.domain.case import CaseFile
 from automind.chat.infrastructure.persistence.repositories import CaseRepo, MessageRepo
+from automind.core.app.graph import build_graph
 from automind.delivery.web.rest import CasePatch, apply_patch
 from tests.fakes.fake_llm import FakeLLM
 from tests.fakes.fixture_search import FixtureSearch

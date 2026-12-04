@@ -7,10 +7,10 @@ import uuid
 from sqlalchemy import select
 
 from automind.chat.application.services.report.blocks import car_edit, car_view
-from automind.chat.dialog.graph import build_graph
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.domain.case import CaseCar, CaseFile
 from automind.chat.infrastructure.persistence.repositories import MessageRepo
+from automind.core.app.graph import build_graph
 from automind.observability.infrastructure.outcomes import OutcomeRepo
 from automind.shared.infrastructure import db
 from automind.shared.infrastructure.db.models import TurnOutcome

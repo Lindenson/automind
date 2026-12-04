@@ -1,3 +1,24 @@
+# Next session: start here (2026-12-04 evening: 019 owner patches merged (#210), docs (#209); step 1a = PR #211)
+
+**State.** Main = `be8fa08` (#209 docs: ADR-049, 018 amendments, tasks, constitution 2.0.0; #210 owner patches: graph
+fragments + assembly checks + LangGraph assembly/channel, version alternatives: `Lead`, `Found.lead/siblings`,
+`version_alternatives`, `version_decision` on `lead`). **PR #211 (step 1a, T403a)**: the live graph is built by
+`core/app/graph.py` (legacy = `Opaque`, board channel, `TurnGraph` turn entry), shape identical, behaviour diff 0,
+check.sh green. After merge: redeploy pre-prod (no visible change expected).
+
+**Next: 1b (T403b)** — versions fragment live: `LegacyExit` gets the policy's way into `versions.start` (+ entries
+`assess`, `interpret` for its exits), seams in `core/adapters/legacy/seams.py` (legacy → `action`; board → legacy
+reply/route), legacy S0 deleted, ladder writes `CarIdentity`, gearbox/drive/trim in `CarIdentity`, metric
+`automind_core_offsale_kept_total`. Open design points for 1b:
+- per-turn dependencies: `LegacyCases` / `LegacyCatalogue` are per chat / per turn, but `Pipeline` deps are fixed at
+  build time — resolve through the run's context (`TurnContext`) or build the pipeline per turn;
+- a second pass of the versions fragment in one turn (legacy loop assess → policy → confirm) breaks the board's
+  `_reply_answers_the_open_card` validator: decide (new sections per pass, or forbid the loop at assembly);
+- `guarded_input` joins `TURN_ENTRY_WRITES` in step 2.
+Also: T403c agent part (`siblings` in `LegacyCatalogue`, `UNIQUE_MARGIN` → `config/versions.yaml`); owner to move
+`tests/core/app/test_constitution.py` into `tests/core/architecture/`; D23 metric threshold still not given.
+
+
 # Next session: start here (2026-12-04: spec 019 accepted — flexibility constitution; T403 replaced by steps 1a/1b/1c)
 
 **State 2026-12-04 (handoff after the architecture discussion).** Main = `6b0714b` (#204–#206 merged, T402 done).

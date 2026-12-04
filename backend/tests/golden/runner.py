@@ -445,7 +445,7 @@ async def run_dialogue(path: Path, saver: Any, *, live: bool = False, record: bo
 
 
 async def _run_dialogue(d: Dialogue, saver: Any, *, live: bool, record: bool) -> DialogueRun:
-    from automind.chat.dialog.graph import build_graph  # US1 (T035)
+    from automind.core.app.graph import build_graph  # US1 (T035)
 
     await seed(d)
     chat_id = str(uuid.uuid4())

@@ -13,11 +13,11 @@ import pytest
 from sqlalchemy import delete, select
 
 from automind.chat.application.services.identification.candidates import ask_the_model
-from automind.chat.dialog.graph import build_graph
 from automind.chat.dialog.policy import wants_candidates
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.domain.case import CaseCar, CaseFile
 from automind.chat.infrastructure.persistence.repositories import MessageRepo
+from automind.core.app.graph import build_graph
 from automind.shared.infrastructure import db
 from tests.fakes.fake_llm import FakeLLM
 from tests.fakes.fixture_search import FixtureSearch
