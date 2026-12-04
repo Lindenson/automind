@@ -27,7 +27,11 @@ No code changed this session. Owner accepted **`specs/019-flexibility/spec.md` v
 3. Then 1a (agent): `app/graph.py` generic `build_graph` + `CONNECTIONS`, build checks (019 §3.1, C9 path check),
    board lifetime (turn + guarded_input reset at turn entry, §3.2), seams in `core/adapters/legacy/seams.py` (§3.3);
    behaviour diff 0.
-4. Owner patch for 1c (alternatives, §3.5) can be prepared in parallel.
+4. **Prepared, waiting for the owner:** `~/Desktop/owner-019-alternatives.patch` + `-README.md` (T403c-owner:
+   `Lead` + `Found.lead/siblings`, facts model with the grid's refusals in `VersionFacts`, table
+   `version_alternatives`, `version_decision` on `lead`, alternatives in the domain; core 939 passed, backend 3679;
+   applies on `1600f57` together with the fragments patch: 979 passed). Three points to confirm in its README.
+   After it: T403c agent part = `siblings` in `LegacyCatalogue`, `UNIQUE_MARGIN` → `config/versions.yaml`.
 - Desktop copy of the spec: `~/Desktop/automind-019-flexibility-constitution.md` (repo copy is the source now).
 - Untracked leftovers `backend/src/automind/{conversation,vehicle_identity}/` (only `__pycache__`, empty `domain/`)
   can be deleted.
