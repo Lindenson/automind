@@ -32,7 +32,7 @@ from automind.core.domain.case import (
 )
 from automind.core.kernel import CarKey, CaseId, ContractError
 from automind.core.ports import VersionConflict
-from tests.core.conftest import found
+from tests.core.conftest import found, propose
 
 CHAT = CaseId("chat-1")
 CAR = CarKey("car1")
@@ -79,7 +79,7 @@ class Bridge:
     async def proposed(self) -> Case:
         """The case loaded, the Tucson proposed (versions a, b), saved."""
         case = await self.cases.load(CHAT)
-        case, _ = case.propose_versions({CAR: found("a", "b")}, {CAR: VersionVerdict.PROPOSE})
+        case, _ = propose(case, {CAR: found("a", "b")}, {CAR: VersionVerdict.PROPOSE})
         return await self.cases.save(case)
 
 
@@ -133,7 +133,7 @@ async def test_an_unknown_model_is_projected_with_the_closest_models() -> None:
     files = Files(tucson())
     bridge = Bridge(files)
     case = await bridge.cases.load(CHAT)
-    case, _ = case.propose_versions({CAR: NotFound(closest=("Tucson N",))}, {CAR: VersionVerdict.ASK_MODEL})
+    case, _ = propose(case, {CAR: NotFound(closest=("Tucson N",))}, {CAR: VersionVerdict.ASK_MODEL})
     await bridge.cases.save(case)
     assert (await bridge.cases.load(CHAT)).car(CAR).version == UnknownModel(closest=("Tucson N",))
     assert (files.car().resolution, files.car().alternatives) == ("UNKNOWN_MODEL", [{"model": "Tucson N"}])
@@ -144,7 +144,7 @@ async def test_a_pending_of_another_kind_is_left_alone() -> None:
     files.legacy_writes(lambda f: setattr(f, "pending", Pending(kind="CONFIRM_COST")))
     bridge = Bridge(files)
     case = await bridge.cases.load(CHAT)
-    case, _ = case.propose_versions({CAR: found("a")}, {CAR: VersionVerdict.AUTO_ACCEPT})
+    case, _ = propose(case, {CAR: found("a")}, {CAR: VersionVerdict.AUTO_ACCEPT})
     await bridge.cases.save(case)
     pending = CaseFile.model_validate(files.data).pending
     assert pending is not None and pending.kind == "CONFIRM_COST"

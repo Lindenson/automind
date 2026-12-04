@@ -10,11 +10,12 @@ from automind.core.features.version_confirmation.answers import versions_answer
 from automind.core.features.version_confirmation.dto import Proposal
 from automind.core.features.version_confirmation.view import card_of
 from automind.core.kernel import ContractError, QuestionId
-from tests.core.conftest import SPORTAGE, TUCSON, found, two_cars
+from tests.core.conftest import SPORTAGE, TUCSON, found, propose, two_cars
 
 
 def proposal() -> Proposal:
-    case, outcome = two_cars().propose_versions(
+    case, outcome = propose(
+        two_cars(),
         {TUCSON: found("t1", "t2"), SPORTAGE: found("s1")},
         {TUCSON: VersionVerdict.PROPOSE, SPORTAGE: VersionVerdict.PROPOSE},
     )

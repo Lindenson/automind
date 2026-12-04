@@ -1,0 +1,145 @@
+{
+  "contentType": "application/vnd.gorules.decision",
+  "nodes": [
+    {
+      "id": "request",
+      "type": "inputNode",
+      "name": "Version facts",
+      "position": {
+        "x": 80,
+        "y": 200
+      }
+    },
+    {
+      "id": "table",
+      "type": "decisionTableNode",
+      "name": "Version alternatives",
+      "position": {
+        "x": 360,
+        "y": 200
+      },
+      "content": {
+        "hitPolicy": "first",
+        "inputs": [
+          {
+            "id": "used",
+            "name": "Used car",
+            "field": "used"
+          },
+          {
+            "id": "in_catalog",
+            "name": "In catalogue",
+            "field": "in_catalog"
+          },
+          {
+            "id": "lead",
+            "name": "Lead",
+            "field": "lead"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "alternatives",
+            "name": "Alternatives",
+            "field": "alternatives"
+          },
+          {
+            "id": "pool",
+            "name": "Pool",
+            "field": "pool"
+          },
+          {
+            "id": "circle",
+            "name": "Circle",
+            "field": "circle"
+          }
+        ],
+        "rules": [
+          {
+            "_id": "nothing",
+            "_description": "nothing was found: no alternatives (the version table asks or keeps)",
+            "used": "",
+            "in_catalog": "",
+            "lead": "\"none\"",
+            "alternatives": "0",
+            "pool": "\"none\"",
+            "circle": "\"none\""
+          },
+          {
+            "_id": "used-list",
+            "_description": "a used car with a list of candidates: offer the others of its generation",
+            "used": "true",
+            "in_catalog": "true",
+            "lead": "\"clear\", \"narrow\"",
+            "alternatives": "3",
+            "pool": "\"candidates\"",
+            "circle": "\"same_generation\""
+          },
+          {
+            "_id": "used-single",
+            "_description": "a used car with one candidate: offer other versions of the model in its generation",
+            "used": "true",
+            "in_catalog": "true",
+            "lead": "\"single\"",
+            "alternatives": "3",
+            "pool": "\"siblings\"",
+            "circle": "\"same_generation\""
+          },
+          {
+            "_id": "resolver",
+            "_description": "found outside the catalogue: offer catalogue versions of the model in its generation",
+            "used": "",
+            "in_catalog": "false",
+            "lead": "\"single\"",
+            "alternatives": "3",
+            "pool": "\"siblings\"",
+            "circle": "\"same_generation\""
+          },
+          {
+            "_id": "new-auto",
+            "_description": "a new car taken without asking: no alternatives",
+            "used": "false",
+            "in_catalog": "true",
+            "lead": "\"single\", \"clear\"",
+            "alternatives": "0",
+            "pool": "\"none\"",
+            "circle": "\"none\""
+          },
+          {
+            "_id": "new-open",
+            "_description": "a new car without a clear winner: the person chooses among the candidates",
+            "used": "false",
+            "in_catalog": "true",
+            "lead": "\"narrow\"",
+            "alternatives": "5",
+            "pool": "\"candidates\"",
+            "circle": "\"same_generation\""
+          }
+        ]
+      }
+    },
+    {
+      "id": "response",
+      "type": "outputNode",
+      "name": "Alternatives",
+      "position": {
+        "x": 720,
+        "y": 200
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "sourceId": "request",
+      "targetId": "table",
+      "type": "edge"
+    },
+    {
+      "id": "e2",
+      "sourceId": "table",
+      "targetId": "response",
+      "type": "edge"
+    }
+  ]
+}

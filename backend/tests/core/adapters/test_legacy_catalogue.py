@@ -25,6 +25,7 @@ from automind.core.domain.case import (
     Aspect,
     Car,
     Found,
+    Lead,
     Lookup,
     NotFound,
     Rejected,
@@ -130,8 +131,14 @@ async def test_ambiguous_rows_are_all_handed_over_from_the_catalogue() -> None:
     assert lookup.best.years_from == 2021 and lookup.best.label == "Kia Sportage a"
 
 
-async def test_a_clear_winner_is_handed_over_alone() -> None:
-    assert ids(await Legacy([row("a"), row("b")], ambiguous=False).lookup()) == ["id-a"]
+async def test_a_clear_winner_is_handed_over_with_the_others_and_a_clear_lead() -> None:
+    lookup = await Legacy([row("a"), row("b")], ambiguous=False).lookup()
+    assert isinstance(lookup, Found) and (ids(lookup), lookup.lead) == (["id-a", "id-b"], Lead.CLEAR)
+
+
+async def test_without_a_clear_winner_the_lead_is_narrow() -> None:
+    lookup = await Legacy([row("a"), row("b")], ambiguous=True).lookup()
+    assert isinstance(lookup, Found) and lookup.lead is Lead.NARROW
 
 
 async def test_a_rejected_clear_winner_leaves_the_others() -> None:

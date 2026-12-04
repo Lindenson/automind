@@ -88,11 +88,12 @@ def car_of(f: VersionFacts) -> CaseCar:
 
 def assessment_of(f: VersionFacts) -> Assessment:
     """What the car-checked stage hands the policy: catalogue rows only when the version comes from the catalogue;
-    `ambiguous` = more than one row fits (the legacy `rank` decides by margin; the table reads the count)."""
+    `ambiguous` = several rows fit and none clearly wins (the legacy `rank` decides by margin; the table reads that
+    margin as the fact `lead`: narrow)."""
     if f.lookup == "all_rejected":  # the one catalogue version is the rejected one: legacy does not know that
         return Assessment(state=CarState(in_catalog=True, ambiguous=False), candidates=[row(0)])
     rows = [row(i) for i in range(f.candidates)] if f.lookup == "found" and f.in_catalog else []
-    return Assessment(state=CarState(in_catalog=bool(rows), ambiguous=len(rows) > 1), candidates=rows)
+    return Assessment(state=CarState(in_catalog=bool(rows), ambiguous=f.lead == "narrow"), candidates=rows)
 
 
 def resolver_for(f: VersionFacts) -> Any:

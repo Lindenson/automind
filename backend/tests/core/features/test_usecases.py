@@ -9,7 +9,9 @@ from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.domain.case import (
     AutoMatched,
     ConfirmAll,
+    Found,
     FreeText,
+    Lead,
     NeedsReading,
     NothingToPropose,
     Proposed,
@@ -31,7 +33,7 @@ async def test_propose_asks_for_the_ambiguous_car_and_takes_the_only_fit() -> No
     )
     assert isinstance(proposal.outcome, VersionsProposed)
     assert [c.car for c in proposal.outcome.choices] == [TUCSON] and proposal.outcome.accepted == (SPORTAGE,)
-    assert [t.rule for t in proposal.decided_by] == ["ambiguous", "only-fit"]
+    assert [t.rule for t in proposal.decided_by] == ["ambiguous", "only-fit", "new-open", "new-auto"]
     stored = await cases.load(CASE)
     assert isinstance(stored.car(TUCSON).version, Proposed) and isinstance(stored.car(SPORTAGE).version, AutoMatched)
     assert stored.revision == 1 and [e.kind for e in cases.published][-1] == "question_opened"
@@ -43,6 +45,19 @@ async def test_used_car_is_always_proposed() -> None:
         ProposeVersionsCmd(case=CASE, cars=(SPORTAGE,))
     )
     assert isinstance(proposal.outcome, VersionsProposed) and proposal.decided_by[0].rule == "used-car"
+
+
+async def test_a_used_car_with_a_clear_winner_gets_alternatives() -> None:
+    """D17: the clear winner of a used car is proposed with the other candidates (before 019 it came alone)."""
+    clear = Found(variants=found("s1", "s2", "s3").variants, lead=Lead.CLEAR)
+    cases, catalogue = world(two_cars(used=True), {("Kia", "Sportage"): clear})
+    proposal = await ProposeVersions(cases, catalogue, ZenDecisionEngine())(
+        ProposeVersionsCmd(case=CASE, cars=(SPORTAGE,))
+    )
+    assert isinstance(proposal.outcome, VersionsProposed)
+    (choice,) = proposal.outcome.choices
+    assert [t.rule for t in proposal.decided_by] == ["used-car", "used-list"]
+    assert (choice.proposed.id, [v.id for v in choice.alternatives]) == ("s1", ["s2", "s3"])
 
 
 async def test_unknown_model_gives_no_card() -> None:

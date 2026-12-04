@@ -37,6 +37,11 @@
             "field": "candidates"
           },
           {
+            "id": "lead",
+            "name": "Lead",
+            "field": "lead"
+          },
+          {
             "id": "used",
             "name": "Used car",
             "field": "used"
@@ -61,6 +66,7 @@
             "state": "\"confirmed\"",
             "lookup": "",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"keep\""
@@ -71,16 +77,18 @@
             "state": "\"auto_matched\"",
             "lookup": "",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"keep\""
           },
           {
             "_id": "unknown-now-found",
-            "_description": "the catalogue now knows the unknown model: one new car fits, take it",
+            "_description": "the catalogue now knows the unknown model: one new car fits or one clearly wins, take it",
             "state": "\"unknown_model\"",
             "lookup": "\"found\"",
-            "candidates": "1",
+            "candidates": "",
+            "lead": "\"single\", \"clear\"",
             "used": "false",
             "in_catalog": "true",
             "verdict": "\"auto_accept\""
@@ -91,6 +99,7 @@
             "state": "\"unknown_model\"",
             "lookup": "",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"keep\""
@@ -101,6 +110,7 @@
             "state": "",
             "lookup": "\"all_rejected\"",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"keep\""
@@ -111,6 +121,7 @@
             "state": "\"proposed\"",
             "lookup": "",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"propose\""
@@ -121,6 +132,7 @@
             "state": "",
             "lookup": "\"not_found\"",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"ask_model\""
@@ -131,16 +143,18 @@
             "state": "",
             "lookup": "\"wrong_generation\"",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "",
             "verdict": "\"ask_generation\""
           },
           {
             "_id": "ambiguous",
-            "_description": "several versions fit: the person chooses",
+            "_description": "several versions fit and none clearly wins: the person chooses",
             "state": "",
             "lookup": "",
-            "candidates": "> 1",
+            "candidates": "",
+            "lead": "\"narrow\"",
             "used": "",
             "in_catalog": "",
             "verdict": "\"propose\""
@@ -151,6 +165,7 @@
             "state": "",
             "lookup": "",
             "candidates": "",
+            "lead": "",
             "used": "true",
             "in_catalog": "",
             "verdict": "\"propose\""
@@ -161,16 +176,18 @@
             "state": "",
             "lookup": "",
             "candidates": "",
+            "lead": "",
             "used": "",
             "in_catalog": "false",
             "verdict": "\"propose\""
           },
           {
             "_id": "only-fit",
-            "_description": "one new car in the catalogue: take it",
+            "_description": "one new car in the catalogue fits or clearly wins: take it",
             "state": "",
             "lookup": "",
-            "candidates": "1",
+            "candidates": "",
+            "lead": "\"single\", \"clear\"",
             "used": "false",
             "in_catalog": "true",
             "verdict": "\"auto_accept\""

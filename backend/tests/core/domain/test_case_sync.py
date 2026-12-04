@@ -28,7 +28,7 @@ from automind.core.domain.case import (
     VersionVerdict,
 )
 from automind.core.kernel import CarKey, VariantId
-from tests.core.conftest import SPORTAGE, TUCSON, found, two_cars
+from tests.core.conftest import SPORTAGE, TUCSON, found, propose, two_cars
 
 P = VersionVerdict.PROPOSE
 RIO = CarKey("car3")
@@ -55,7 +55,7 @@ TUCSON_ID, SPORTAGE_ID = ident(TUCSON, "Hyundai", "Tucson"), ident(SPORTAGE, "Ki
 
 
 def proposed() -> Case:
-    case, outcome = two_cars().propose_versions({TUCSON: found("t1"), SPORTAGE: found("s1")}, {TUCSON: P, SPORTAGE: P})
+    case, outcome = propose(two_cars(), {TUCSON: found("t1"), SPORTAGE: found("s1")}, {TUCSON: P, SPORTAGE: P})
     assert isinstance(outcome, VersionsProposed)
     return case
 
@@ -137,7 +137,7 @@ def test_spelling_is_not_a_change() -> None:
 def test_a_named_version_makes_the_basis_stated() -> None:
     synced, _ = two_cars().sync_cars((TUCSON_ID, sportage(NamedVersion(trim="GT-Line"))))
     assert synced.car(SPORTAGE).stated_version  # a property of what was named
-    case, _ = synced.propose_versions({SPORTAGE: found("s1")}, {SPORTAGE: P})
+    case, _ = propose(synced, {SPORTAGE: found("s1")}, {SPORTAGE: P})
     version = case.car(SPORTAGE).version
     assert isinstance(version, Proposed) and version.basis is Basis.STATED
 
@@ -160,7 +160,8 @@ def test_basis_survives_a_sync() -> None:
 # --- Case.confirm_cars ---------------------------------------------------------------------------------------------
 def test_confirm_cars_confirms_proposed_and_auto_matched_only() -> None:
     three = two_cars().sync_cars((TUCSON_ID, SPORTAGE_ID, ident(RIO, "Kia", "Rio")))[0]
-    case, _ = three.propose_versions(
+    case, _ = propose(
+        three,
         {TUCSON: found("t1", "t2"), SPORTAGE: found("s1"), RIO: NotFound()},
         {TUCSON: P, SPORTAGE: VersionVerdict.AUTO_ACCEPT, RIO: VersionVerdict.ASK_MODEL},
     )
