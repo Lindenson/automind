@@ -23,9 +23,9 @@ WRITERS = frozenset(
 def _targets(node: ast.AST) -> list[ast.expr]:
     match node:
         case ast.Assign(targets=targets):
-            return list(targets)
+            return [t for raw in targets for t in _flat(raw)]
         case ast.AugAssign(target=target) | ast.AnnAssign(target=target):
-            return [target]
+            return _flat(target)
     return []
 
 
@@ -35,17 +35,47 @@ def _flat(target: ast.expr) -> list[ast.expr]:
     return [target]
 
 
+def _named(value: ast.expr | None) -> str | None:
+    """The field a string constant names, None for anything else."""
+    return value.value if isinstance(value, ast.Constant) and value.value in FIELDS else None
+
+
+def _assigned(node: ast.AST) -> list[str]:
+    """`x.resolution = …` (also in a tuple) and `x["resolution"] = …` (a dict, `__dict__`)."""
+    out = []
+    for t in _targets(node):
+        if isinstance(t, ast.Attribute) and t.attr in FIELDS:
+            out.append(f".{t.attr} =")
+        if isinstance(t, ast.Subscript) and (field := _named(t.slice)):
+            out.append(f"[{field!r}] =")
+    return out
+
+
+def _called(node: ast.AST) -> list[str]:
+    """`setattr(x, "resolution", …)`, `CaseCar(resolution=…)`, `replace(x, resolution=…)`,
+    `x.model_copy(update={"resolution": …})`."""
+    if not isinstance(node, ast.Call):
+        return []
+    name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+    out = []
+    if name in ("setattr", "__setattr__") and len(node.args) > 1 and (field := _named(node.args[1])):
+        out.append(f"{name} {field}")
+    if name in ("CaseCar", "replace"):
+        out += [f"{name}({k.arg}=…)" for k in node.keywords if k.arg in FIELDS]
+    if name == "model_copy":
+        for k in node.keywords:
+            if k.arg == "update" and isinstance(k.value, ast.Dict):
+                out += [f"model_copy({field!r})" for key in k.value.keys if (field := _named(key))]
+    return out
+
+
 def _writes(path: Path, root: Path = SRC) -> list[str]:
-    found = []
-    for node in ast.walk(ast.parse(path.read_text(), str(path))):
-        for target in (t for raw in _targets(node) for t in _flat(raw)):
-            if isinstance(target, ast.Attribute) and target.attr in FIELDS:
-                found.append(f"{path.relative_to(root)}:{node.lineno} .{target.attr} =")
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "setattr":
-            name = node.args[1] if len(node.args) > 1 else None
-            if isinstance(name, ast.Constant) and name.value in FIELDS:
-                found.append(f"{path.relative_to(root)}:{node.lineno} setattr {name.value}")
-    return found
+    where = path.relative_to(root)
+    return [
+        f"{where}:{node.lineno} {w}"
+        for node in ast.walk(ast.parse(path.read_text(), str(path)))
+        for w in (*_assigned(node), *_called(node))
+    ]
 
 
 def test_only_the_intents_write_a_cars_version() -> None:
@@ -55,10 +85,18 @@ def test_only_the_intents_write_a_cars_version() -> None:
     assert offenders == [], "use an intent of chat.domain.case.version_writes:\n" + "\n".join(offenders)
 
 
-def test_the_check_sees_a_tuple_assignment(tmp_path: Path) -> None:
+def test_the_check_sees_every_way_of_writing_a_field(tmp_path: Path) -> None:
     probe = tmp_path / "probe.py"
-    probe.write_text("car.variant_id, car.label = 'v', 'x'\nsetattr(car, 'resolution', 'PROPOSED')\n")
-    assert len(_writes(probe, tmp_path)) == 2
+    probe.write_text(
+        "car.variant_id, car.label = 'v', 'x'\n"
+        "setattr(car, 'resolution', 'PROPOSED')\n"
+        "car.__dict__['resolution'] = 'PROPOSED'\n"
+        "CaseCar(key='c', resolution='PROPOSED')\n"
+        "replace(car, variant_id='v')\n"
+        "car.model_copy(update={'variant_id': 'v', 'year': 2020})\n"
+        "job = Job(variant_id='v')  # another model's field of the same name: not a car\n"
+    )
+    assert len(_writes(probe, tmp_path)) == 6
 
 
 def car(**kw: object) -> CaseCar:
