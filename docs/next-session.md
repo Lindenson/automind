@@ -1,3 +1,45 @@
+# Next session: start here (2026-12-04 late: S0 decisions merged (#214); 1b in progress on `019-1b-cutover`)
+
+**State.** Main = `32ab5d9` (#213 version writes behind `version_writes` + plan-1b v2; #214 owner patch, decisions
+3a–3d: typed answer `versions_typed`, `ConfirmCars`, `Stated(said, variant)` on `Car`/`CarIdentity`, `Declined`
+replaces `reject`, exit `SKIPPED`, table rows declined/picked/delegated/named-version). Plan:
+`specs/019-flexibility/plan-1b.md` v2 (sections 3–7 are the to-do list; 3f has a "Сделано" note).
+
+**Branch `019-1b-cutover`** (pushed, no PR yet, check.sh green, main merged in):
+- `b828eda` 3g + 3h: `LadderMemo.found = LadderFound(key, variant_id, sure)`, written only by `settle.remember`;
+  `LegacyCatalogue` hands it over while `key == key_of(car)` (CATALOGUE if sure, else RESOLVER);
+  `adapters/legacy/fitting.py` leaves out rejected *and* contradicted rows (all left out → `AllRejected`).
+- `8421b52` 3f: `CarIdentity.resets` (another car) / `renames` (named changed, now with `year`; assumed year not
+  named); `Case.sync_cars(identities, agrees)` — inverted vs the plan text: `agrees` = cars whose held version fits
+  the new words, empty = reidentify as before. Bridge judgement `adapters/legacy/agreeing.py` (`Agreeing`: verify +
+  gearbox + drive via `fitting.fits`; trim / named version never judged → always reidentify). `LegacyCases` takes it
+  as a 5th constructor argument; **nothing in src builds `LegacyCases` yet** (wired with per-turn deps).
+
+**Do next (1b, in this order, same branch → one PR):**
+1. Seams `core/adapters/legacy/seams.py`: legacy → `action`, legacy → `versions_typed`; confirm entry from
+   `apply_intake`; exits ASSESS → `assess`, REREAD → `interpret`, END → turn end; `VersionsSkipped` phrase only when
+   the message holds nothing else (decision 2 of the review).
+2. `stated` from the ladder (picked / delegated) and the version chip (`version`) into `CarIdentity`.
+3. `TurnState.versions_done` (loop guard, plan 3d: key = car, CarIdentity fingerprint, ladder memo key).
+4. Per-turn deps: `CaseRepository` / `VersionCatalogue` proxies through `TurnContext` from the LangGraph runtime;
+   build `LegacyCases(..., Agreeing(variant_by_id))` there.
+5. `Card` → client `confirm_request`, texts from `locales/{ru,en,es}.yaml`; reply → `UserAnswer` via `replies.reply`.
+6. Delete: `prepare_variants` / `apply_variants` / `wait_variants`, `needs_confirmation`, `SHADOW` + metric,
+   `version_writes.py` (and legacy `delta._forget_variant`'s version write — the core decides via 3f now),
+   `revalidation` (except what D21 took), `drop_wrong_variant`. AST check stays: only the projection writes.
+7. Metrics `automind_core_offsale_kept_total`, `automind_core_level_kept_total`; tests of plan §5 (LangGraph +
+   Postgres checkpointer); golden replay before/after, every difference in the PR's list of intended differences
+   (3d, 3e, 3f "automatic" keeps, D23, `drop_wrong_variant`; review: 212 grid points, 49 differ).
+8. After merge: redeploy pre-prod, replay the owner's chats (paid replay = ask each time).
+
+**Gate quirk (again bit #214):** `protected-change-gate` reads labels from the `pull_request` event payload and is
+not re-run by `labeled`; a re-run reuses the old payload. Fix: `gh pr close N && gh pr reopen N`. Even
+`gh pr create --label` failed before (label lands after `opened`). Owner may add `labeled` to the workflow types.
+
+Still open: D23 threshold not given; owner to move `tests/core/app/test_constitution.py` into
+`tests/core/architecture/`; T403c agent part (`siblings`, `UNIQUE_MARGIN` → `config/versions.yaml`).
+
+
 # Next session: start here (2026-12-04 evening: 019 owner patches merged (#210), docs (#209); step 1a = PR #211)
 
 **State.** Main = `be8fa08` (#209 docs: ADR-049, 018 amendments, tasks, constitution 2.0.0; #210 owner patches: graph

@@ -13,3 +13,4 @@
 - [No legacy compat](no-legacy-compat.md) — 2026-12-04: stand only; no shadow/flag, slices live at once; one guardrails module; used-car alternatives
 - [Flexibility constitution](flexibility-constitution.md) — 2026-12-04 criterion #1: behaviour = data (ZEN/prompts/guardrails), domain knows concepts, graph settings-agnostic
 - [Migration test DB column limit](migration-test-db-column-limit.md) — "1600 columns" in test_migrations = recreate automind_mig, not a bug
+- [Protected gate label quirk](protected-gate-label-quirk.md) — labelled owner PR still red → close/reopen it
