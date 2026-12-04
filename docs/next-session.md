@@ -1,3 +1,36 @@
+# Next session: start here (2026-12-04: spec 019 accepted — flexibility constitution; T403 replaced by steps 1a/1b/1c)
+
+**State 2026-12-04 (handoff after the architecture discussion).** Main = `6b0714b` (#204–#206 merged, T402 done).
+No code changed this session. Owner accepted **`specs/019-flexibility/spec.md` v4** ("да согласен. делай все. в новой
+сессии"), reviewed in three rounds by the owner's reviewer. Read it first; it supersedes parts of 018 §G5 and ADR-048.
+- **Criterion #1 (constitution, C1–C9):** behaviour is data (ZEN tables, prompts, guardrail params, locales); the
+  domain owns concepts; the one graph never reads settings. C9: one mechanism per layer (types, signature
+  reflection in `Pipeline`, one writer, + new build-time check: every read section written on every path). No icontract.
+- **D11/D12:** stand only — no shadow, no per-chat slice flag, no 14 days; a slice goes live and deletes its legacy
+  code in the same PR; checkpoints reset on each slice deploy until S5.
+- **Order (D18):** 1a graph fragments (no behaviour change) → 1b S0 live + identification ladder through `Case` +
+  gearbox/drive/trim into `CarIdentity` → 1c alternatives (fact `lead`, `Found.siblings`, table
+  `version_alternatives`, circle) → step 2 guardrails module → step 3 search pyramid (trigram/codes for naming,
+  pgvector + attribute filter for wishes, ZEN `search_escalation`, web = Serper → Gemini reader).
+- **Confirmed:** D23 (off-sale regression accepted until S1, metric `automind_core_offsale_kept_total`; **threshold
+  not given — ask**); Q3 numbers (3 used, 5 narrow winner, 3 resolver); paid replays: ask for each one.
+
+**Do next (in this order):**
+1. Spec 019 §6 doc changes in one docs PR: 018 §G4/§G5 (no shadow/flag, order D18, link to 019), new
+   `docs/adr/ADR-049-no-rollout-flags-on-stand.md` (ADR-048 superseded), `tasks.md` (T403 → 1a/1b/1c, T404
+   cancelled, tasks for steps 2–3), constitution Principle 0 + Principle X redefined → 2.0.0 with Sync Impact Report.
+2. Owner patch **first**: `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`, `entries`) + tests +
+   `adapters/langgraph` (WAIT → interrupt, assembly from fragments) — protected, put on `~/Desktop` with a README
+   like the T401 one; the owner commits with label `architecture-change`.
+3. Then 1a (agent): `app/graph.py` generic `build_graph` + `CONNECTIONS`, build checks (019 §3.1, C9 path check),
+   board lifetime (turn + guarded_input reset at turn entry, §3.2), seams in `core/adapters/legacy/seams.py` (§3.3);
+   behaviour diff 0.
+4. Owner patch for 1c (alternatives, §3.5) can be prepared in parallel.
+- Desktop copy of the spec: `~/Desktop/automind-019-flexibility-constitution.md` (repo copy is the source now).
+- Untracked leftovers `backend/src/automind/{conversation,vehicle_identity}/` (only `__pycache__`, empty `domain/`)
+  can be deleted.
+
+
 # Next session: start here (2026-12-02: S0 domain merged (#203); T402 done as #204 → #205 → #206, waiting for merge)
 
 **State 2026-12-02 (handoff after T402).**

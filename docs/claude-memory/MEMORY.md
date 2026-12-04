@@ -10,3 +10,5 @@
 - [Structure over patches](structure-over-patches.md) — 2026-11-30: "главное не меняется"; after F0 go to structural 018 steps, report against phases
 - [Memory mirrored in repo](memory-mirrored-in-repo.md) — 2026-11-30: end of day = all merged + pushed, memory copied to docs/claude-memory/
 - [Etalon is normative](zen-replaces-cel.md) — 2026-11-30: ZEN rules, one core/Case, slices + per-slice flag; guard files are the owner's
+- [No legacy compat](no-legacy-compat.md) — 2026-12-04: stand only; no shadow/flag, slices live at once; one guardrails module; used-car alternatives
+- [Flexibility constitution](flexibility-constitution.md) — 2026-12-04 criterion #1: behaviour = data (ZEN/prompts/guardrails), domain knows concepts, graph settings-agnostic
