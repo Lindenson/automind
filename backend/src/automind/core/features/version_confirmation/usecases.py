@@ -7,6 +7,8 @@ from automind.core.domain.case import AnswerIgnored, Case, NeedsReading
 from automind.core.features.common import retry_on_conflict
 from automind.core.features.version_confirmation.dto import (
     AnswerVersionsCmd,
+    CarsConfirmed,
+    ConfirmCarsCmd,
     Proposal,
     ProposeVersionsCmd,
     VersionsAnswered,
@@ -54,6 +56,23 @@ class AnswerVersions:
         if not isinstance(outcome, NeedsReading | AnswerIgnored):
             await self.cases.save(case)
         return VersionsAnswered(outcome=outcome)
+
+
+class ConfirmCars:
+    """The intake card's yes: let the case confirm every version it proposed or took; save when one was."""
+
+    def __init__(self, cases: CaseRepository) -> None:
+        self.cases = cases
+
+    async def __call__(self, cmd: ConfirmCarsCmd) -> CarsConfirmed:
+        return await retry_on_conflict(lambda: self._once(cmd))
+
+    async def _once(self, cmd: ConfirmCarsCmd) -> CarsConfirmed:
+        case = await self.cases.load(cmd.case)
+        case, outcome = case.confirm_cars()
+        if outcome.cars:
+            await self.cases.save(case)
+        return CarsConfirmed(outcome=outcome)
 
 
 def _names(case: Case) -> dict[CarKey, str]:

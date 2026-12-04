@@ -1,12 +1,14 @@
 """Anti-corruption mapper: the person's answer as the client sends it (`UserAnswer`) → a domain answer.
 
 Button ids are the wire contract of the versions card: `view.py` writes them with the helpers below, this module reads
-them. An id outside the contract is a client bug: ContractError (fail-closed)."""
+them. An id outside the contract is a client bug: ContractError (fail-closed). A typed answer to the card arrives named
+by the interpreter (`VersionsTyped`) and is never free text: a yes, a "choose for me" or a no."""
 
 from __future__ import annotations
 
 from automind.core.board import UserAnswer
 from automind.core.domain.case import ConfirmAll, FreeText, PickVariant, RemoveCar, Skip, VersionsAnswer
+from automind.core.features.version_confirmation.dto import VersionsTyped
 from automind.core.kernel import CarKey, ContractError, VariantId
 
 
@@ -43,3 +45,14 @@ def versions_answer(answer: UserAnswer) -> VersionsAnswer:
             return RemoveCar(car=CarKey(car))
         case _:
             raise ContractError("apply_variants", f"unknown button {answer.button!r} on the versions card")
+
+
+def typed_answer(typed: VersionsTyped) -> VersionsAnswer:
+    """The domain answer of a typed yes, "choose for me" or no."""
+    match typed.answer:
+        case "yes":
+            return ConfirmAll()
+        case "choose_for_me":
+            return ConfirmAll(chosen_for_me=True)
+        case "no":
+            return Skip()

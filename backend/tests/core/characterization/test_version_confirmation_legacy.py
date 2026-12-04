@@ -7,7 +7,7 @@ The legacy decision for one car is three steps of today's turn, run here as they
 
 A grid point becomes a `CaseCar` and an `Assessment` (the facts the table reads); the resolver and the catalogue are
 stubbed at the node's module, nothing else is. The legacy outcome is read back from the case and the node's output.
-Intended differences are listed in `KNOWN_DIFFERENCES` (one list with the rules test), each with the reason; every
+Intended differences are listed in `known_difference` (one list with the rules test), each with the reason; every
 other point must be equal.
 """
 
@@ -36,7 +36,7 @@ from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.domain.case import VersionFacts, VersionVerdict
 from automind.core.features.version_confirmation.rules import VERSION_DECISION
 from automind.core.kernel import CarKey
-from tests.core.rules.test_version_decision import KNOWN_DIFFERENCES, all_fact_sets, point_id
+from tests.core.rules.test_version_decision import known_difference, point_id, s0_fact_sets
 
 K = VersionVerdict
 KEY = "car#1"
@@ -147,12 +147,12 @@ async def legacy(f: VersionFacts, monkeypatch: pytest.MonkeyPatch) -> VersionVer
     return await prepared(f, car, a, monkeypatch)
 
 
-@pytest.mark.parametrize("given", all_fact_sets(), ids=point_id)
+@pytest.mark.parametrize("given", s0_fact_sets(), ids=point_id)
 async def test_the_table_equals_the_real_legacy_code(given: VersionFacts, monkeypatch: pytest.MonkeyPatch) -> None:
     given = given.model_copy(update={"car": CarKey(KEY)})
     table = ZenDecisionEngine().decide(VERSION_DECISION, given).value.verdict
     old = await legacy(given, monkeypatch)
-    if point_id(given) in KNOWN_DIFFERENCES:
+    if known_difference(given) is not None:
         assert table != old, f"listed as a difference but equal: {point_id(given)}"
     else:
         assert table == old, f"{point_id(given)}: table {table}, legacy {old}"

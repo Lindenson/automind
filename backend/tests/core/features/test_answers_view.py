@@ -1,4 +1,5 @@
-"""The card and the mapper of answers are one wire contract: every button the card shows maps back to an answer."""
+"""The card and the mapper of answers are one wire contract: every button the card shows maps back to an answer; a
+typed answer to the card maps to a yes, a "choose for me" or a skip, never to free text."""
 
 from __future__ import annotations
 
@@ -6,8 +7,8 @@ import pytest
 
 from automind.core.board import Card, NoCard, UserAnswer
 from automind.core.domain.case import ConfirmAll, NothingToPropose, PickVariant, RemoveCar, Skip, VersionVerdict
-from automind.core.features.version_confirmation.answers import versions_answer
-from automind.core.features.version_confirmation.dto import Proposal
+from automind.core.features.version_confirmation.answers import typed_answer, versions_answer
+from automind.core.features.version_confirmation.dto import Proposal, VersionsTyped
 from automind.core.features.version_confirmation.view import card_of
 from automind.core.kernel import ContractError, QuestionId
 from tests.core.conftest import SPORTAGE, TUCSON, found, propose, two_cars
@@ -54,3 +55,11 @@ def test_an_unknown_button_is_a_contract_error() -> None:
 def test_no_card_names_the_reason() -> None:
     p = Proposal(outcome=NothingToPropose(unknown=(TUCSON,)), car_names={}, decided_by=())
     assert card_of(p) == NoCard(feature="version_confirmation", reason="versions.unknown_model", refs=(TUCSON,))
+
+
+@pytest.mark.parametrize(
+    ("typed", "answer"),
+    [("yes", ConfirmAll()), ("choose_for_me", ConfirmAll(chosen_for_me=True)), ("no", Skip())],
+)
+def test_a_typed_answer_is_a_yes_a_choice_for_me_or_a_skip(typed: str, answer: object) -> None:
+    assert typed_answer(VersionsTyped.model_validate({"question": "q", "answer": typed})) == answer

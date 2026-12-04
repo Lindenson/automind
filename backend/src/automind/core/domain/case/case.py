@@ -39,7 +39,7 @@ from automind.core.domain.case.outcomes import (
 from automind.core.domain.case.question import OpenQuestion, VersionsQuestion
 from automind.core.domain.case.syncing import confirmable, confirmed_car, sync_events, synced
 from automind.core.domain.case.variant import Lookup
-from automind.core.domain.case.version import Proposed, confirm, pick, reject
+from automind.core.domain.case.version import Proposed, confirm, decline, pick
 from automind.core.domain.case.versioning import Sorted, apply_verdict, facts, offered, same_cars, variant_of
 from automind.core.kernel import CarKey, CaseId, InvariantViolated, QuestionId
 
@@ -178,7 +178,8 @@ class Case(BaseModel):
         return closed, VersionsConfirmed(cars=q.cars())
 
     def _drop_proposals(self, q: VersionsQuestion) -> Case:
-        cars = tuple(c.model_copy(update={"version": reject(c.version)}) if c.key in q.cars() else c for c in self.cars)
+        asked = q.cars()
+        cars = tuple(c.model_copy(update={"version": decline(c.version)}) if c.key in asked else c for c in self.cars)
         dropped = tuple(VersionDropped(car=k) for k in q.cars())
         return self._next(cars=cars, question=None, events=(*self.events, *dropped, QuestionClosed(question=q.id)))
 
