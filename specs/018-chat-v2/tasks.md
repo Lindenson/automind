@@ -186,10 +186,13 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
   §3, D11–D13, D18, D20; ADR-049: no flag, no shadow, the slice deletes its legacy code in its PR). Criterion #1
   (019 §1, C1–C9) is part of the gate of every task below; each PR carries the slice checklist "what is configurable
   without code" (C8).
-  - [ ] T403-owner **owner's patch first** (protected): `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`,
+  - [x] T403-owner **owner's patch first** (protected; merged as #210 together with T403c-owner): `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`,
     `NodeSpec`, `entries`, `Route[E]`) + tests; `adapters/langgraph/**` (`WAIT` → interrupt, assembly from
     fragments). The agent prepares it on `~/Desktop` with a README; the owner commits with `architecture-change`.
-  - [ ] T403a **1a — the graph from fragments, behaviour diff 0** (019 §3.1–§3.3): `app/graph.py` generic
+  - [x] T403a **1a — the graph from fragments, behaviour diff 0** (019 §3.1–§3.3; done 2026-12-04: the live graph
+    is built by `core/app/graph.py` — legacy as `Opaque` (`core/adapters/legacy/graph.py`), board channel with
+    `merge_board`, `TurnGraph` turn entry; node/edge shape identical; C8 checks in `tests/core/app/test_constitution.py`
+    for the owner to move into `architecture/`; seams come with their first user in 1b): `app/graph.py` generic
     `build_graph` + `CONNECTIONS` (no feature names in the builder); assembly checks at start (unique names, routes
     total over the exit enum, every exit connected or a declared turn end, every referenced entry declared, every
     node reachable, one `STEP` after a `WAIT`, board connectivity on every path — C9); `WAIT` idempotent (two resumes
@@ -207,7 +210,7 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
     `Case.sync_cars` (D21); metric `automind_core_offsale_kept_total` (D23, threshold: owner); card keys in
     `locales/*.yaml`; scenario test on LangGraph with a checkpoint; behaviour diff with the intended changes listed;
     checkpoint reset announced; redeploy + live replay of the owner's chat (paid: owner's yes per run).
-  - [ ] T403c-owner owner's patch for alternatives (protected, the agent prepares it, 019 §3.5, §7): fact `lead`
+  - [x] T403c-owner owner's patch for alternatives (merged as #210) (protected, the agent prepares it, 019 §3.5, §7): fact `lead`
     (`none | single | clear | narrow`) and the facts model links in `domain/case/decisions.py`, `Found.siblings` in
     `variant.py`, `versioning.py`, table `version_alternatives` + golden per row, `version_decision` rows
     `ambiguous` (`lead = narrow`) and `only-fit` (`lead ∈ {single, clear}`), the shared-grid test of both tables,

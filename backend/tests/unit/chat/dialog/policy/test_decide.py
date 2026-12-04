@@ -9,7 +9,6 @@ from typing import Any, get_args
 import pytest
 from hypothesis import HealthCheck, given, settings
 
-from automind.chat.dialog import graph
 from automind.chat.dialog.policy import (
     ROUTES,
     RULES,
@@ -22,6 +21,7 @@ from automind.chat.dialog.policy import (
 from automind.chat.dialog.policy.contracts import RuleOutcome, skip
 from automind.chat.domain.case import CaseFile
 from automind.chat.domain.decision import ActionKind, PolicyConfig, ResearchStatus, research_status
+from automind.core.app import graph
 
 from .builder import MAX_PASSES, config, situation
 from .strategies import old_arguments

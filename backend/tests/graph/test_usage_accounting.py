@@ -8,9 +8,9 @@ from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
 from langchain_core.messages import AIMessage
 from langchain_core.tools import tool
 
-from automind.chat.dialog.graph import build_graph
 from automind.chat.dialog.runner import ChatRunner
 from automind.chat.infrastructure.persistence.repositories import MessageRepo
+from automind.core.app.graph import build_graph
 from automind.shared.infrastructure.db.usage import UsageRepo
 from automind.shared.infrastructure.llm.usage_callback import UsageCallbackHandler
 from automind.shared.metering.usage import Prices

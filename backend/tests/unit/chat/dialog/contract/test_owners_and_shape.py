@@ -6,8 +6,9 @@ from __future__ import annotations
 
 from automind.chat.dialog.contract.models import required_reads
 from automind.chat.dialog.contract.owners import OWNERS, RESET_NODE, RUNNER, Merge, may_write
-from automind.chat.dialog.graph import build_graph, contracted_nodes
+from automind.chat.dialog.graph import contracted_nodes
 from automind.chat.dialog.state import PER_TURN_RESET, TurnState
+from automind.core.app.graph import build_graph
 
 STATE_KEYS = TurnState.__required_keys__ | TurnState.__optional_keys__
 RUNNER_INPUT = frozenset({"chat_id", "turn_id", "user_text", "preset"})  # runner.py: the new turn's state

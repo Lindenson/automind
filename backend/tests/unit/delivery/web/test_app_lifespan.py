@@ -27,7 +27,7 @@ class _Saver:
 
 
 @asynccontextmanager
-async def _checkpointer():
+async def _checkpointer(**_: Any):  # the app passes the board's serde
     yield _Saver()
 
 

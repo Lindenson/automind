@@ -4,7 +4,7 @@ restructuring of chat/dialog must not change the machine). The snapshot was take
 import json
 from pathlib import Path
 
-from automind.chat.dialog.graph import build_graph
+from automind.core.app.graph import build_graph
 
 
 def test_the_compiled_graph_has_the_recorded_nodes_and_edges():
