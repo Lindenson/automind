@@ -12,12 +12,10 @@ raises ContractError at start-up when the assembly is broken:
   it (`given`: the sections the turn entry writes). A pause is not a break: what was written before a WAIT lives in
   the checkpoint until the resume. An opaque fragment writes nothing.
 
-**A fragment's sections live one pass of it** (spec 019 §3.2). A turn may enter a fragment more than once (a typed
-correction on its card is read again, the policy sends the turn back in): an entry node starts a new pass however
-it is reached, and the sections the fragment's nodes write are reset to `None` before it runs (`Assembly.passes`; the
-adapter does it). So nothing of an earlier pass is seen by the next, and the connectivity check counts those sections as
-unwritten at every entry. Hence two more rules: every section a fragment writes is optional on the board (its pass
-resets it), and the turn entry writes no section a node writes (one writer).
+**A fragment's sections live one pass of it** (spec 019 §3.2): a turn may enter a fragment again (typed words on its
+card read again); an entry node starts a new pass however it is reached, the fragment's sections are reset to `None`
+before it runs (`Assembly.passes`, done by the adapter) and count as unwritten there. Hence: every section a node
+writes is optional on the board, and the turn entry writes no section a node writes (one writer).
 
 The result is plain data an adapter turns into a runtime graph (`automind.core.adapters.langgraph`)."""
 
@@ -27,6 +25,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 
+from automind.core.board.flow import must_be_written
 from automind.core.board.fragment import Fragment, NodeKind, Opaque
 from automind.core.board.pipeline import Pipeline
 from automind.core.board.wait import AnswerWait
@@ -164,13 +163,7 @@ def _check_board[B](
     for name, exits in a.opaque_exits.items():
         succ[name] |= {vertex[t] for t in exits.values() if t is not None}
     start = vertex[a.start]
-    known = _must_be_written(
-        succ,
-        start,
-        given,
-        lambda v: pipeline.bound(v).writes if v in a.nodes else None,
-        lambda v: a.passes.get(v, frozenset()),
-    )
+    known = must_be_written(succ, start, given, lambda v: pipeline.bound(v).writes if v in a.nodes else None, a.passes)
     unreachable = set(succ) - set(known)
     if unreachable:
         raise ContractError("assembly", f"{sorted(unreachable)} cannot be reached from the start of the turn")
@@ -191,27 +184,3 @@ def _check_writers(nodes: Iterable[str], pipeline: Pipeline, given: frozenset[st
         field = pipeline.board.model_fields[section]
         if field.is_required() or field.default is not None:
             raise ContractError(n, f"writes {section!r}, which is not optional on the board (its pass resets it)")
-
-
-def _must_be_written(
-    succ: Mapping[str, set[str]],
-    start: str,
-    given: frozenset[str],
-    writes: Callable[[str], str | None],
-    resets: Callable[[str], frozenset[str]],
-) -> dict[str, frozenset[str]]:
-    """For each reachable vertex: the sections written on every path from `start` to it, before the vertex resets
-    its pass (a must-analysis: the meet of the predecessors' sets, iterated to the fixed point)."""
-    known: dict[str, frozenset[str]] = {start: given}
-    todo = [start]
-    while todo:
-        v = todo.pop()
-        written = writes(v)
-        kept = known[v] - resets(v)
-        out = kept | {written} if written is not None else kept
-        for s in succ[v] - {start}:  # a loop back to the start adds nothing: every path starts with `given`
-            merged = out if s not in known else known[s] & out
-            if known.get(s) != merged:
-                known[s] = merged
-                todo.append(s)
-    return known
