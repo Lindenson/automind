@@ -20,6 +20,10 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import psycopg
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -81,7 +85,7 @@ async def check(url: str) -> int:
     return 1 if failures else 0
 
 
-async def _foreign_paths(cur: object) -> int:
+async def _foreign_paths(cur: psycopg.AsyncCursor[tuple[bytes]]) -> int:
     """How many of the fetched blobs name a module of automind other than the board's section classes."""
     import re  # noqa: PLC0415 - only this check needs it
 
@@ -89,7 +93,7 @@ async def _foreign_paths(cur: object) -> int:
     from automind.core.app.board import TurnBoard  # noqa: PLC0415 - after the path check
 
     allowed = {module for module, _ in _section_classes(TurnBoard)}
-    rows = await cur.fetchall()  # type: ignore[attr-defined]
+    rows = await cur.fetchall()
     named = (set(re.findall(rb"automind(?:\.[a-z_0-9]+)+", bytes(row[0]))) for row in rows)
     return sum(1 for paths in named if {p.decode() for p in paths} - allowed)
 
