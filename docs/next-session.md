@@ -19,7 +19,9 @@ No code changed this session. Owner accepted **`specs/019-flexibility/spec.md` v
 1. **Done (branch `docs-019-amendments`, PR pending merge):** spec 019 §6 doc changes in one docs PR: 018 §G4/§G5 (no shadow/flag, order D18, link to 019), new
    `docs/adr/ADR-049-no-rollout-flags-on-stand.md` (ADR-048 superseded), `tasks.md` (T403 → 1a/1b/1c, T404
    cancelled, tasks for steps 2–3), constitution Principle 0 + Principle X redefined → 2.0.0 with Sync Impact Report.
-2. Owner patch **first**: `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`, `entries`) + tests +
+2. **Prepared, waiting for the owner:** `~/Desktop/owner-019-fragments.patch` + `-README.md` (applies on `1600f57`;
+   core gate green except the lock: 868 passed). README lists six deviations from 019 §3.1 to confirm (Fragment[B, E],
+   nodes by name, per-route enums, `then`, checks in protected `board/assembly.py`, `Opaque`). Owner patch **first**: `board/fragment.py` (`Fragment[E]`, `NodeKind.STEP/WAIT`, `entries`) + tests +
    `adapters/langgraph` (WAIT → interrupt, assembly from fragments) — protected, put on `~/Desktop` with a README
    like the T401 one; the owner commits with label `architecture-change`.
 3. Then 1a (agent): `app/graph.py` generic `build_graph` + `CONNECTIONS`, build checks (019 §3.1, C9 path check),
