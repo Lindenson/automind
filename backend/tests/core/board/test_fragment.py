@@ -223,7 +223,56 @@ def test_a_section_read_must_be_written_on_every_path() -> None:
     )
     with pytest.raises(ContractError, match=r"reads \['b'\], not written on every path"):
         assemble([split], ENDS, ("f", "in"), pipe(na, nb, nc), ["turn"])
-    assemble([split], ENDS, ("f", "in"), pipe(na, nb, nc), ["turn", "b"])  # the turn entry writes b: fine
+
+
+@node("nr", writes="a")
+async def nr(b: V) -> V:
+    return b
+
+
+def test_a_section_the_turn_entry_writes_counts_as_written() -> None:
+    reader = Fragment(
+        name="r",
+        exits=Out,
+        nodes={"nr": STEP},
+        entries={"in": "nr"},
+        routes={"nr": Route(fork, Fork, leave={Fork.LEFT: Out.DONE, Fork.RIGHT: Out.AGAIN})},
+    )
+    ends = {("r", Out.DONE): None, ("r", Out.AGAIN): None}
+    with pytest.raises(ContractError, match=r"reads \['b'\]"):
+        assemble([reader], ends, ("r", "in"), pipe(nr), ["turn"])
+    assemble([reader], ends, ("r", "in"), pipe(nr), ["turn", "b"])
+
+
+def test_the_turn_entry_and_a_node_never_write_the_same_section() -> None:
+    with pytest.raises(ContractError, match="which the turn entry writes"):
+        assemble([chain()], ENDS, ("f", "in"), pipe(na, nb, nc), ["turn", "b"])
+
+
+class Strict(BoardBase):
+    turn: TurnInput
+    a: V
+
+
+def test_a_section_a_fragment_writes_is_optional_on_the_board() -> None:
+    alone = Fragment(
+        name="f",
+        exits=Out,
+        nodes={"na": STEP},
+        entries={"in": "na"},
+        routes={"na": Route(fork, Fork, leave={Fork.LEFT: Out.DONE, Fork.RIGHT: Out.AGAIN})},
+    )
+    with pytest.raises(ContractError, match="not optional on the board"):
+        assemble([alone], ENDS, ("f", "in"), Pipeline(Strict, (na,), {}), ["turn"])
+
+
+def test_each_entry_node_starts_a_pass_that_resets_the_fragments_sections() -> None:
+    a = assemble([chain()], ENDS, ("f", "in"), pipe(na, nb, nc), ["turn"])
+    assert a.passes == {"na": frozenset({"a", "b", "c"})}
+    # nb is an entry too: reached from na it still starts a new pass, so the a that na wrote is gone before nc
+    two_entries = chain(entries={"in": "na", "late": "nb"})
+    with pytest.raises(ContractError, match=r"nc.*reads \['a'\]"):
+        assemble([two_entries], ENDS, ("f", "in"), pipe(na, nb, nc), ["turn"])
 
 
 def test_an_opaque_fragment_writes_nothing() -> None:

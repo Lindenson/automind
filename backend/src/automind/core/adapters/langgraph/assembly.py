@@ -7,6 +7,10 @@ Two shapes of state:
   returns `{channel: {section: value}}`; `merge_board` writes it into the board. The turn entry resets the channel
   by writing a whole board.
 
+An entry node of a fragment starts a new pass of it (`Assembly.passes`): it runs on the board with the fragment's
+sections reset to `None`, and its update carries those resets with its own section, so nothing of an earlier pass in
+the same turn is left on the board (spec 019 §3.2).
+
 A WAIT node pauses through its `AnswerWait` dependency (`LangGraphWait`: an interrupt). LangGraph runs the paused
 node again from its start on resume, so a WAIT only hands the ready card out (spec 019 §3.1)."""
 
@@ -18,7 +22,7 @@ from typing import Protocol
 
 from langgraph.graph import END, START
 
-from automind.core.adapters.langgraph.graph import graph_node
+from automind.core.adapters.langgraph.graph import GraphNode, graph_node
 from automind.core.board import Assembly, BoardBase, Pipeline
 from automind.core.kernel import ContractError
 
@@ -41,8 +45,11 @@ def add_assembly[B: BoardBase](
     """Add the core nodes of `assembly`, the start edge, the fixed edges and the branches to `graph`. The nodes of
     opaque fragments are the caller's: it adds them and wires `assembly.opaque_exits` (`None`: `END`)."""
     for name in assembly.nodes:
-        run = graph_node(pipeline, name, board) if channel is None else channel_node(pipeline, name, board, channel)
-        graph.add_node(name, run)
+        resets = assembly.passes.get(name, frozenset())
+        if channel is None:
+            graph.add_node(name, _passing(graph_node(pipeline, name, board), resets))
+        else:
+            graph.add_node(name, channel_node(pipeline, name, board, channel, resets))
     graph.add_edge(START, assembly.start)
     for at, nxt in assembly.then.items():
         graph.add_edge(at, nxt)
@@ -51,15 +58,18 @@ def add_assembly[B: BoardBase](
         graph.add_conditional_edges(at, _path(at, branch.decide, board, channel), path_map)
 
 
-def channel_node[B: BoardBase](pipeline: Pipeline, name: str, board: type[B], channel: str) -> ChannelNode:
-    """Node `name` over the board held in `state[channel]`; returns the section it wrote under the channel."""
+def channel_node[B: BoardBase](
+    pipeline: Pipeline, name: str, board: type[B], channel: str, resets: frozenset[str] = frozenset()
+) -> ChannelNode:
+    """Node `name` over the board held in `state[channel]`; returns the section it wrote under the channel, after
+    `resets` (an entry node's pass: the fragment's sections, set to `None` before it runs)."""
     if pipeline.board is not board:
         raise TypeError(f"the pipeline is bound to {pipeline.board.__name__}, the channel holds {board.__name__}")
     section = pipeline.bound(name).writes
 
     async def run(state: Mapping[str, object]) -> dict[str, object]:
-        nxt = await pipeline.run(name, _board_of(state, board, channel, name))
-        return {channel: {section: getattr(nxt, section)}}
+        nxt = await pipeline.run(name, _cleared(_board_of(state, board, channel, name), resets))
+        return {channel: {**dict.fromkeys(resets), section: getattr(nxt, section)}}
 
     return run
 
@@ -72,6 +82,21 @@ def merge_board[B: BoardBase](current: B | None, update: B | Mapping[str, object
     if current is None:
         raise ContractError("board", f"sections {sorted(update)} written before the turn entry wrote the board")
     return type(current).model_validate({**dict(current), **update})
+
+
+def _passing[B: BoardBase](run: GraphNode[B], resets: frozenset[str]) -> GraphNode[B]:
+    """`run` (the board is the state) on the board with `resets` set to `None`; the update carries the resets."""
+    if not resets:
+        return run
+
+    async def passing(state: B) -> dict[str, object]:
+        return {**dict.fromkeys(resets), **await run(_cleared(state, resets))}
+
+    return passing
+
+
+def _cleared[B: BoardBase](board: B, resets: frozenset[str]) -> B:
+    return board if not resets else type(board).model_validate({**dict(board), **dict.fromkeys(resets)})
 
 
 def _path[B: BoardBase](
