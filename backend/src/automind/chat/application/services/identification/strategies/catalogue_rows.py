@@ -25,7 +25,7 @@ from automind.chat.application.services.identification.stages.narrow_ladder impo
     decide,
     reconcile,
 )
-from automind.chat.application.services.identification.stages.settle import SETTLED, settle
+from automind.chat.application.services.identification.stages.settle import SETTLED, remember, settle
 from automind.chat.domain.case import CaseCar, Choice, IdentifyOutcome, LadderMemo, version_writes
 from automind.chat.domain.identification import ladder
 from automind.chat.domain.identification.rejection import exclude_rejected
@@ -145,6 +145,7 @@ def _take(car: CaseCar, memo: LadderMemo, row: VariantRow, cands: list[VariantRo
         version_writes.take(car, row["id"], row["label"])
     else:
         version_writes.propose_found(car, row["id"], row["label"])
+    remember(car, row["id"], sure=single)
     memo.others = [c["label"] for c in cands if c["id"] != row["id"]][:MAX_CHOICES]
     choices = [Choice(label=c["label"], make=c["make"], model=c["model"], variant_id=c["id"])
                for c in cands[:MAX_CHOICES]]  # fmt: skip

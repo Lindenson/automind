@@ -25,6 +25,7 @@ from automind.chat.domain.case.car import (
     Choice,
     Constraints,
     IdentifyOutcome,
+    LadderFound,
     LadderMemo,
 )
 from automind.chat.domain.case.casefile import (
@@ -113,6 +114,7 @@ __all__ = [
     "Intake",
     "Fit",
     "IntakeItem",
+    "LadderFound",
     "LadderMemo",
     "MAX_CARS",
     "Needs",

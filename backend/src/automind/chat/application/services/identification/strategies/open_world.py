@@ -20,7 +20,7 @@ from automind.chat.application.services.identification.rejected import (
 from automind.chat.application.services.identification.resolver import resolve_with_llm
 from automind.chat.application.services.identification.stages.offer_engines import close_lineup, engines_on_sale
 from automind.chat.application.services.identification.stages.place_market import lineup_models
-from automind.chat.application.services.identification.stages.settle import settle
+from automind.chat.application.services.identification.stages.settle import remember, settle
 from automind.chat.domain import intake
 from automind.chat.domain.case import CaseCar, Choice, IdentifyKind, IdentifyOutcome, IntakeItem, version_writes
 from automind.chat.domain.identification.rejection import is_rejected
@@ -84,6 +84,7 @@ class OpenWorld:
             return settle(car, IdentifyOutcome(outcome="CHOICES" if choices else "NEED", need="ENGINE",
                                                choices=choices))  # fmt: skip
         version_writes.propose_found(car, v.id, v.label)
+        remember(car, v.id, sure=False)
         return settle(car, IdentifyOutcome(outcome="IDENTIFIED", note=ident.note))
 
     async def _instead_of_rejected(self, car: CaseCar, year: int, model: str, label: str) -> IdentifyOutcome:
