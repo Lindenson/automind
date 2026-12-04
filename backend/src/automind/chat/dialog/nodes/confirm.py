@@ -42,7 +42,7 @@ from automind.chat.dialog.phrases import has, t
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
-from automind.chat.domain.case import Approval, CaseFile, Choice, Pending
+from automind.chat.domain.case import Approval, CaseFile, Choice, Pending, version_writes
 from automind.chat.domain.turn import Role
 from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.chat.domain.understanding.open_question import Asked
@@ -161,11 +161,11 @@ async def prepare_variants(inp: PrepareVariantsIn, c: TurnContext) -> PrepareVar
                 )
                 continue
             except UnknownModel as e:
-                car.resolution, car.alternatives = "UNKNOWN_MODEL", [{"model": m} for m in e.closest]
+                version_writes.unknown_model(car, list(e.closest))
                 unknown.append(key)
                 continue
         best = cands[0]
-        car.variant_id, car.label, car.resolution = best["id"], best["label"], "PROPOSED"
+        version_writes.propose(car, best["id"], best["label"])
         if car.constraints.trim_hint and best.get("trim_level") and case.compare_level_source == "DEFAULT":
             case.compare_level, case.compare_level_source = best["trim_level"], "USER_TRIM"
         detail = ", ".join(x for x in (car.condition.lower() if car.condition != "UNKNOWN" else "",
@@ -218,7 +218,7 @@ async def apply_variants(inp: ResumeIn, c: TurnContext) -> VariantsAppliedOut:
     if answer.kind in (intake.CardChoice.SKIP, intake.CardChoice.STOP):
         for car in case.cars:
             if car.resolution == "PROPOSED":
-                car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"
+                version_writes.drop(car)
         case.pending = None
         await c.save_case(case, ["variant confirmation skipped"])
         return VariantsAppliedOut(route="end", action="CONFIRM_VARIANTS",
@@ -241,8 +241,7 @@ async def apply_variants(inp: ResumeIn, c: TurnContext) -> VariantsAppliedOut:
 def _confirm_proposed(case: Any) -> list[str]:
     changes = []
     for car in case.cars:
-        if car.resolution == "PROPOSED" and car.variant_id:
-            car.resolution = "CONFIRMED"
+        if version_writes.confirm_proposed(car):
             changes.append(f"{car.key} confirmed: {car.label}")
     return changes
 
@@ -435,7 +434,7 @@ async def _card_edit(c: TurnContext, case: Any, answer: dict[str, Any]) -> None:
 async def _pick_option(case: Any, arg: str) -> None:
     key, _, vid = arg.partition(":")
     if (v := await catalogue.get_variant(vid)) is not None and any(x.key == key for x in case.cars):
-        case.car(key).variant_id, case.car(key).label = v.id, v.label
+        version_writes.replace(case.car(key), v.id, v.label)
 
 
 @node("apply_intake", reads=PlanResumeIn, writes=ResearchAnsweredOut)
@@ -467,8 +466,7 @@ async def apply_intake(inp: PlanResumeIn, c: TurnContext) -> ResearchAnsweredOut
 async def _card_confirmed(c: TurnContext, case: Any, inp: PlanResumeIn, *, research: bool) -> ResearchAnsweredOut:
     """The cars of the card confirmed by a button; the research too, unless "not now" (`research` False)."""
     for car in case.cars:
-        if car.variant_id and car.resolution in ("PROPOSED", "AUTO_OK", "UNRESOLVED"):
-            car.resolution = "CONFIRMED"
+        version_writes.confirm_card(car)
     case.intake.card_confirmed = True
     case.pending = None
     await record_intake(c, "CONFIRMED")

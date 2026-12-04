@@ -10,7 +10,7 @@ from typing import Protocol
 from automind.acquisition.api import CatalogueVariant
 from automind.chat.application.services.identification.rejected import without_rejected_choices
 from automind.chat.application.services.identification.stages.settle import has_version, settle
-from automind.chat.domain.case import CaseCar, Choice, IdentifyOutcome, IntakeItem
+from automind.chat.domain.case import CaseCar, Choice, IdentifyOutcome, IntakeItem, version_writes
 from automind.chat.domain.identification.verify import Contradiction, Fact, verify
 
 NEED_OF: dict[Fact, IntakeItem] = {Fact.MAKE: "MODEL", Fact.MODEL: "MODEL", Fact.GENERATION: "YEAR",
@@ -36,7 +36,7 @@ async def verify_proposal(car: CaseCar, found: IdentifyOutcome, variant_by_id: V
     c = verify(row, car).contradiction
     if c is None or (c.fact is Fact.ENGINE and found.missing):
         return found
-    car.resolution, car.variant_id, car.label = "UNRESOLVED", None, None
+    version_writes.drop(car)
     event = {"kind": CONTRADICTION_EVENT, "fact": c.fact.lower(), "said": c.person_said, "found": c.candidate_has}
     return settle(car, IdentifyOutcome(outcome="CHOICES", need=NEED_OF[c.fact], choices=_options(car, c, row),
                                        checked=found.checked, note=found.note,

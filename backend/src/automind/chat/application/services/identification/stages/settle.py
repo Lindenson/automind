@@ -7,7 +7,6 @@ import hashlib
 
 from automind.chat.domain import intake
 from automind.chat.domain.case import CaseCar, IdentifyOutcome
-from automind.chat.domain.case.enums import Resolution
 
 SETTLED = ("CONFIRMED", "AUTO_OK", "PROPOSED")  # a version is set: the person confirms or changes it
 
@@ -36,8 +35,3 @@ def settle(car: CaseCar, o: IdentifyOutcome) -> IdentifyOutcome:
     o.key = key_of(car)
     car.identify = o
     return o
-
-
-def proposed(car: CaseCar) -> Resolution:
-    """A version the hub found is proposed; after "choose for me" it is taken (no second question)."""
-    return "CONFIRMED" if car.chosen_for_me else "PROPOSED"

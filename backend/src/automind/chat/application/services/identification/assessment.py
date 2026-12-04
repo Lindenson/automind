@@ -13,7 +13,7 @@ from automind.chat.application.services.identification.catalogue import (
     variant_dict,
 )
 from automind.chat.application.services.identification.contracts import Assessment
-from automind.chat.domain.case import CaseCar
+from automind.chat.domain.case import CaseCar, version_writes
 from automind.chat.domain.decision import CarState
 from automind.chat.domain.identification.variant_match import (
     bought_now,
@@ -65,7 +65,7 @@ def auto_resolve(car: CaseCar, a: Assessment) -> bool:
         return False  # a proposal waits for the user (spec 005)
     if a.state.in_catalog and not a.state.ambiguous and a.candidates:
         best = a.candidates[0]
-        car.variant_id, car.label, car.resolution = best["id"], best["label"], "AUTO_OK"
+        version_writes.take(car, best["id"], best["label"])
         return True
     return False
 

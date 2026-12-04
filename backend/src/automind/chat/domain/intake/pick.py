@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from automind.chat.domain.case import CaseCar, CaseFile, Choice
+from automind.chat.domain.case import CaseCar, CaseFile, Choice, version_writes
 from automind.shared.text.patterns import whole_word
 from automind.shared.vehicle.engine import EngineHint
 from automind.shared.vehicle.identity import parse_engine
@@ -25,9 +25,9 @@ def apply_choice(car: CaseCar, ch: Choice) -> str:
     car.model = ch.model or car.model
     car.identify = None
     if ch.variant_id:
-        car.variant_id, car.label, car.resolution = ch.variant_id, ch.label, "CONFIRMED"
+        version_writes.pick(car, ch.variant_id, ch.label)
         return f"{car.key}: {ch.label} (picked)"
-    car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"
+    version_writes.drop(car)
     rest = _without(ch.label, car.make, car.model)
     if ch.variant_id is None and rest and (e := parse_engine(rest)) is not None and not e.empty():
         k.engine_hint = e
@@ -133,7 +133,8 @@ def _apply_level(car: CaseCar, ch: Choice) -> str:
         engine_levels = ch.level in ("FUEL", "FAMILY", "ENGINE", "POWER")
         for lvl in ("FUEL", "ENGINE", "POWER") if engine_levels else (str(ch.level),):
             car.ladder.origin.pop(lvl, None)
-    car.variant_id, car.label, car.resolution, car.identify = None, None, "UNRESOLVED", None
+    version_writes.drop(car)
+    car.identify = None
     return f"{car.key}: {ch.label} (picked)"
 
 
@@ -144,7 +145,8 @@ def _choose_for_user(case: CaseFile, car: CaseCar) -> str:
     k = car.constraints
     k.generation_hint = k.engine_hint = k.trim_hint = None
     car.request_text = " ".join(x for x in (car.make, car.model) if x) or car.request_text
-    car.variant_id, car.label, car.resolution, car.identify = None, None, "UNRESOLVED", None
+    version_writes.drop(car)
+    car.identify = None
     car.chosen_for_me = True
     case.intake.attempts.pop(car.key, None)  # a fresh start for this car, not straight back to "remove or choose"
     return f"{car.key}: choose for me (the named engine and version are dropped)"

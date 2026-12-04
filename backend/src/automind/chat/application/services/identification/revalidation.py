@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from automind.chat.application.services.identification.catalogue import get_variant, upsert_variant
 from automind.chat.application.services.identification.contracts import VariantIdentity
-from automind.chat.domain.case import CaseCar
+from automind.chat.domain.case import CaseCar, version_writes
 from automind.chat.domain.identification import identification
 from automind.chat.domain.identification.variant_match import bought_now, fits_case, same_model
 from automind.shared.contracts.config import Reference
@@ -22,7 +22,8 @@ async def drop_wrong_variant(car: CaseCar) -> bool:
     if v is None or same_model(car.model, v.model):
         return False
     car.previous_label = car.label or v.label
-    car.variant_id, car.label, car.resolution, car.identify = None, None, "UNRESOLVED", None
+    version_writes.drop(car)
+    car.identify = None
     return True
 
 
@@ -45,7 +46,7 @@ async def revalidate_level(car: CaseCar, level: str) -> str | None:
     if v is None or not v.trim_level or v.trim_level == level:
         return None
     old = car.label or v.label
-    car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"
+    version_writes.drop(car)
     return f"{car.key}: {old} re-identified at the {level.lower()} level"
 
 
@@ -58,7 +59,7 @@ async def revalidate(car: CaseCar, ref: Reference, current_year: int) -> str | N
     if v is None or fits_case(v, car, None, current_year, ref):
         return None
     old = car.label or v.label
-    car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"
+    version_writes.drop(car)
     reason = "no generation recorded" if not v.generation else f"{v.generation} is not the generation sold new now"
     return f"{car.key}: {old} re-identified ({reason})"
 
@@ -79,7 +80,7 @@ async def split_by_gearbox(car: CaseCar, ref: Reference) -> str | None:
         v.drive and k.drive_hint and sense.drive_conflict(v.drive, k.drive_hint)
     ):
         old = car.label or v.label  # a known other gearbox: find the right one
-        car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"
+        version_writes.drop(car)
         return f"{car.key}: {old} is another gearbox or drive; identified again"
     extra = " ".join(x for x in (k.gearbox_hint, k.drive_hint) if x)
     ident = VariantIdentity.model_validate({  # catalogue strings, validated as the identity's closed sets
@@ -90,5 +91,5 @@ async def split_by_gearbox(car: CaseCar, ref: Reference) -> str | None:
         "trim_level": v.trim_level, "price_eur": int(v.price_eur) if v.price_eur else None, "certainty": "exact",
     })  # fmt: skip
     new = await upsert_variant(ident, ref)
-    car.variant_id, car.label, car.resolution = new.id, new.label, "CONFIRMED"
+    version_writes.pick(car, new.id, new.label)
     return f"{car.key}: {new.label} (the gearbox you named)"
