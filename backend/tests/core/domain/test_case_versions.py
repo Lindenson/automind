@@ -13,15 +13,18 @@ from automind.core.domain.case import (
     Basis,
     Car,
     CarDropped,
+    CarIdentity,
     Case,
     Circle,
     Condition,
     ConfirmAll,
     Confirmed,
+    Declined,
     Found,
     FreeText,
     Lead,
     Lookup,
+    NamedVersion,
     NeedsReading,
     NotFound,
     NothingToPropose,
@@ -29,8 +32,10 @@ from automind.core.domain.case import (
     Pool,
     Proposed,
     RemoveCar,
+    Said,
     Skip,
     Source,
+    Stated,
     UnknownModel,
     Unresolved,
     VariantRef,
@@ -120,11 +125,11 @@ def test_pick_of_a_version_never_offered_changes_nothing() -> None:
     assert isinstance(outcome, AnswerIgnored) and same == case
 
 
-def test_skip_drops_the_proposals_and_closes_the_question() -> None:
+def test_skip_declines_the_proposals_and_closes_the_question() -> None:
     case, q = proposed_case()
     done, outcome = case.answer_versions(q.question, Skip())
     assert outcome == VersionsSkipped() and done.question is None
-    assert all(c.version == Unresolved() for c in done.cars)
+    assert all(c.version == Declined() for c in done.cars)
 
 
 def test_remove_car_closes_the_question_and_keeps_the_other_proposal() -> None:
@@ -140,6 +145,20 @@ def test_typed_words_keep_the_question_open() -> None:
     same, outcome = case.answer_versions(q.question, FreeText(text="да, но дизель"))
     assert outcome == NeedsReading(text="да, но дизель", question=q.question)
     assert same.question == case.question
+
+
+def test_a_correction_with_a_typed_answer_closes_the_question_first() -> None:
+    """ "нет, дизель" / "да, но дизель": the reading changes the car before the answer is applied, so the answer is to
+    a closed question and changes nothing; the other car stays proposed and is asked about again (plan-1b 3a)."""
+    case, q = proposed_case()
+    diesel = [CarIdentity(key=c.key, make=c.make, model=c.model, condition=c.condition) for c in case.cars]
+    diesel[0] = diesel[0].model_copy(update={"named": NamedVersion(engine="diesel")})
+    synced, change = case.sync_cars(tuple(diesel))
+    assert change.reidentified == (TUCSON,) and change.closed == q.question and synced.question is None
+    for answer in (Skip(), ConfirmAll()):
+        same, outcome = synced.answer_versions(q.question, answer)
+        assert isinstance(outcome, AnswerIgnored) and same == synced
+    assert synced.car(TUCSON).version == Unresolved() and isinstance(synced.car(SPORTAGE).version, Proposed)
 
 
 def test_a_stale_question_changes_nothing() -> None:
@@ -171,6 +190,7 @@ def test_an_unknown_model_the_catalogue_now_knows_is_taken() -> None:
 SETTLED = variant("settled")
 STATE_OF = {
     "unresolved": Unresolved(),
+    "declined": Declined(),
     "proposed": Proposed(variant=SETTLED, basis=Basis.LOOKED_UP),
     "auto_matched": AutoMatched(variant=SETTLED),
     "confirmed": Confirmed(variant=SETTLED, basis=Basis.STATED),
@@ -180,7 +200,15 @@ AFTER = {
     VersionVerdict.AUTO_ACCEPT: "auto_matched",
     VersionVerdict.PROPOSE: "proposed",
     VersionVerdict.ASK_MODEL: "unknown_model",
+    VersionVerdict.CONFIRM: "confirmed",
 }
+
+
+def stated_of(f: VersionFacts) -> Stated:
+    """What the person said, as the car keeps it; a named version is the one the lookup hands over (`v0`)."""
+    said = Said.NOTHING if f.stated == "none" else Said(f.stated)
+    named = said in (Said.VERSION, Said.PICKED)
+    return Stated(said=said, variant=VariantId("v0") if named else None)
 
 
 def lookup_of(f: VersionFacts) -> Lookup:
@@ -195,7 +223,9 @@ def lookup_of(f: VersionFacts) -> Lookup:
 
 
 @pytest.mark.parametrize(
-    "given", all_fact_sets(), ids=lambda f: f"{f.state}-{f.lookup}-{f.candidates}-{f.lead}-{f.used}-{f.in_catalog}"
+    "given",
+    all_fact_sets(),
+    ids=lambda f: f"{f.state}-{f.lookup}-{f.candidates}-{f.lead}-{f.used}-{f.in_catalog}-{f.stated}",
 )
 def test_every_grid_point_runs_through_the_case(rules: ZenDecisionEngine, given: VersionFacts) -> None:
     car = Car(
@@ -204,6 +234,7 @@ def test_every_grid_point_runs_through_the_case(rules: ZenDecisionEngine, given:
         model="Tucson",
         condition=Condition.USED if given.used else Condition.NEW,
         version=STATE_OF[given.state],
+        stated=stated_of(given),
     )
     case, lookup = Case.start(CASE, (car,)), {TUCSON: lookup_of(given)}
     (facts,) = case.version_facts(lookup)

@@ -3,15 +3,16 @@ below, and nothing else in the code base builds or changes a version state (spec
 tests/architecture/test_single_owner.py).
 
     Unresolved ──propose──► Proposed ──confirm──► Confirmed
-        ▲  │                  │  ▲
-        │  └──auto_match──► AutoMatched ──confirm──► Confirmed
         │                     │
-        └──────reject─────────┘ (Proposed only)
+        └──auto_match──► AutoMatched ──confirm──► Confirmed
+    Proposed ──decline──► Declined   ("skip": none of these; the person will say which)
+    Unresolved ──accept──► Confirmed   (the person picked it, or let us choose, outside a question)
     Unresolved / Proposed ──mark_unknown──► UnknownModel ──reopen──► Unresolved
-    any state ──reidentify──► Unresolved   (the car itself changed: make, model or condition)
+    any state ──reidentify──► Unresolved   (the car itself changed: what the person said about it)
 
 `reopen`: the unknown model is looked up again (the catalogue learned it). `reidentify`: the version belonged to a
-car the person no longer means, so nothing of it is kept.
+car the person no longer means, so nothing of it is kept; it is also the only way out of Declined, so a skipped car
+is not offered again until the person says something new about it.
 """
 
 from __future__ import annotations
@@ -38,6 +39,14 @@ class Basis(StrEnum):
 class Unresolved(BaseModel):
     model_config = FROZEN
     kind: Literal["unresolved"] = "unresolved"
+
+
+class Declined(BaseModel):
+    """The person skipped the proposal ("none of these, I will say which"): nothing is offered until the car
+    changes."""
+
+    model_config = FROZEN
+    kind: Literal["declined"] = "declined"
 
 
 class Proposed(BaseModel):
@@ -71,12 +80,12 @@ class UnknownModel(BaseModel):
     closest: tuple[str, ...] = ()
 
 
-VersionState = Unresolved | Proposed | AutoMatched | Confirmed | UnknownModel
+VersionState = Unresolved | Declined | Proposed | AutoMatched | Confirmed | UnknownModel
 
 
 def propose(s: VersionState, variant: VariantRef, alternatives: tuple[VariantRef, ...], basis: Basis) -> Proposed:
-    """Offer `variant`. Allowed from Unresolved, Proposed (offered again) and AutoMatched."""
-    if isinstance(s, Confirmed | UnknownModel):
+    """Offer `variant`. Allowed from Unresolved, Proposed (offered again) and AutoMatched; never after a skip."""
+    if isinstance(s, Confirmed | UnknownModel | Declined):
         raise InvalidTransition("version", s.kind, "proposed")
     return Proposed(variant=variant, alternatives=alternatives, basis=basis)
 
@@ -106,11 +115,20 @@ def pick(s: VersionState, variant: VariantRef) -> Confirmed:
     return Confirmed(variant=variant, basis=Basis.STATED)
 
 
-def reject(s: VersionState) -> Unresolved:
-    """The person said no to the proposal. Allowed from Proposed only."""
+def accept(s: VersionState, variant: VariantRef, basis: Basis) -> Confirmed:
+    """The version the person picked, or let us choose (`basis`: STATED or ASSUMED), outside a question. Allowed from
+    Unresolved only (saying so changed the car, so it was identified again); never LOOKED_UP: what nobody asked
+    about is not confirmed."""
+    if not isinstance(s, Unresolved) or basis is Basis.LOOKED_UP:
+        raise InvalidTransition("version", s.kind, f"accepted {variant.id} ({basis})")
+    return Confirmed(variant=variant, basis=basis)
+
+
+def decline(s: VersionState) -> Declined:
+    """The person skipped the proposal. Allowed from Proposed only."""
     if not isinstance(s, Proposed):
-        raise InvalidTransition("version", s.kind, "unresolved")
-    return Unresolved()
+        raise InvalidTransition("version", s.kind, "declined")
+    return Declined()
 
 
 def mark_unknown(s: VersionState, closest: tuple[str, ...]) -> UnknownModel:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from automind.core.app.board import TurnBoard
 from automind.core.board import AnswerWait, Pipeline
 from automind.core.features.version_confirmation.nodes import NODES as VERSION_NODES
-from automind.core.features.version_confirmation.usecases import AnswerVersions, ProposeVersions
+from automind.core.features.version_confirmation.usecases import AnswerVersions, ConfirmCars, ProposeVersions
 from automind.core.ports import CaseRepository, DecisionEngine, VersionCatalogue
 
 
@@ -16,6 +16,7 @@ def container(
     return {
         ProposeVersions: ProposeVersions(cases, catalogue, rules),
         AnswerVersions: AnswerVersions(cases),
+        ConfirmCars: ConfirmCars(cases),
         AnswerWait: wait,
     }
 

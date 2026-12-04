@@ -29,9 +29,18 @@ def synced_car(car: Car | None, i: CarIdentity) -> Car:
         "condition": i.condition,
         "named": i.named,
         "rejected": i.rejected,
+        "stated": i.stated,
     }
     if car is None:
-        return Car(key=i.key, **facts)
+        return Car(
+            key=i.key,
+            make=i.make,
+            model=i.model,
+            condition=i.condition,
+            named=i.named,
+            rejected=i.rejected,
+            stated=i.stated,
+        )
     version = reidentify(car.version) if i.resets(car) else car.version
     return car.model_copy(update={**facts, "version": version})
 

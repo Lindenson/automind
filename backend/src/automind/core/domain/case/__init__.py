@@ -2,7 +2,7 @@
 modules inside (checked by import-linter, contract `case-is-one-aggregate`)."""
 
 from automind.core.domain.case.answers import ConfirmAll, FreeText, PickVariant, RemoveCar, Skip, VersionsAnswer
-from automind.core.domain.case.car import Aspect, Car, CarIdentity, Condition, NamedVersion, Rejected
+from automind.core.domain.case.car import Aspect, Car, CarIdentity, Condition, NamedVersion, Rejected, Said, Stated
 from automind.core.domain.case.case import MAX_CARS, Case
 from automind.core.domain.case.decisions import (
     AlternativesDecision,
@@ -42,6 +42,7 @@ from automind.core.domain.case.version import (
     AutoMatched,
     Basis,
     Confirmed,
+    Declined,
     Proposed,
     UnknownModel,
     Unresolved,
@@ -68,6 +69,7 @@ __all__ = [
     "Condition",
     "ConfirmAll",
     "Confirmed",
+    "Declined",
     "DomainEvent",
     "Found",
     "FreeText",
@@ -81,6 +83,8 @@ __all__ = [
     "ProposeOutcome",
     "Proposed",
     "Rejected",
+    "Said",
+    "Stated",
     "RemoveCar",
     "Skip",
     "Source",

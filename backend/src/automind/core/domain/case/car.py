@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from automind.core.domain.case.version import Unresolved, VersionState
-from automind.core.kernel import CarKey
+from automind.core.kernel import CarKey, VariantId
 
 
 class Condition(StrEnum):
@@ -50,6 +51,30 @@ class NamedVersion(BaseModel):
         return tuple((x or "").casefold() for x in dict(self).values())
 
 
+class Said(StrEnum):
+    """What the person said about the version beyond its features (spec 019 plan-1b 3b)."""
+
+    NOTHING = "nothing"
+    VERSION = "version"  # named one exact catalogue version (a version chip, a typed id): still offered to confirm
+    PICKED = "picked"  # picked one of the versions offered while identifying the car: confirmed
+    DELEGATED = "delegated"  # "choose for me" while identifying the car: whatever is found is confirmed
+
+
+class Stated(BaseModel):
+    """`said`, with the catalogue version it names (for VERSION and PICKED, and only for them)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    said: Said = Said.NOTHING
+    variant: VariantId | None = None
+
+    @model_validator(mode="after")
+    def _variant_iff_named(self) -> Self:
+        if (self.variant is not None) != (self.said in (Said.VERSION, Said.PICKED)):
+            raise ValueError(f"{self.said} with variant {self.variant}")
+        return self
+
+
 class Rejected(BaseModel):
     """The person said "not this": the aspect and the value rejected. The catalogue never offers a match again."""
 
@@ -70,6 +95,7 @@ class Car(BaseModel):
     condition: Condition = Condition.UNKNOWN
     named: NamedVersion = NamedVersion()
     rejected: tuple[Rejected, ...] = ()
+    stated: Stated = Stated()
     version: VersionState = Field(default_factory=Unresolved, discriminator="kind")
 
     @property
@@ -94,15 +120,17 @@ class CarIdentity(BaseModel):
     condition: Condition = Condition.UNKNOWN
     named: NamedVersion = NamedVersion()
     rejected: tuple[Rejected, ...] = ()
+    stated: Stated = Stated()
 
     def resets(self, car: Car) -> bool:
         """Is this another car than `car`, so its version must be found again? Yes when the make or the model
         changed (without case), new ↔ used flipped (unknown → new or used only makes it precise), or the
-        fingerprint of the version changed: what was named, or what was rejected."""
+        fingerprint of the version changed: what was named, what was rejected, or what was said exactly."""
         return (
             (self.make.casefold(), self.model.casefold()) != (car.make.casefold(), car.model.casefold())
             or {self.condition, car.condition} == {Condition.NEW, Condition.USED}
             or self.named.fingerprint() != car.named.fingerprint()
+            or self.stated != car.stated
             or frozenset((r.aspect, r.value.casefold()) for r in self.rejected)
             != frozenset((r.aspect, r.value.casefold()) for r in car.rejected)
         )
