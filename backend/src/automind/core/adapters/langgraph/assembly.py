@@ -11,6 +11,10 @@ An entry node of a fragment starts a new pass of it (`Assembly.passes`): it runs
 sections reset to `None`, and its update carries those resets with its own section, so nothing of an earlier pass in
 the same turn is left on the board (spec 019 §3.2).
 
+A seam (spec 019 §3.3, `Pipeline` docstring) needs the board as a channel: it reads the fields of the outer state it
+names from the state, and a seam that writes such a field returns it at the top level of its update (beside the
+resets of its pass, if it starts one).
+
 A WAIT node pauses through its `AnswerWait` dependency (`LangGraphWait`: an interrupt). LangGraph runs the paused
 node again from its start on resume, so a WAIT only hands the ready card out (spec 019 §3.1)."""
 
@@ -46,6 +50,8 @@ def add_assembly[B: BoardBase](
     opaque fragments are the caller's: it adds them and wires `assembly.opaque_exits` (`None`: `END`)."""
     for name in assembly.nodes:
         resets = assembly.passes.get(name, frozenset())
+        if channel is None and pipeline.bound(name).seam:
+            raise ContractError(name, "a seam reads or writes the outer state: the board must be a channel of it")
         if channel is None:
             graph.add_node(name, _passing(graph_node(pipeline, name, board), resets))
         else:
@@ -62,14 +68,19 @@ def channel_node[B: BoardBase](
     pipeline: Pipeline, name: str, board: type[B], channel: str, resets: frozenset[str] = frozenset()
 ) -> ChannelNode:
     """Node `name` over the board held in `state[channel]`; returns the section it wrote under the channel, after
-    `resets` (an entry node's pass: the fragment's sections, set to `None` before it runs)."""
+    `resets` (an entry node's pass: the fragment's sections, set to `None` before it runs). A seam also reads the
+    outer fields it names from `state`; one that writes an outer field returns it at the top level."""
     if pipeline.board is not board:
         raise TypeError(f"the pipeline is bound to {pipeline.board.__name__}, the channel holds {board.__name__}")
-    section = pipeline.bound(name).writes
+    bound = pipeline.bound(name)
 
     async def run(state: Mapping[str, object]) -> dict[str, object]:
-        nxt = await pipeline.run(name, _cleared(_board_of(state, board, channel, name), resets))
-        return {channel: {**dict.fromkeys(resets), section: getattr(nxt, section)}}
+        current = _cleared(_board_of(state, board, channel, name), resets)
+        value = await pipeline.value(name, current, {f: state.get(f) for f in bound.outside})
+        if bound.writes_outside:
+            return {bound.writes: value} | ({channel: dict.fromkeys(resets)} if resets else {})
+        nxt = current.written(bound.writes, value)  # the board's invariants run, as in `Pipeline.run`
+        return {channel: {**dict.fromkeys(resets), bound.writes: getattr(nxt, bound.writes)}}
 
     return run
 
