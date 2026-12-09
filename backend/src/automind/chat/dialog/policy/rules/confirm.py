@@ -7,8 +7,9 @@ from decimal import Decimal
 from typing import ClassVar, assert_never
 
 from automind.chat.dialog.policy.contracts import CarFacts, RuleOutcome, Situation, Stage, fire, skip
-from automind.chat.domain.case import CaseCar
+from automind.chat.domain.case import CaseCar, CaseFile
 from automind.chat.domain.decision import Action, PolicyConfig, ResearchStatus
+from automind.core.adapters.legacy.identities import identification_key
 
 
 class IntakeCard:
@@ -62,6 +63,34 @@ def needs_confirmation(car: CaseCar, facts: CarFacts) -> bool:
     if car.resolution == "PROPOSED":
         return True  # a proposed variant (catalog or resolver) is confirmed by the person, never silently (spec 005)
     return facts.ambiguous or car.condition == "USED" or not facts.in_catalog
+
+
+class Versions:
+    """The versions fragment of the core (spec 019 plan-1b §4): every car whose version is not settled or only
+    proposed goes to it; the core's table decides whether the person is asked. Once per identification key and turn
+    (`Situation.versions_done`): a verdict without a card (`keep`, `ask_generation`) leaves the car unresolved, and
+    the policy would send it again and again. Takes the place of `Variants` at the cut-over of slice S0."""
+
+    name: ClassVar[str] = "versions"
+    stage: ClassVar[Stage] = Stage.CONFIRM
+    requirement: ClassVar[str | None] = "spec 019 plan-1b 3d"
+
+    def check(self, s: Situation, cfg: PolicyConfig) -> RuleOutcome:
+        open_ = [c for c in s.case.cars if c.resolution in ("UNRESOLVED", "PROPOSED")]
+        to_settle = [c.key for c in open_ if identification_key(c) not in s.versions_done]
+        if not to_settle:
+            why = "every version is settled" if not open_ else "the fragment ran for these cars this turn"
+            return skip(self, why)
+        return fire(self, Action.confirm_variants(to_settle, "a version not settled or only proposed"))
+
+
+def versions_done(done: list[str], decided_by: str, action: Action, case: CaseFile) -> list[str]:
+    """`done` with the identification keys of the cars `action` sends to the versions fragment when `Versions`
+    decided the pass (`decided_by`; nothing for any other rule), each once."""
+    if decided_by != Versions.name:
+        return done
+    sent = [identification_key(case.car(k)) for k in action.cars]
+    return [*done, *(k for k in dict.fromkeys(sent) if k not in done)]
 
 
 def _research_open(status: ResearchStatus) -> bool:

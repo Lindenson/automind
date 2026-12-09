@@ -51,6 +51,8 @@ class PolicyFacts(Protocol):
     def case_changed(self) -> bool | None: ...
     @property
     def feasibility_pending(self) -> bool | None: ...
+    @property
+    def versions_done(self) -> list[str]: ...
 
 
 @dataclass(frozen=True)
@@ -70,6 +72,7 @@ def situation_from(
         case=case, intent=intent_of(inp), cars=_facts(inp.assessments, case),
         cost_estimate_eur=cost, last_fingerprint=last_fingerprint, research=research_of(inp, case, cost),
         case_changed=bool(inp.case_changed), feasibility_pending=bool(inp.feasibility_pending), pass_no=pass_no,
+        versions_done=frozenset(inp.versions_done),
     )  # fmt: skip
     return SituationRead(situation, (*_car_errors(inp.assessments, case), *_version_errors(inp, case_version)))
 

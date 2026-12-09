@@ -3,6 +3,8 @@ that `Case.sync_cars` takes. A car without a make and a model is not identified 
 
 from __future__ import annotations
 
+import hashlib
+
 from automind.chat.domain.case import CaseCar, CaseFile
 from automind.core.domain.case import Aspect, CarIdentity, Condition, NamedVersion, Rejected
 from automind.core.kernel import CarKey
@@ -34,3 +36,14 @@ def identity(car: CaseCar) -> CarIdentity:
         named=named,
         rejected=tuple(Rejected(aspect=Aspect[r.level.name], value=r.value) for r in car.identity_rejected),
     )
+
+
+def identification_key(car: CaseCar) -> str:
+    """The key a car's version is looked for under (spec 019 plan-1b 3d): the car, what the person said about it
+    (`identity`, while it has a make and a model) and what the ladder found for it. It changes when the person adds
+    or changes anything about the car, or when the ladder finds a version later in the same turn; the versions
+    fragment runs once per key and turn (`TurnState.versions_done`)."""
+    said = identity(car).model_dump_json() if car.make and car.model else ""
+    found = car.ladder.found if car.ladder else None
+    memo = f"{found.key}:{found.variant_id}" if found else ""
+    return hashlib.sha1(f"{car.key}|{said}|{memo}".encode()).hexdigest()[:16]

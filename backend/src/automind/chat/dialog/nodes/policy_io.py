@@ -27,6 +27,7 @@ class PolicyIn(NodeIn):
     case_changed: bool | None = True
     feasibility_pending: bool | None = None
     hops: int | None = None
+    versions_done: list[str] = []
 
 
 class PolicyOut(NodeOut):
@@ -35,3 +36,4 @@ class PolicyOut(NodeOut):
     decision: SkipValidation[DecisionState]
     action: str
     hops: int
+    versions_done: list[str]

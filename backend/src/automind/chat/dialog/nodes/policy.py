@@ -25,6 +25,7 @@ from automind.chat.dialog.policy import (
     record_of,
     situation_from,
 )
+from automind.chat.dialog.policy.rules.confirm import versions_done
 from automind.chat.dialog.policy.rules.limits import PassLimit
 from automind.chat.dialog.state import DecisionState
 from automind.chat.dialog.turn.context import TurnContext
@@ -44,7 +45,9 @@ async def policy_node(inp: PolicyIn, c: TurnContext) -> PolicyOut:
     decision = decide(read.situation, c.ports.policy)
     await _record(decision, read.situation, c)
     action = decision.action
-    return PolicyOut(decision=cast(DecisionState, action.model_dump(mode="json")), action=action.kind, hops=pass_no)
+    done = versions_done(inp.versions_done, decision.decided_by, action, read.situation.case)
+    return PolicyOut(decision=cast(DecisionState, action.model_dump(mode="json")), action=action.kind, hops=pass_no,
+                     versions_done=done)  # fmt: skip
 
 
 def _broken(error: PolicyInputError, c: TurnContext) -> None:

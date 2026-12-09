@@ -71,6 +71,7 @@ class TurnState(TypedDict, total=False):
     not_understood: list[str]  # car keys whose question the last message did not answer (spec 004 FR-031)
     picked: bool  # the message was one of the offered options, applied by code (spec 007 F)
     hops: int  # policy passes in this turn (spec 007 FR-027)
+    versions_done: list[str]  # identification keys the versions fragment ran for this turn (spec 019 plan-1b 3d)
     provider_down: bool  # the turn ended on a model-provider failure (set by the runner on the final state, spec 014)
 
 
@@ -95,6 +96,7 @@ PER_TURN_RESET: dict[str, Any] = {
     "not_understood": [],
     "picked": False,
     "hops": 0,
+    "versions_done": [],
     "confirm_payload": None,
     "resume": None,
     "research_results": [RESET],

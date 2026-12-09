@@ -54,6 +54,7 @@ class LoadCaseOut(NodeOut):
     not_understood: SkipValidation[list[str]]
     picked: bool
     hops: int
+    versions_done: list[str]
     confirm_payload: SkipValidation[JsonObject | None]
     resume: SkipValidation[JsonObject | None]
     research_results: SkipValidation[list[JobResult | str]]  # [RESET]: the reducer starts over

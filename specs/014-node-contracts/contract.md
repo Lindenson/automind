@@ -15,7 +15,7 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | apply_delta | none | interpretation, preset, user_text, picked | request_kind!, not_understood, case_changed, persona_changed, action, done, reply_text | ?__end__, ?identify |
 | identify | none | not_understood, interpretation, language, notices | not_understood!, notices | assess |
 | assess | none | notices, interpretation, request_kind, research_done, feasibility, language | assessments!, assessed_version!, research_plan!, cost_estimate!, research_declined!, feasibility_pending!, feasibility, notices | policy |
-| policy | none | request_kind, intent, language, assessments, assessed_version, cost_estimate, research_plan, research_declined, research_done, case_changed, feasibility_pending, hops | decision!, action!, hops! | ?answer, ?answer_and_reask, ?ask, ?general, ?plan_research, ?prepare_cost, ?prepare_feasibility, ?prepare_intake, ?prepare_variants, ?report, ?select_candidates, ?stop |
+| policy | none | request_kind, intent, language, assessments, assessed_version, cost_estimate, research_plan, research_declined, research_done, case_changed, feasibility_pending, hops, versions_done | decision!, action!, hops!, versions_done! | ?answer, ?answer_and_reask, ?ask, ?general, ?plan_research, ?prepare_cost, ?prepare_feasibility, ?prepare_intake, ?prepare_variants, ?report, ?select_candidates, ?stop |
 | general | provider | language, user_text | reply_text!, blocks!, action! | __end__ |
 | ask | none | decision!, assessments, notices, not_understood, user_text, language | reply_text!, blocks!, action! | __end__ |
 | select_candidates | none | language | route! | ?general, ?identify |
@@ -87,3 +87,4 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | route | apply_cost, apply_feasibility, apply_intake, apply_limit, apply_variants, prepare_variants, select_candidates | replace | C4: Out.next() instead of a router flag |
 | turn_id | load_case, runner | replace | — |
 | user_text | apply_cost, apply_feasibility, apply_intake, apply_limit, apply_variants, runner | replace | C3: input; typed answers become a new input |
+| versions_done | policy | replace | — |

@@ -33,6 +33,7 @@ class Facts:
     feasibility_pending: bool | None = None
     intent: JsonObject | None = None
     language: str | None = "ru"
+    versions_done: list[str] = field(default_factory=list)
 
 
 def _case(*keys: str) -> CaseFile:
