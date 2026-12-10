@@ -17,9 +17,10 @@ legacy's intake card is open (`Case.cars_card_open`), a proposed version is show
 known bug "CX-60 settled silently" is fixed) and the cassette has no `asker` output → **paid re-record, ask first**.
 
 **Do next:**
-1. Owner: "да" on the g13 re-record; then move g13's `later` CX-60 item into `expect`.
-2. Owner decision to record: "one card" (versions proposed on the open intake card). Since every new or changed car
-   reopens the intake card, the separate versions card practically never opens today; put it in plan-1b if accepted.
+1. g13 re-record approved by the owner (2026-12-10) but blocked: Gemini prepayment credits depleted (402
+   RESOURCE_EXHAUSTED, all fallbacks Gemini). After top-up: `tests/golden -m live --record -k g13` (a failed run
+   overwrites the cassettes partly: `git checkout` them), replay, move g13's `later` CX-60 item into `expect`.
+2. Done: "one card" accepted by the owner, recorded in plan-1b §4.
 3. PR 1b with the list of intended differences (3d, 3e, 3f automatic keeps, D23, `drop_wrong_variant`, one card,
    g13 turn 2, g14 known bugs gone); after merge redeploy pre-prod, replay the owner's chats (paid = ask).
 
