@@ -327,3 +327,9 @@ messages:
   notice.generation_mismatch: '{car}: {error}. Please tell me the generation or year.'
   chat.unmapped_wishes: 'Not assessable with data: {wishes}'
   chat.cost_implausible: '{car}: an ownership cost of €{eur} a year looks wrong; shown, not scored'
+  versions.confirm_lead: 'Before I research, please confirm the exact variants:'
+  versions.confirm: 'Yes'
+  versions.choose_for_me: Choose for me
+  versions.skip: Skip
+  versions.pick: '{version}'
+  versions.remove: Remove {car}

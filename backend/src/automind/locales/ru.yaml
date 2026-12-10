@@ -334,3 +334,9 @@ messages:
   chat.unmapped_wishes: 'Не оценить по данным: {wishes}'
   chat.cost_implausible: '{car}: стоимость владения {eur} € в год выглядит ошибочной — показана, но не учитывается в
     оценке'
+  versions.confirm_lead: 'Прежде чем искать данные, подтвердите точные модификации:'
+  versions.confirm: Да
+  versions.choose_for_me: Выбери сам
+  versions.skip: Пропустить
+  versions.pick: '{version}'
+  versions.remove: Убрать {car}
