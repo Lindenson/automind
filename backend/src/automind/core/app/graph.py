@@ -23,6 +23,7 @@ from automind.core.adapters.legacy.graph import (
     TurnState,
     install_legacy,
 )
+from automind.core.adapters.legacy.seams import OUTSIDE
 from automind.core.app.board import TurnBoard
 from automind.core.board import Fragment, Node, Opaque, Pipeline, Place, TurnInput, assemble
 from automind.core.kernel import CaseId
@@ -41,9 +42,14 @@ TURN_START: Place = (LEGACY.name, "turn")
 TURN_ENTRY_WRITES = ("turn",)  # written by `TurnGraph` before the graph runs (step 2 adds `guarded_input`)
 
 
+def turn_pipeline() -> Pipeline:
+    """Every core node of the live graph bound to the board, the legacy seams to the `TurnState` fields they use."""
+    return Pipeline(TurnBoard, NODES, {}, OUTSIDE)
+
+
 def build_graph(checkpointer: Any = None) -> TurnGraph:
     """The turn graph on `checkpointer` (None: in memory); raises ContractError at start-up for a broken assembly."""
-    pipeline = Pipeline(TurnBoard, NODES, {})
+    pipeline = turn_pipeline()
     assembly = assemble(FRAGMENTS, CONNECTIONS, TURN_START, pipeline, TURN_ENTRY_WRITES)
     g: Any = StateGraph(TurnGraphState, context_schema=TurnContext)  # the legacy nodes are typed over TurnState
     add_assembly(g, assembly, pipeline, TurnBoard, channel=BOARD)
