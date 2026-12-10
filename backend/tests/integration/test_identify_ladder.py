@@ -4,7 +4,10 @@ says there is no 2.5 and offers only the 2023 engines; "choose for me" settles; 
 
 from types import SimpleNamespace
 
+from tests.fakes.ladder_found import found_label
+
 from automind.chat.application.services.identification.contracts import Placed
+from automind.chat.application.services.identification.stages.settle import found_now
 from automind.chat.application.services.identification.strategies.catalogue_rows import CatalogueRows
 from automind.chat.application.services.identification.strategies.open_world import OpenWorld
 from automind.chat.application.services.identification.strategies.sourced_versions import SourcedVersions
@@ -156,7 +159,7 @@ async def test_octavia_choose_for_me_settles_the_base_version() -> None:
     assert car.chosen_for_me
     o = await _ladder(ports, case, car, 2026)
     assert o is not None and o.outcome == "IDENTIFIED"
-    assert car.variant_id and car.resolution == "CONFIRMED" and "116" in (car.label or "")
+    assert car.chosen_for_me and "116" in await found_label(car)  # the core takes it, delegated (3b)
     assert car.ladder is not None and car.ladder.origin.get("POWER") == "CHOSEN" and car.ladder.certainty == "SOURCED"
 
 
@@ -185,11 +188,11 @@ async def test_correcting_the_fuel_reopens_the_levels_below() -> None:
     case = CaseFile(cars=[car])
     car.chosen_for_me = True
     await _ladder(ports, case, car, 2026)
-    assert car.variant_id is not None
+    assert found_now(car) is not None
     car.variant_id, car.chosen_for_me, car.identify = None, False, None  # what a correction does (casefile)
     car.constraints.engine_hint = parse_engine("gasolina")
     o = await _ladder(ports, case, car, 2026)
-    assert o is not None and o.outcome == "IDENTIFIED" and "1.5 TSI" in (car.label or "")  # one petrol version
+    assert o is not None and o.outcome == "IDENTIFIED" and "1.5 TSI" in await found_label(car)  # one petrol version
     assert car.constraints.gearbox_hint is None  # the manual "choose for me" took for the diesel is open again
     assert car.ladder is not None and "ENGINE" not in car.ladder.origin
 
@@ -225,7 +228,7 @@ async def test_fallback_without_a_sourced_list_asks_the_power_never_takes_the_fi
     case, _ = _pick(_ask(case, car), "выбери сам")
     car = case.car("car#2")
     o = await _fallback(ports, case, car, 2026, None)
-    assert o.outcome == "IDENTIFIED" and "115" in (car.label or "")
+    assert o.outcome == "IDENTIFIED" and "115" in await found_label(car)
     assert car.ladder is not None and car.ladder.origin.get("POWER") == "CHOSEN"
     assert {"kind": "identity_less_certain"} in o.events
 
@@ -251,7 +254,7 @@ async def test_used_prado_after_the_facelift_is_not_offered_the_engine_it_replac
     car.chosen_for_me = True
     o = await _ladder(ports, CaseFile(cars=[car]), car, 2026)
     assert o is not None and o.outcome == "IDENTIFIED", o
-    assert "2.8 D-4D 177 CV" in (car.label or "")
+    assert "2.8 D-4D 177 CV" in await found_label(car)
     assert car.ladder is not None and not any("3.0" in x for x in car.ladder.others)
 
 
@@ -263,7 +266,7 @@ async def test_new_sorento_phev_is_the_facelift_288_cv_not_the_2020_265_cv() -> 
     car.chosen_for_me = True
     o = await _ladder(ports, CaseFile(cars=[car]), car, 2026)
     assert o is not None and o.outcome == "IDENTIFIED", o
-    assert "288" in (car.label or "") and "265" not in (car.label or "")
+    assert "288" in await found_label(car) and "265" not in await found_label(car)
     assert car.ladder is not None and all("230" not in x and "265" not in x for x in car.ladder.others)
 
 

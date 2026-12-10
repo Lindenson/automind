@@ -5,12 +5,10 @@ import pytest
 from sqlalchemy import select
 
 from automind.acquisition.pipeline.infrastructure.wiring import value_selection
-from automind.chat.application.services.identification import assessment, catalogue, revalidation
-from automind.chat.domain.case import CaseCar, Constraints
+from automind.chat.application.services.identification import assessment, catalogue
 from automind.shared.infrastructure.db import models as m
 from automind.shared.infrastructure.db.session import sessionmaker
 
-from .conftest import open_web_reference
 from .test_research_flow import MAKE
 from .test_research_flow import fresh_variant as fresh_variant  # noqa: F401  (fixture)
 
@@ -34,15 +32,11 @@ async def _variant_with(*gearboxes: str) -> str:
         return v.id
 
 
-async def test_mixed_gearboxes_are_asked_and_split():
+async def test_mixed_gearboxes_are_seen():
+    """A row whose sources disagree on the gearbox is mixed. Splitting it by the gearbox the person named was a legacy
+    version writer and is gone with the cut-over (spec 019 1b); the core finds the version again instead (3f)."""
     vid = await _variant_with("manual 6-speed", "automatic 6-speed")
     assert await assessment.gearbox_mixed(vid)
-    car = CaseCar(key="car#1", request_text="Racer", make=MAKE, model="Racer", variant_id=vid, resolution="AUTO_OK",
-                  constraints=Constraints(gearbox_hint="automatic"))  # fmt: skip
-    note = await revalidation.split_by_gearbox(car, open_web_reference())
-    assert note and car.variant_id != vid and car.resolution == "CONFIRMED"
-    new = await catalogue.get_variant(car.variant_id or "")
-    assert new is not None and new.transmission == "automatic" and "automatic" in new.variant_name
 
 
 async def test_unanimous_claims_fill_the_gearbox():

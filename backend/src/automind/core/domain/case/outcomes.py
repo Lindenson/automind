@@ -24,13 +24,15 @@ class VersionsProposed(BaseModel):
 
 
 class NothingToPropose(BaseModel):
-    """No card: every car was settled, unknown, or its generation does not fit."""
+    """No card: every car was settled, unknown, or its generation does not fit, or its proposed version is shown on
+    the open cars card (`on_cars_card`)."""
 
     model_config = FROZEN
     kind: Literal["nothing"] = "nothing"
     accepted: tuple[CarKey, ...] = ()
     unknown: tuple[CarKey, ...] = ()
     generation_unclear: tuple[CarKey, ...] = ()
+    on_cars_card: tuple[CarKey, ...] = ()
 
 
 ProposeOutcome = VersionsProposed | NothingToPropose

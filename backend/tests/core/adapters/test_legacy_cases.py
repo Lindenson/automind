@@ -42,8 +42,11 @@ CAR = CarKey("car1")
 class Files:
     """The chat's case file as the turn context keeps it: one record, a version per save."""
 
-    def __init__(self, *cars: CaseCar) -> None:
-        self.data = CaseFile(cars=list(cars)).model_dump(mode="json")
+    def __init__(self, *cars: CaseCar, card_open: bool = False) -> None:
+        """`card_open`: the intake card (the cars card) is not confirmed yet; by default it is, a question opens."""
+        file = CaseFile(cars=list(cars))
+        file.intake.card_confirmed = not card_open
+        self.data = file.model_dump(mode="json")
         self.version, self.conflict = 1, False
 
     async def case(self) -> CaseFile:
@@ -113,6 +116,17 @@ async def test_a_save_stores_the_case_and_writes_the_projection() -> None:
     options = pending.items[0]["options"]
     assert isinstance(options, list) and [o["id"] for o in options] == ["option:car1:a", "option:car1:b"]
     assert [e.kind for e in bridge.published] == ["car_added", "version_proposed", "question_opened"]
+
+
+async def test_while_the_cars_card_is_open_a_version_is_proposed_on_it_without_a_question() -> None:
+    files = Files(tucson(), card_open=True)
+    bridge = Bridge(files)
+    saved = await bridge.proposed()
+    assert saved.cars_card_open and saved.question is None
+    assert (files.car().resolution, files.car().variant_id) == ("PROPOSED", "a")  # the intake card shows it
+    assert CaseFile.model_validate(files.data).pending is None
+    case, confirmed = (await bridge.cases.load(CHAT)).confirm_cars()  # the card's yes
+    assert confirmed.cars == (CAR,)
 
 
 async def test_the_stored_case_comes_back_whole() -> None:

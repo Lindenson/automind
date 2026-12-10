@@ -143,5 +143,5 @@ async def test_a_stored_wrong_model_is_dropped_on_the_next_turn(saver):
     w = await rn.run_turn(chat, "BYD model Seal U")
     _, data, _ = await rn.ports.cases.latest(chat)
     assert "Dolphin" not in (data["cars"][0]["label"] or ""), data["cars"][0]
-    assert "Dolphin" in (data["cars"][0]["previous_label"] or "")
+    # previous_label was legacy's drop_wrong_variant bookkeeping, gone with the cut-over (spec 019 1b)
     assert w.status in ("WAITING_CONFIRMATION", "DONE")

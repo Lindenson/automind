@@ -47,7 +47,8 @@ Publish = Callable[[DomainEvent], Awaitable[None]]
 
 class LegacyCases:
     """The case of one chat (`chat`), over its case file. `publish` receives the events of every save; `agreeing`
-    judges which renamed cars keep their version."""
+    judges which renamed cars keep their version. The case knows whether legacy's intake card (the cars card) is
+    still to be confirmed: a version is then proposed on it, not on a card of its own."""
 
     def __init__(self, chat: CaseId, files: CaseFiles, publish: Publish, agreeing: Agreeing) -> None:
         self._chat, self._files, self._publish, self._agreeing = chat, files, publish, agreeing
@@ -59,7 +60,7 @@ class LegacyCases:
         found = identities(file)
         self._check(file, stored, found)
         case, _ = stored.sync_cars(found, await self._agreeing(file, stored, found))
-        return case
+        return case.await_cars_card(not file.intake.card_confirmed)
 
     async def save(self, case: Case) -> Case:
         self._own(case.id)

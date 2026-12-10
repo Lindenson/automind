@@ -577,7 +577,6 @@ lazy|shared/infrastructure/config/loader.py|models
 lazy|shared/infrastructure/db/session.py|init_db
 lazy|shared/infrastructure/metrics/prom.py|SnapshotCollector.collect
 node|chat/dialog/nodes/confirm.py|prepare_intake
-node|chat/dialog/nodes/confirm.py|prepare_variants
 node|chat/dialog/nodes/confirm.py|questions_reply
 order|acquisition/admin_api.py|accuracy
 order|acquisition/admin_api.py|change
@@ -811,13 +810,10 @@ order|chat/dialog/guard.py|violations_prompt
 order|chat/dialog/nodes/confirm.py|agreed
 order|chat/dialog/nodes/confirm.py|apply_cost
 order|chat/dialog/nodes/confirm.py|apply_intake
-order|chat/dialog/nodes/confirm.py|apply_variants
 order|chat/dialog/nodes/confirm.py|prepare_cost
 order|chat/dialog/nodes/confirm.py|prepare_intake
-order|chat/dialog/nodes/confirm.py|prepare_variants
 order|chat/dialog/nodes/confirm.py|route_after_apply
 order|chat/dialog/nodes/confirm.py|route_after_candidates
-order|chat/dialog/nodes/confirm.py|route_after_prepare
 order|chat/dialog/nodes/confirm.py|select_candidates
 order|chat/dialog/nodes/confirm.py|wait_confirm
 order|chat/dialog/report_text.py|area_label
@@ -1323,7 +1319,6 @@ word|chat/application/services/interpretation/service.py|InterpretationService.r
 word|chat/application/services/interpretation/service.py|InterpretationService.read:role
 word|chat/application/services/interpretation/stages/person_facts.py|_condition_answered:kind
 word|chat/application/services/interpretation/stages/understood.py|not_understood:kind
-word|chat/application/services/interpretation/stages/understood.py|pending_answered:kind
 word|chat/application/services/report/blocks/electric.py|_estimate:kind
 word|chat/application/services/report/facts/car.py|warranty_years:fact_type
 word|chat/application/services/report/stages/ownership.py|energy_missing:kind

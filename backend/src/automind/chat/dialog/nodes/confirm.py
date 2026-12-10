@@ -12,6 +12,7 @@ from typing import Any, cast
 from langgraph.types import interrupt
 
 from automind.chat.application.services.identification import candidates, catalogue
+from automind.chat.application.services.identification.stages.settle import found_now
 from automind.chat.application.services.interpretation import ask as asking
 from automind.chat.application.services.report.blocks import car_view, intake_card
 from automind.chat.application.services.research.contracts import PlanState
@@ -107,6 +108,16 @@ def wait_node(kind: str) -> Node[WaitIn, WaitOut]:
     return node(f"wait_{kind}", reads=WaitIn, writes=WaitOut)(wait_confirm)
 
 
+# --- variants: the core's versions fragment (spec 019 1b); legacy keeps the phrase after "skip" -----------------------
+
+
+@node("variants_skipped", reads=ResumeIn, writes=VariantsSkippedOut)
+async def variants_skipped(inp: ResumeIn, c: TurnContext) -> VariantsSkippedOut:
+    """The person skipped the versions card (exit SKIPPED of the versions fragment): the turn ends asking which
+    versions they mean (spec 019 3d)."""
+    return VariantsSkippedOut(action="CONFIRM_VARIANTS", reply_text=t("variants_skipped", inp.language))
+
+
 def _not_understood_lead(case: Any, inp: QuestionsIn, lang: str | None) -> str:
     """ "I did not understand <answer> for <car>." when the last message left a car question open (FR-031)."""
     keys = inp.not_understood or []
@@ -121,16 +132,6 @@ async def wait_confirm(inp: WaitIn, c: TurnContext) -> WaitOut:
     """Pause on `confirm_payload`; the answer is a button's dict, or typed words as a "text" choice."""
     answer = interrupt(inp.confirm_payload)
     return WaitOut(resume=answer if isinstance(answer, dict) else {"choice": "text", "text": str(answer)})
-
-
-# --- variants: the core's versions fragment (spec 019 1b); legacy keeps the phrase after "skip" -----------------------
-
-
-@node("variants_skipped", reads=ResumeIn, writes=VariantsSkippedOut)
-async def variants_skipped(inp: ResumeIn, c: TurnContext) -> VariantsSkippedOut:
-    """The person skipped the versions card (exit SKIPPED of the versions fragment): the turn ends asking which
-    versions they mean (spec 019 3d)."""
-    return VariantsSkippedOut(action="CONFIRM_VARIANTS", reply_text=t("variants_skipped", inp.language))
 
 
 # --- cost ----------------------------------------------------------------------------------------
@@ -253,8 +254,9 @@ def _candidate_lines(case: CaseFile, lang: str) -> str:
 
 def _market_lines(case: Any, lang: str | None) -> list[str]:
     """Cars not sold in Spain (chat 2026-11-06, owner): where each was found — a European country, else its home
-    market — and where its data and prices come from; said in the reply, not only in a notice."""
-    return [_market_line(x, lang) for x in case.cars if x.market is not None and x.variant_id]
+    market — and where its data and prices come from; said in the reply, not only in a notice. A car is placed once it
+    has a version or the ladder found one (the core proposes it later in the turn, spec 019 1b)."""
+    return [_market_line(x, lang) for x in case.cars if x.market is not None and (x.variant_id or found_now(x))]
 
 
 def _market_line(car: Any, lang: str | None) -> str:
