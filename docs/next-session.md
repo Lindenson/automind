@@ -1,3 +1,31 @@
+# Next session: start here (2026-12-10: 1b cut-over done on `019-1b-cutover`, one paid re-record and a PR left)
+
+**State.** Main = `d3d6637` (#215 seams + their lock). Branch `019-1b-cutover` (pushed): plan-1b items 1–7 done —
+`a6b66fc` per-turn ports (`TurnCases` / `TurnCatalogue` / `TurnWait` from the LangGraph runtime's `TurnContext`,
+`LegacyCases(..., Agreeing)` built per turn) and the core `Card` → client `confirm_request` (locales `versions.*`);
+`893c966` seams live (`versions_action`, `typed_answer`, `reread_answer`), policy `Versions` replaces `Variants`
+(`versions_done` loop guard), legacy prepare/apply/wait_variants, `version_writes`, `auto_resolve`, revalidation
+drops, `drop_wrong_variant`, `SHADOW` deleted; `identify` first syncs the core's cars (`turn.sync_cars`);
+counters `automind_core_offsale_kept_total` / `automind_core_level_kept_total`; `fe58298` **one card**: while
+legacy's intake card is open (`Case.cars_card_open`), a proposed version is shown and confirmed on it
+(`confirm_cars`), no versions card beside it; g14's two known bugs pass now.
+- 2026-12-10: `backend/tests/graph/test_versions_live.py` — plan §5 end to end (LangGraph + Postgres checkpointer):
+  §5.1/5.3/5.4/5.5/5.6/5.7/5.8/5.10 through the intake card; §5.2 (skip) and §5.9 (loop) only reachable on the
+  versions card alone, pinned below the graph (`test_case_sync.py`, `test_versions_done.py`, `test_legacy_catalogue.py`).
+
+**Gate:** all green but golden `g13_clase_c_cx60`: its turn 2 now asks about the unsettled CX-60 (its `later`
+known bug "CX-60 settled silently" is fixed) and the cassette has no `asker` output → **paid re-record, ask first**.
+
+**Do next:**
+1. Owner: "да" on the g13 re-record; then move g13's `later` CX-60 item into `expect`.
+2. Owner decision to record: "one card" (versions proposed on the open intake card). Since every new or changed car
+   reopens the intake card, the separate versions card practically never opens today; put it in plan-1b if accepted.
+3. PR 1b with the list of intended differences (3d, 3e, 3f automatic keeps, D23, `drop_wrong_variant`, one card,
+   g13 turn 2, g14 known bugs gone); after merge redeploy pre-prod, replay the owner's chats (paid = ask).
+
+Still open: D23 threshold; `tests/core/app/test_constitution.py` → `tests/core/architecture/` (owner); T403c agent part.
+
+
 # Next session: start here (2026-12-04 late: S0 decisions merged (#214); 1b in progress on `019-1b-cutover`)
 
 **State.** Main = `32ab5d9` (#213 version writes behind `version_writes` + plan-1b v2; #214 owner patch, decisions
