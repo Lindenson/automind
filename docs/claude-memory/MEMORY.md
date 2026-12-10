@@ -14,3 +14,4 @@
 - [Flexibility constitution](flexibility-constitution.md) — 2026-12-04 criterion #1: behaviour = data (ZEN/prompts/guardrails), domain knows concepts, graph settings-agnostic
 - [Migration test DB column limit](migration-test-db-column-limit.md) — "1600 columns" in test_migrations = recreate automind_mig, not a bug
 - [Protected gate label quirk](protected-gate-label-quirk.md) — labelled owner PR still red → close/reopen it
+- [Golden live record is partial](golden-live-record-partial.md) — a failed --record run still overwrites cassettes; fallbacks are all Gemini
