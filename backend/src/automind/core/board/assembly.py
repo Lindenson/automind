@@ -17,6 +17,10 @@ card read again); an entry node starts a new pass however it is reached, the fra
 before it runs (`Assembly.passes`, done by the adapter) and count as unwritten there. Hence: every section a node
 writes is optional on the board, and the turn entry writes no section a node writes (one writer).
 
+**Seams** (spec 019 §3.3, `Pipeline` docstring) are ordinary STEP nodes of ordinary fragments; the board check sees
+the sections they write. A field of the outer state a seam writes is no section: it is not reset by a pass and the
+board check does not follow it.
+
 The result is plain data an adapter turns into a runtime graph (`automind.core.adapters.langgraph`)."""
 
 from __future__ import annotations
@@ -78,7 +82,7 @@ def assemble[B](
             opaque[f.name] = {e: target(f.name, e) for e in f.exits}
             continue
         nodes.update(f.nodes)
-        written = frozenset(pipeline.bound(n).writes for n in f.nodes)
+        written = frozenset(s for n in f.nodes if (s := _section(pipeline, n)) is not None)
         passes.update(dict.fromkeys(f.entries.values(), written))
         then.update(f.then)
         for at, r in f.routes.items():
@@ -163,7 +167,7 @@ def _check_board[B](
     for name, exits in a.opaque_exits.items():
         succ[name] |= {vertex[t] for t in exits.values() if t is not None}
     start = vertex[a.start]
-    known = must_be_written(succ, start, given, lambda v: pipeline.bound(v).writes if v in a.nodes else None, a.passes)
+    known = must_be_written(succ, start, given, lambda v: _section(pipeline, v) if v in a.nodes else None, a.passes)
     unreachable = set(succ) - set(known)
     if unreachable:
         raise ContractError("assembly", f"{sorted(unreachable)} cannot be reached from the start of the turn")
@@ -178,9 +182,17 @@ def _check_writers(nodes: Iterable[str], pipeline: Pipeline, given: frozenset[st
     if unknown:
         raise ContractError("assembly", f"the turn entry writes {sorted(unknown)}, which are not board sections")
     for n in nodes:
-        section = pipeline.bound(n).writes
+        section = _section(pipeline, n)
+        if section is None:
+            continue
         if section in given:
             raise ContractError(n, f"writes {section!r}, which the turn entry writes (one writer per section)")
         field = pipeline.board.model_fields[section]
         if field.is_required() or field.default is not None:
             raise ContractError(n, f"writes {section!r}, which is not optional on the board (its pass resets it)")
+
+
+def _section(pipeline: Pipeline, node: str) -> str | None:
+    """The board section node `node` writes; None for a seam that writes a field of the outer state."""
+    b = pipeline.bound(node)
+    return None if b.writes_outside else b.writes
