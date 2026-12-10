@@ -36,23 +36,10 @@ class AskOut(NodeOut):
     action: str
 
 
-class PrepareVariantsIn(QuestionsIn):
-    """The cars to confirm (the policy's decision) and their catalogue candidates; language as the chat's."""
-
-    language: str | None = None
-
-
 class ConfirmOut(NodeOut):
     """A prepared question (None: nothing to ask)."""
 
     confirm_payload: SkipValidation[JsonObject | None]
-
-
-class PrepareVariantsOut(ConfirmOut):
-    """The proposals to confirm with the notices of the lookup; `route` assess when every car was unknown."""
-
-    notices: SkipValidation[list[Notice]]
-    route: str = "assess"
 
 
 class WaitIn(NodeIn):
@@ -89,16 +76,11 @@ class CostResumeIn(NodeIn):
     cost_estimate: float | None = None
 
 
-class VariantsAppliedOut(NodeOut):
-    """Where the turn goes after the variants answer (`route`: interpret, end, assess), the question closed, typed
-    words as the new message, or the reply when the person skipped."""
+class VariantsSkippedOut(NodeOut):
+    """The reply after a skipped versions card."""
 
-    route: str
-    confirm_payload: SkipValidation[JsonObject | None] = None
-    resume: SkipValidation[JsonObject | None] = None
-    user_text: str = ""
-    action: str = ""
-    reply_text: str = ""
+    action: str
+    reply_text: str
 
 
 class ResearchAnsweredOut(NodeOut):

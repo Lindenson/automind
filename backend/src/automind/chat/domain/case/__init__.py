@@ -12,7 +12,6 @@ Owns:
   `fit` — `Fit` and `Fit.from_case`: what the person needs, for ranking line-ups and candidates.
   `weights` — `set_weights`: criteria weights adjusted by hand (spec 007).
   `core_projection` — the core case's versions as legacy code reads them (spec 018 §G5; written by the bridge).
-  `version_writes` — the one legacy writer of a car's version, as named intents (spec 019 1b-0; gone at S0 live).
 Flow: interpreter proposes a CaseDelta → delta.apply validates and merges it → a new CaseFile version is stored.
 Depends on: shared.vehicle (engine), pydantic. Must not depend on: sqlalchemy, langgraph, fastapi, the application,
   the dialog, any infrastructure (import-linter domain-pure).
@@ -27,6 +26,7 @@ from automind.chat.domain.case.car import (
     IdentifyOutcome,
     LadderFound,
     LadderMemo,
+    SaidVersion,
 )
 from automind.chat.domain.case.casefile import (
     CaseFile,
@@ -115,6 +115,7 @@ __all__ = [
     "Fit",
     "IntakeItem",
     "LadderFound",
+    "SaidVersion",
     "LadderMemo",
     "MAX_CARS",
     "Needs",

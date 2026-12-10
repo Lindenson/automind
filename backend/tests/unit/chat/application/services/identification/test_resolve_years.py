@@ -36,7 +36,8 @@ def test_catalog_row_without_generation_is_not_reused_when_config_knows_generati
     assert not _fits(bare, new, None, 2026, ref)
 
 
-async def test_revalidate_resets_a_new_car_on_a_finished_generation(monkeypatch):
+async def test_a_new_car_on_a_finished_generation_is_counted_and_kept(monkeypatch):
+    """Legacy reset it; the core keeps the version and counts it (spec 019 D23, until S1)."""
     from automind.chat.application.services.identification import revalidation
 
     ref = reference(load_all())
@@ -49,11 +50,17 @@ async def test_revalidate_resets_a_new_car_on_a_finished_generation(monkeypatch)
     monkeypatch.setattr(revalidation, "get_variant", fake_get)
     car = CaseCar(key="car#1", request_text="new RAV4", make="Toyota", model="RAV4", condition="NEW",
                   variant_id="v-xa50", label="Toyota RAV4 XA50", resolution="CONFIRMED")  # fmt: skip
-    reason = await revalidation.revalidate(car, ref, 2026)
-    assert reason and "XA50" in reason and car.variant_id is None and car.resolution == "UNRESOLVED"
+    from prometheus_client import REGISTRY
+
+    def kept() -> float:
+        return REGISTRY.get_sample_value("automind_core_offsale_kept_total") or 0.0
+
+    before = kept()
+    await revalidation.count_kept(car, ref, 2026, "BASE")
+    assert kept() == before + 1 and car.variant_id == "v-xa50"
     used = CaseCar(key="car#2", request_text="RAV4 2021", make="Toyota", model="RAV4", condition="USED", year=2021,
                    variant_id="v-xa50", resolution="CONFIRMED")  # fmt: skip
-    assert await revalidation.revalidate(used, ref, 2026) is None and used.variant_id == "v-xa50"
+    assert not await revalidation.offsale(used, ref, 2026)
 
 
 def test_same_model_spec_005() -> None:

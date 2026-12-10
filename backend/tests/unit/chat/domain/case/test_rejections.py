@@ -36,7 +36,7 @@ def _reject(**kw: object) -> CaseDelta:
 def test_the_owners_chat_rejection_is_kept_and_the_model_becomes_the_one_wanted() -> None:
     new, log = apply(_case(), _reject(value="E-Class", wanted="C-Class"), current_year=NOW)
     car = new.cars[0]
-    assert car.model == "C-Class" and car.variant_id is None and car.resolution == "UNRESOLVED"
+    assert car.model == "C-Class" and car.identify is None and car.ladder is None  # the core drops the version
     assert car.previous_label == "Mercedes-Benz E-Class W214 E 200 automatic"
     assert [(r.level, r.value, r.wanted, r.evidence) for r in car.identity_rejected] == [
         (RejectLevel.MODEL, "E-Class", "C-Class", WORDS)]  # fmt: skip
@@ -48,9 +48,9 @@ def test_no_value_is_the_cars_current_one_and_no_wanted_leaves_the_model_open() 
     assert car.identity_rejected[0].value == "E-Class" and car.model is None
 
 
-def test_a_version_rejection_keeps_the_model_and_drops_the_version() -> None:
+def test_a_version_rejection_keeps_the_model_and_identifies_the_car_again() -> None:
     car = apply(_case(), _reject(level="VERSION"), current_year=NOW)[0].cars[0]
-    assert car.model == "E-Class" and car.label is None
+    assert car.model == "E-Class" and car.identify is None  # the core drops the version (spec 019 1b)
     assert car.identity_rejected[0].value == "Mercedes-Benz E-Class W214 E 200 automatic"
 
 

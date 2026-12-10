@@ -7,7 +7,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from automind.chat.domain.case import version_writes
 from automind.chat.domain.case.car import CaseCar, Constraints
 from automind.chat.domain.case.casefile import CaseFile, Prediction, RaceSettings
 from automind.chat.domain.case.enums import Condition, CriterionKey, Depth, Persona, PersonaSource, Strength, Usage
@@ -369,11 +368,12 @@ def _set_context(c: CaseFile, ctx: CarContext, log: list[str], current_year: int
 
 
 def _forget_variant(c: CaseFile, car: CaseCar) -> None:
-    """A correction changes the car (spec 005 FR-013): the resolved version is dropped (kept as previous_label for
-    "before → after"), the car is identified again and the confirmation card must be confirmed again."""
+    """A correction changes the car (spec 005 FR-013): the car is identified again (the core drops its version when
+    the identity it reads changed, spec 019 3f; the label is kept as previous_label for "before → after"), what was
+    said exactly about the version goes, and the confirmation card must be confirmed again."""
     if car.label:
         car.previous_label = car.label
-    version_writes.forget(car)
+    car.said_version = None
     car.identify = None
     car.chosen_for_me = False  # spec 008: a correction opens the levels again; "choose for me" was for the old ones
     c.intake.card_confirmed = False

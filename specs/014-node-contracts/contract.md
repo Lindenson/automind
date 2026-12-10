@@ -13,9 +13,9 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | load_case | none | language | chat_id!, turn_id!, case_version!, (every per-turn key) | interpret |
 | interpret | provider | preset, user_text, language | interpretation, intent, language, picked, action, done, reply_text | ?__end__, ?apply_delta |
 | apply_delta | none | interpretation, preset, user_text, picked | request_kind!, not_understood, case_changed, persona_changed, action, done, reply_text | ?__end__, ?identify |
-| identify | none | not_understood, interpretation, language, notices | not_understood!, notices | assess |
+| identify | none | not_understood, interpretation, language, notices | not_understood!, notices | ?assess, ?typed_answer |
 | assess | none | notices, interpretation, request_kind, research_done, feasibility, language | assessments!, assessed_version!, research_plan!, cost_estimate!, research_declined!, feasibility_pending!, feasibility, notices | policy |
-| policy | none | request_kind, intent, language, assessments, assessed_version, cost_estimate, research_plan, research_declined, research_done, case_changed, feasibility_pending, hops, versions_done | decision!, action!, hops!, versions_done! | ?answer, ?answer_and_reask, ?ask, ?general, ?plan_research, ?prepare_cost, ?prepare_feasibility, ?prepare_intake, ?prepare_variants, ?report, ?select_candidates, ?stop |
+| policy | none | request_kind, intent, language, assessments, assessed_version, cost_estimate, research_plan, research_declined, research_done, case_changed, feasibility_pending, hops, versions_done | decision!, action!, hops!, versions_done! | ?answer, ?answer_and_reask, ?ask, ?general, ?plan_research, ?prepare_cost, ?prepare_feasibility, ?prepare_intake, ?report, ?select_candidates, ?stop, ?versions_action |
 | general | provider | language, user_text | reply_text!, blocks!, action! | __end__ |
 | ask | none | decision!, assessments, notices, not_understood, user_text, language | reply_text!, blocks!, action! | __end__ |
 | select_candidates | none | language | route! | ?general, ?identify |
@@ -29,12 +29,10 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | report | provider | language, user_text, request_kind, decision, preset, notices, research_results, research_done, persona_changed, case_changed | reply_text!, blocks!, action!, fingerprint! | __end__ |
 | answer_and_reask | provider | decision!, assessments, notices, not_understood, user_text, language | reply_text!, blocks!, action! | __end__ |
 | stop | none | language, user_text | reply_text!, blocks!, action! | __end__ |
+| variants_skipped | none | resume, language | action!, reply_text! | __end__ |
 | prepare_intake | none | decision!, cost_estimate, language, research_plan | confirm_payload! | wait_intake |
 | wait_intake | none | confirm_payload! | resume! | apply_intake |
-| apply_intake | none | resume, language, research_plan, cost_estimate | route!, confirm_payload!, resume!, user_text | ?assess, ?identify, ?interpret |
-| prepare_variants | none | decision!, assessments, notices, not_understood, user_text, language | confirm_payload!, notices!, route | ?assess, ?wait_variants |
-| wait_variants | none | confirm_payload! | resume! | apply_variants |
-| apply_variants | none | resume, language | route!, confirm_payload, resume, user_text, action, reply_text | ?__end__, ?assess, ?interpret |
+| apply_intake | none | resume, language, research_plan, cost_estimate | route!, confirm_payload!, resume!, user_text | ?assess, ?confirm_cars, ?identify, ?interpret |
 | prepare_cost | none | decision!, cost_estimate, language, research_plan | confirm_payload! | wait_cost |
 | wait_cost | none | confirm_payload! | resume! | apply_cost |
 | apply_cost | none | resume, research_plan, cost_estimate | route!, confirm_payload!, resume!, user_text | ?assess, ?interpret |
@@ -49,14 +47,14 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 
 | key | writers | merge | one writer at |
 |---|---|---|---|
-| action | alternatives, answer, answer_and_reask, apply_delta, apply_variants, ask, general, interpret, policy, prepare_feasibility, report, stop | replace | C3: reply section (the only action) |
+| action | alternatives, answer, answer_and_reask, apply_delta, ask, general, interpret, policy, prepare_feasibility, report, stop, variants_skipped | replace | C3: reply section (the only action) |
 | assessed_version | assess | replace | — |
 | assessments | assess | replace | — |
 | blocks | alternatives, answer, answer_and_reask, ask, general, report, stop | replace | C3: reply section |
 | case_changed | apply_delta | replace | — |
 | case_version | load_case | replace | — |
 | chat_id | load_case, runner | replace | — |
-| confirm_payload | apply_cost, apply_feasibility, apply_intake, apply_limit, apply_variants, prepare_cost, prepare_feasibility, prepare_intake, prepare_limit, prepare_variants | replace | C3: confirm section of each confirmation |
+| confirm_payload | apply_cost, apply_feasibility, apply_intake, apply_limit, prepare_cost, prepare_feasibility, prepare_intake, prepare_limit | replace | C3: confirm section of each confirmation |
 | cost_estimate | assess | replace | — |
 | decision | policy | replace | — |
 | done | apply_delta, interpret | replace | C4: Out.next() instead of a router flag |
@@ -71,20 +69,20 @@ turn state. `load_case` also resets every per-turn key (`state.PER_TURN_RESET`).
 | limit_extensions | apply_limit | replace | — |
 | limit_hit | apply_limit, collect_round | replace | C3: research section |
 | not_understood | apply_delta, identify | replace | C3: applied (identify narrows it) |
-| notices | after_research, assess, identify, prepare_variants | append_all | — |
+| notices | after_research, assess, identify | append_all | — |
 | persona_changed | apply_delta | replace | — |
 | picked | interpret | replace | — |
 | preset | runner | replace | — |
 | provider_down | runner | replace | — |
-| reply_text | alternatives, answer, answer_and_reask, apply_delta, apply_variants, ask, general, interpret, report, stop | replace | C3: reply section |
+| reply_text | alternatives, answer, answer_and_reask, apply_delta, ask, general, interpret, report, stop, variants_skipped | replace | C3: reply section |
 | request_kind | apply_delta | replace | — |
 | research_declined | assess | replace | — |
 | research_done | after_research | replace | — |
 | research_plan | assess | replace | — |
 | research_results | plan_research, research_job | append_delta | — |
-| resume | apply_cost, apply_feasibility, apply_intake, apply_limit, apply_variants, wait_cost, wait_feasibility, wait_intake, wait_limit, wait_variants | replace | C3: confirm section of each confirmation |
+| resume | apply_cost, apply_feasibility, apply_intake, apply_limit, wait_cost, wait_feasibility, wait_intake, wait_limit | replace | C3: confirm section of each confirmation |
 | round | collect_round, plan_research | replace | C3: research section |
-| route | apply_cost, apply_feasibility, apply_intake, apply_limit, apply_variants, prepare_variants, select_candidates | replace | C4: Out.next() instead of a router flag |
+| route | apply_cost, apply_feasibility, apply_intake, apply_limit, select_candidates | replace | C4: Out.next() instead of a router flag |
 | turn_id | load_case, runner | replace | — |
-| user_text | apply_cost, apply_feasibility, apply_intake, apply_limit, apply_variants, runner | replace | C3: input; typed answers become a new input |
+| user_text | apply_cost, apply_feasibility, apply_intake, apply_limit, runner | replace | C3: input; typed answers become a new input |
 | versions_done | policy | replace | — |

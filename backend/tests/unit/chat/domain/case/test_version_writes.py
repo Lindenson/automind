@@ -1,21 +1,16 @@
-"""The one writer of a legacy car's version (spec 019 step 1b-0): every decision about a car's version goes through a
-named intent of `version_writes`; no other module assigns `resolution` or `variant_id`. The same check keeps the
-ladder's find (`LadderMemo.found`, plan-1b 3g) to its one writer, `settle.remember`."""
+"""The one writer of a legacy car's version (spec 019 1b): the core owns the versions; only the bridge's projection of
+the core case assigns a legacy car's `resolution` or `variant_id`. The same check keeps the ladder's find
+(`LadderMemo.found`, plan-1b 3g) to its one writer, `identification.stages.settle`."""
 
 from __future__ import annotations
 
 import ast
 from pathlib import Path
 
-import pytest
-
-from automind.chat.domain.case import CaseCar, version_writes
-
 SRC = Path(__file__).resolve().parents[5] / "src" / "automind"
 FIELDS = frozenset({"resolution", "variant_id"})
 WRITERS = frozenset(
     {
-        SRC / "chat" / "domain" / "case" / "version_writes.py",  # the intents
         SRC / "chat" / "domain" / "case" / "core_projection.py",  # the bridge's projection of the core case
     }
 )
@@ -83,11 +78,11 @@ def _writes(
     ]
 
 
-def test_only_the_intents_write_a_cars_version() -> None:
+def test_only_the_projection_writes_a_cars_version() -> None:
     sources = sorted(p for p in SRC.rglob("*.py") if p not in WRITERS)
     assert sources, SRC
     offenders = [w for p in sources for w in _writes(p)]
-    assert offenders == [], "use an intent of chat.domain.case.version_writes:\n" + "\n".join(offenders)
+    assert offenders == [], "the core owns the versions (the projection writes them):\n" + "\n".join(offenders)
 
 
 def test_only_the_ladder_remembers_what_it_found() -> None:
@@ -114,48 +109,3 @@ def test_the_ladder_check_sees_its_field(tmp_path: Path) -> None:
     probe = tmp_path / "probe.py"
     probe.write_text("memo.found = f\nLadderMemo(found=f)\nmemo.model_copy(update={'found': f})\nx.found_it = 1\n")
     assert len(_writes(probe, tmp_path, LADDER_FIELDS, frozenset({"LadderMemo"}))) == 3
-
-
-def car(**kw: object) -> CaseCar:
-    return CaseCar.model_validate({"key": "car1", "request_text": "Kia Ceed", "make": "Kia", "model": "Ceed", **kw})
-
-
-def test_a_found_version_is_proposed_unless_the_person_said_choose_for_me() -> None:
-    c = car()
-    version_writes.propose_found(c, "v1", "Ceed 1.5")
-    assert (c.resolution, c.variant_id, c.label) == ("PROPOSED", "v1", "Ceed 1.5")
-    chosen = car(chosen_for_me=True)
-    version_writes.propose_found(chosen, "v1", "Ceed 1.5")
-    assert chosen.resolution == "CONFIRMED"
-
-
-@pytest.mark.parametrize(
-    ("resolution", "variant", "after"),
-    [
-        ("PROPOSED", "v1", "CONFIRMED"),
-        ("AUTO_OK", "v1", "CONFIRMED"),
-        ("UNRESOLVED", "v1", "CONFIRMED"),
-        ("UNKNOWN_MODEL", "v1", "UNKNOWN_MODEL"),
-        ("PROPOSED", None, "PROPOSED"),
-    ],
-)
-def test_the_intake_cards_yes_confirms_a_car_with_a_version(resolution: str, variant: str | None, after: str) -> None:
-    c = car(resolution=resolution, variant_id=variant)
-    version_writes.confirm_card(c)
-    assert c.resolution == after
-
-
-def test_only_a_proposed_version_is_confirmed_by_the_versions_card() -> None:
-    proposed, taken = car(resolution="PROPOSED", variant_id="v1"), car(resolution="AUTO_OK", variant_id="v1")
-    assert version_writes.confirm_proposed(proposed) and proposed.resolution == "CONFIRMED"
-    assert not version_writes.confirm_proposed(taken) and taken.resolution == "AUTO_OK"
-
-
-def test_drop_keeps_the_models_offered_and_forget_clears_them() -> None:
-    c = car()
-    version_writes.unknown_model(c, ["Kia Cee'd", "Kia XCeed"])
-    assert c.resolution == "UNKNOWN_MODEL" and len(c.alternatives) == 2
-    version_writes.drop(c)
-    assert (c.resolution, c.variant_id, c.label, len(c.alternatives)) == ("UNRESOLVED", None, None, 2)
-    version_writes.forget(c)
-    assert c.alternatives == []

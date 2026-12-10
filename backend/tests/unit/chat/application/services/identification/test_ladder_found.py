@@ -42,4 +42,4 @@ def test_catalogue_rows_remember_if_it_was_taken(condition: str, versions: int, 
     decision = cast(ladder.Decision, SimpleNamespace(missing=[]))
     _take(c, memo, row("v1"), [row("v1"), row("v2")], versions, decision, [], old)
     assert c.ladder.found is not None and (c.ladder.found.variant_id, c.ladder.found.sure) == ("v1", sure)
-    assert c.resolution == ("AUTO_OK" if sure else "PROPOSED")
+    assert c.resolution == "UNRESOLVED"  # the core takes or proposes it (spec 019 3g)

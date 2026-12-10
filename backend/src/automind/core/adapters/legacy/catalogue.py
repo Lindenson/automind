@@ -2,8 +2,10 @@
 current facts, else the curated catalogue (`vehicle_variants`, through the legacy assessment), else the resolver
 (`Source.RESOLVER`: always confirmed by the person).
 
-The ladder's find (spec 019 plan-1b 3g) is kept on the legacy car with the key of the facts it was found for
-(`LadderMemo.found`); it is handed over only while the car's facts keep that key, as the one version: `Source.CATALOGUE`
+The version the person named or picked exactly (`CaseCar.said_version`, plan-1b 3b) comes first, as the one version
+(so the table sees `stated`). Then the ladder's find (spec 019 plan-1b 3g), kept on the legacy car with the key of the
+facts it was found for (`LadderMemo.found`); it is handed over only while the car's facts keep that key, as the one
+version: `Source.CATALOGUE`
 when it was the only fitting version of a new car (taken without asking, as legacy's AUTO_OK), else `Source.RESOLVER`
 (the ladder's pick, which the person confirms, as legacy's PROPOSED). The ladder has already checked it against the
 person's words (`verify_proposal`), so only the rejections apply to it.
@@ -63,6 +65,9 @@ class LegacyCatalogue:
 
     async def lookup(self, car: Car) -> Lookup:
         legacy = self._case.car(car.key)
+        said = await self._said(legacy, car.rejected)
+        if said is not None:
+            return said
         ladders = await self._ladders(legacy, car.rejected)
         if ladders is not None:
             return ladders
@@ -76,6 +81,15 @@ class LegacyCatalogue:
         except GenerationMismatch as e:
             return WrongGeneration(detail=str(e))
         return _found(fitting([row], legacy, car.rejected), Source.RESOLVER)
+
+    async def _said(self, legacy: CaseCar, rejected: tuple[Rejected, ...]) -> Lookup | None:
+        """The version the person named or picked exactly (plan-1b 3b), the one version, unless it is gone or rejected
+        since; None: look it up."""
+        if legacy.said_version is None:
+            return None
+        row = await self._variant_by_id(legacy.said_version.variant_id)
+        kept = without_rejected([row], rejected) if row is not None else []
+        return _found(kept, Source.CATALOGUE) if kept else None
 
     async def _ladders(self, legacy: CaseCar, rejected: tuple[Rejected, ...]) -> Lookup | None:
         """The ladder's find for the car's current facts, unless it is gone or rejected since; None: look it up."""

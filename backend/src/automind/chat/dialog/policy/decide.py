@@ -32,7 +32,7 @@ RULES: Final[tuple[Rule, ...]] = (
     intake.IntakeStep(),
     intake.MissingEssentials(),
     confirm.IntakeCard(),
-    confirm.Variants(),
+    confirm.Versions(),
     research.StaleData(),
     answer.ResearchMore(),
     answer.Critique(),

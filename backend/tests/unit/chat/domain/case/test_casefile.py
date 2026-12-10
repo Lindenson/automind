@@ -8,6 +8,7 @@ from automind.chat.domain.case import (
     CarRef,
     CaseDelta,
     CaseFile,
+    IdentifyOutcome,
     PersonaChange,
     PriorityChange,
     apply,
@@ -159,13 +160,15 @@ def test_age_and_year_are_consistent(ctx, year, age):
     assert abs(car.year - (YEAR - car.age_years)) <= 1
 
 
-def test_set_car_context_changing_condition_resets_resolution():
+def test_set_car_context_changing_condition_identifies_the_car_again():
+    """The version itself is the core's: it drops it when it syncs the changed car (spec 019 1b)."""
     c = case_with_two_cars()
     c.cars[0].variant_id, c.cars[0].resolution = "v1", "AUTO_OK"
+    c.cars[0].identify = IdentifyOutcome(outcome="IDENTIFIED")
     c, log = apply(
         c, CaseDelta(set_car_context=[CarContext(target_key="car#1", condition="USED", year=2019)]), current_year=YEAR
     )
-    assert c.cars[0].resolution == "UNRESOLVED" and c.cars[0].condition == "USED"
+    assert c.cars[0].identify is None and c.cars[0].condition == "USED"
     assert log == ["car#1: condition NEW → USED, year 2019"]
 
 

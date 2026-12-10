@@ -3,7 +3,7 @@ again; a yes (or "choose for me") to proposed versions confirms them, a no drops
 
 from __future__ import annotations
 
-from automind.chat.domain.case import CaseFile, version_writes
+from automind.chat.domain.case import CaseFile, core_projection
 from automind.chat.domain.identification import identification
 
 
@@ -26,20 +26,10 @@ def not_understood(before: CaseFile, after: CaseFile, request: str) -> list[str]
 
 
 def pending_answered(case: CaseFile, request: str) -> tuple[CaseFile, list[str]]:
-    """(a copy of the case with the pending question cleared, the change log). Proposed versions are confirmed by
-    confirm_yes / choose_for_me and dropped by confirm_no."""
-    if case.pending is None:
+    """(a copy of the case with the pending question cleared, the change log). The versions question is the core's
+    (its projection's pending, spec 019 3a): it stays, the core takes a typed answer to it after identify."""
+    if case.pending is None or case.pending.kind == core_projection.PENDING_KIND:
         return case, []
     c = case.model_copy(deep=True)
-    log: list[str] = []
-    proposal = c.pending is not None and c.pending.kind == "CONFIRM_VARIANTS"
-    if proposal and request in ("confirm_yes", "choose_for_me"):
-        for car in c.cars:
-            if version_writes.confirm_proposed(car):
-                log.append(f"{car.key} confirmed: {car.label}")
-    if proposal and request == "confirm_no":
-        for car in c.cars:
-            if car.resolution == "PROPOSED":
-                version_writes.drop(car)
     c.pending = None
-    return c, log
+    return c, []

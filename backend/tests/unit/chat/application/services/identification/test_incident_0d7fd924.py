@@ -17,7 +17,7 @@ from automind.chat.application.services.report.blocks.data_panel import data_pan
 from automind.chat.dialog import phrases
 from automind.chat.dialog.prompts import load_all
 from automind.chat.domain import intake
-from automind.chat.domain.case import CaseCar, CaseFile, Choice, Constraints, IdentifyOutcome, Pending
+from automind.chat.domain.case import CaseCar, CaseFile, Choice, Constraints, IdentifyOutcome, Pending, SaidVersion
 from automind.chat.domain.identification.variant_match import bought_now, current_generation
 from automind.chat.domain.identification.variant_match import fits_case as _fits
 from automind.delivery.bootstrap import reference
@@ -71,11 +71,11 @@ def test_a_tapped_version_replaces_the_hints_of_an_earlier_option():
               "choices": [c.model_dump(mode="json") for c in choices]}]  # fmt: skip
     new, _ = _pick(_case(items, [stale]), "Mazda CX-5 3rd gen 2.5 e-Skyactiv G 141 CV")
     car = new.car("car#3")
-    assert (car.variant_id, car.resolution) == ("v3", "CONFIRMED")
+    assert car.said_version == SaidVersion(said="picked", variant_id="v3")  # the core confirms it (spec 019 3b)
     assert car.constraints.generation_hint is None and car.constraints.trim_hint is None
     new, _ = _pick(_case(items, [stale]), "mazda cx-5 2.5 e-skyactiv g 141 cv")  # typed, other case
     car = new.car("car#3")
-    assert car.variant_id is None and car.constraints.generation_hint is None
+    assert car.said_version is None and car.constraints.generation_hint is None
     assert car.constraints.engine_hint is not None and car.constraints.engine_hint.power_kw == 104
 
 
@@ -83,7 +83,7 @@ def test_yes_to_a_proposal_takes_the_proposed_version():
     ch = Choice(label="Mazda CX-5 3rd gen 2.5 e-Skyactiv G 141 CV", make="Mazda", model="CX-5", variant_id="v3")
     items = [{"kind": "PROPOSE", "car": "car#3", "item": "CHOICE", "text": "?", "choices": [ch.model_dump()]}]
     new, _ = _pick(_case(items, [_mazda()]), "Да")
-    assert new.car("car#3").variant_id == "v3"
+    assert new.car("car#3").said_version == SaidVersion(said="picked", variant_id="v3")
 
 
 def test_a_car_added_later_is_bought_like_the_others():

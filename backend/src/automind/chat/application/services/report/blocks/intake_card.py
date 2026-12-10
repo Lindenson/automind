@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from automind.acquisition.api import CatalogueVariant
-from automind.chat.domain.case import CaseCar, CaseFile, version_writes
+from automind.chat.domain.case import CaseCar, CaseFile, SaidVersion
 from automind.chat.domain.case.enums import CONDITIONS, PERSONAS
 from automind.shared.contracts.json import JsonObject
 from automind.shared.vehicle.identity import parse_engine
@@ -275,8 +275,8 @@ def _profile_edit(case: CaseFile, field: str, value: str) -> list[str]:
 
 
 def _car_edit(car: CaseCar, field: str, value: str, current_year: int) -> list[str]:
-    if field == "variant":
-        version_writes.propose(car, value, None)
+    if field == "variant":  # the version named: the core proposes it (stated version, spec 019 3b)
+        car.said_version = SaidVersion(said="version", variant_id=value)
         car.identify = None
         return [f"{car.key}: version chosen"]
     if field == "engine" and (e := parse_engine(value)) is not None:
@@ -289,6 +289,6 @@ def _car_edit(car: CaseCar, field: str, value: str, current_year: int) -> list[s
         return []
     if car.label:
         car.previous_label = car.label
-    version_writes.drop(car)
+    car.said_version = None
     car.identify = None
     return [f"{car.key}: {field} → {value}"]

@@ -1,4 +1,4 @@
-"""ASK, CONFIRM_VARIANTS and CONFIRM_COST nodes (FR-005, FR-006, FR-041).
+"""ASK, CONFIRM_COST and the intake card nodes, and the phrase after a skipped versions card (FR-005, FR-006, FR-041).
 
 Interrupts re-run their node on resume, so each confirmation is split into
 prepare (side effects, once) → wait (only `interrupt`) → apply (record the answer).
@@ -11,11 +11,9 @@ from typing import Any, cast
 
 from langgraph.types import interrupt
 
-from automind.chat.application.services.identification import candidates, catalogue, resolver
-from automind.chat.application.services.identification.contracts import GenerationMismatch, UnknownModel
+from automind.chat.application.services.identification import candidates, catalogue
 from automind.chat.application.services.interpretation import ask as asking
 from automind.chat.application.services.report.blocks import car_view, intake_card
-from automind.chat.application.services.report.blocks.notice import Notice, notice
 from automind.chat.application.services.research.contracts import PlanState
 from automind.chat.dialog import phrases
 from automind.chat.dialog.context import current_year, record_intake
@@ -27,14 +25,12 @@ from automind.chat.dialog.nodes.confirm_io import (
     CostIn,
     CostResumeIn,
     PlanResumeIn,
-    PrepareVariantsIn,
-    PrepareVariantsOut,
     QuestionsIn,
     ResearchAnsweredOut,
     ResumeIn,
     SelectCandidatesIn,
     SelectCandidatesOut,
-    VariantsAppliedOut,
+    VariantsSkippedOut,
     WaitIn,
     WaitOut,
 )
@@ -42,7 +38,7 @@ from automind.chat.dialog.phrases import has, t
 from automind.chat.dialog.state import TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain import intake
-from automind.chat.domain.case import Approval, CaseFile, Choice, Pending, version_writes
+from automind.chat.domain.case import Approval, CaseFile, Choice, Pending
 from automind.chat.domain.turn import Role
 from automind.chat.domain.understanding import TypedAnswer, typed_answer
 from automind.chat.domain.understanding.open_question import Asked
@@ -121,129 +117,20 @@ def _not_understood_lead(case: Any, inp: QuestionsIn, lang: str | None) -> str:
     return t("not_understood", lang, answer=answer, car=names or "the car")
 
 
-# --- variants ------------------------------------------------------------------------------------
-
-
-def _years(o: dict[str, Any]) -> str:
-    lo, hi = o.get("generation_years_from"), o.get("generation_years_to")
-    return f" ({lo}–{hi or 'now'})" if lo else ""
-
-
-@node("prepare_variants", reads=PrepareVariantsIn, writes=PrepareVariantsOut)
-async def prepare_variants(inp: PrepareVariantsIn, c: TurnContext) -> PrepareVariantsOut:
-    """Resolve each car to confirm (catalog first, then the resolver) and propose the best match."""
-    case = await c.case()
-    year = current_year(c)
-    await c.status("resolving", say("status.resolving", inp.language))
-    options: list[dict[str, Any]] = []
-    notices: list[Notice] = []
-    items: list[dict[str, Any]] = []
-    unknown: list[str] = []
-    lang = inp.language
-    # cars with a named version first: their level sets the level of the others (spec 004 FR-029)
-    keys = sorted(inp.decision["cars"], key=lambda k: not case.car(k).constraints.trim_hint)
-    for key in keys:
-        car = case.car(key)
-        cands = list(inp.assessments.get(key, {}).get("candidates", []))
-        if car.resolution == "PROPOSED" and car.variant_id and not any(o["id"] == car.variant_id for o in cands):
-            v = await catalogue.get_variant(car.variant_id)  # asked again: keep the proposal, no new lookup
-            if v is not None:
-                cands = [catalogue.variant_dict(v), *cands]
-        if not cands:
-            try:
-                v, ident = await resolver.resolve_with_llm(c.ports, car, year, case.compare_level)
-                cands = [catalogue.variant_dict(v)]
-                if ident.note:
-                    notices.append(notice(say("notice.resolver_note", lang, car=v.label, note=ident.note)))
-            except GenerationMismatch as e:
-                notices.append(
-                    notice(say("notice.generation_mismatch", lang, car=car.request_text, error=e), "warning")
-                )
-                continue
-            except UnknownModel as e:
-                version_writes.unknown_model(car, list(e.closest))
-                unknown.append(key)
-                continue
-        best = cands[0]
-        version_writes.propose(car, best["id"], best["label"])
-        if car.constraints.trim_hint and best.get("trim_level") and case.compare_level_source == "DEFAULT":
-            case.compare_level, case.compare_level_source = best["trim_level"], "USER_TRIM"
-        detail = ", ".join(x for x in (car.condition.lower() if car.condition != "UNKNOWN" else "",
-                                       f"~{car.year}" if car.year else "") if x)  # fmt: skip
-        car_opts = [
-            {"id": f"option:{key}:{o['id']}", "label": f"{o['label']}{_years(o)}", "detail": detail or None, "car": key}
-            for o in cands[:3]
-        ]
-        car_opts.append({"id": f"remove:{key}", "label": t("remove_car", lang, car=car.request_text), "detail": None,
-                         "car": key})  # fmt: skip
-        options += car_opts
-        items.append({"car": key, "options": car_opts})
-        variant = f"{best['label']}{_years(best)}"
-        await c.status(
-            "resolving", say("status.resolved", lang, car=car.request_text, variant=variant), car=best["label"]
-        )
-    if not items:  # every car to confirm is unknown: ask about it instead (the policy asks UNKNOWN_MODEL)
-        await c.save_case(case, [f"{k}: unknown model" for k in unknown])
-        return PrepareVariantsOut(route="assess", confirm_payload=None, notices=[*inp.notices, *notices])
-    case.pending = Pending(kind="CONFIRM_VARIANTS", items=items)
-    await c.save_case(case, [f"{i['car']} proposed: {i['options'][0]['label']}" for i in items])
-    lines = [f"- **{i['car']}**: {i['options'][0]['label']}" for i in items]
-    lead = _not_understood_lead(case, inp, lang)
-    options.append({"id": "choose", "label": t("choose_for_me", lang), "detail": None, "car": None})
-    text = (f"{lead}\n\n" if lead else "") + t("confirm_variants", lang) + "\n" + "\n".join(lines)
-    payload = {
-        "kind": "variants",
-        "action": "CONFIRM_VARIANTS",
-        "request_id": str(uuid.uuid4()),
-        "text": text,
-        "options": options,
-    }
-    return PrepareVariantsOut(confirm_payload=payload, notices=[*inp.notices, *notices])
-
-
 async def wait_confirm(inp: WaitIn, c: TurnContext) -> WaitOut:
     """Pause on `confirm_payload`; the answer is a button's dict, or typed words as a "text" choice."""
     answer = interrupt(inp.confirm_payload)
     return WaitOut(resume=answer if isinstance(answer, dict) else {"choice": "text", "text": str(answer)})
 
 
-@node("apply_variants", reads=ResumeIn, writes=VariantsAppliedOut)
-async def apply_variants(inp: ResumeIn, c: TurnContext) -> VariantsAppliedOut:
-    """Only a button confirms the proposal ("confirm"/"run", or a version picked); typed words and any other id are
-    read by the interpreter (it may be a correction or a rejection, R2; spec 013 T012)."""
-    case = await c.case()
-    answer = intake.card_answer(inp.resume or {})
-    if answer.kind in (intake.CardChoice.TEXT, intake.CardChoice.OTHER, intake.CardChoice.EDIT_FIELD):
-        return VariantsAppliedOut(user_text=answer.text, confirm_payload=None, resume=None, route="interpret")
-    if answer.kind in (intake.CardChoice.SKIP, intake.CardChoice.STOP):
-        for car in case.cars:
-            if car.resolution == "PROPOSED":
-                version_writes.drop(car)
-        case.pending = None
-        await c.save_case(case, ["variant confirmation skipped"])
-        return VariantsAppliedOut(route="end", action="CONFIRM_VARIANTS",
-                                  reply_text=t("variants_skipped", inp.language))  # fmt: skip
-    if answer.kind is intake.CardChoice.REMOVE:
-        case.cars = [x for x in case.cars if x.key != answer.arg]
-        case.pending = None
-        await c.save_case(case, [f"{answer.arg} removed"])
-        return VariantsAppliedOut(route="assess", confirm_payload=None, resume=None)
-    if answer.kind is intake.CardChoice.OPTION:
-        await _pick_option(case, answer.arg)
-    changes = _confirm_proposed(case)
-    case.pending = None
-    await c.save_case(case, changes)
-    if changes:
-        await agreed(c, case, inp.language)
-    return VariantsAppliedOut(route="assess", confirm_payload=None, resume=None)
+# --- variants: the core's versions fragment (spec 019 1b); legacy keeps the phrase after "skip" -----------------------
 
 
-def _confirm_proposed(case: Any) -> list[str]:
-    changes = []
-    for car in case.cars:
-        if version_writes.confirm_proposed(car):
-            changes.append(f"{car.key} confirmed: {car.label}")
-    return changes
+@node("variants_skipped", reads=ResumeIn, writes=VariantsSkippedOut)
+async def variants_skipped(inp: ResumeIn, c: TurnContext) -> VariantsSkippedOut:
+    """The person skipped the versions card (exit SKIPPED of the versions fragment): the turn ends asking which
+    versions they mean (spec 019 3d)."""
+    return VariantsSkippedOut(action="CONFIRM_VARIANTS", reply_text=t("variants_skipped", inp.language))
 
 
 # --- cost ----------------------------------------------------------------------------------------
@@ -313,10 +200,6 @@ def _plan_key(plan: PlanState | None) -> str:
 
 def _areas(plan: PlanState | None) -> list[str]:
     return sorted({j[2] for j in (plan or {}).get("jobs", [])})
-
-
-def route_after_prepare(state: TurnState) -> str:
-    return "wait" if state.get("confirm_payload") else "assess"
 
 
 def route_after_apply(state: TurnState) -> str:
@@ -431,12 +314,6 @@ async def _card_edit(c: TurnContext, case: Any, answer: dict[str, Any]) -> None:
     await c.save_case(case, changes or ["card edit not applied"])
 
 
-async def _pick_option(case: Any, arg: str) -> None:
-    key, _, vid = arg.partition(":")
-    if (v := await catalogue.get_variant(vid)) is not None and any(x.key == key for x in case.cars):
-        version_writes.replace(case.car(key), v.id, v.label)
-
-
 @node("apply_intake", reads=PlanResumeIn, writes=ResearchAnsweredOut)
 async def apply_intake(inp: PlanResumeIn, c: TurnContext) -> ResearchAnsweredOut:
     """The intake card's answer: only a button confirms; typed words (even "нет") are read by the interpreter
@@ -457,16 +334,14 @@ async def apply_intake(inp: PlanResumeIn, c: TurnContext) -> ResearchAnsweredOut
         case.pending = None
         await c.save_case(case, [f"{answer.arg} removed"])
         return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess")
-    if answer.kind is intake.CardChoice.OPTION:  # a version picked from the options (old clients): that version, yes
-        await _pick_option(case, answer.arg)
     research = answer.kind in (intake.CardChoice.CONFIRM, intake.CardChoice.OPTION)  # "not now": cars kept only
     return await _card_confirmed(c, case, inp, research=research)
 
 
 async def _card_confirmed(c: TurnContext, case: Any, inp: PlanResumeIn, *, research: bool) -> ResearchAnsweredOut:
-    """The cars of the card confirmed by a button; the research too, unless "not now" (`research` False)."""
-    for car in case.cars:
-        version_writes.confirm_card(car)
+    """The cars of the card confirmed by a button (their versions by the core: route `confirm`, the versions
+    fragment's entry); the research too, unless "not now" (`research` False). A version option (old clients) is a
+    yes."""
     case.intake.card_confirmed = True
     case.pending = None
     await record_intake(c, "CONFIRMED")
@@ -474,11 +349,11 @@ async def _card_confirmed(c: TurnContext, case: Any, inp: PlanResumeIn, *, resea
         _approve(case, inp.research_plan, inp.cost_estimate)
         await c.save_case(case, ["cars and research confirmed"])
         await agreed(c, case, inp.language)
-        return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess")
+        return ResearchAnsweredOut(confirm_payload=None, resume=None, route="confirm")
     _decline(case, inp.research_plan)  # "not now": the cars stay, no research
     await c.save_case(case, ["cars confirmed, research declined"])
     await agreed(c, case, inp.language)
-    return ResearchAnsweredOut(confirm_payload=None, resume=None, route="assess")
+    return ResearchAnsweredOut(confirm_payload=None, resume=None, route="confirm")
 
 
 # --- the "Agreed" entry (spec 010 FR-035) ---------------------------------------------------------------------

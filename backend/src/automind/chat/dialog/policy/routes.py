@@ -31,7 +31,7 @@ class Route(NamedTuple):
 ROUTES: Final[MappingProxyType[ActionKind, Route]] = MappingProxyType({
     "ANSWER_GENERAL": Route("general", Continuation.END),
     "ASK": Route("ask", Continuation.END),
-    "CONFIRM_VARIANTS": Route("prepare_variants", Continuation.SUSPEND),
+    "CONFIRM_VARIANTS": Route("versions", Continuation.SUSPEND),  # the legacy exit to the core (graph.EXITS)
     "CONFIRM_COST": Route("prepare_cost", Continuation.SUSPEND),
     "RESEARCH": Route("plan_research", Continuation.LOOP),
     "ANSWER_FROM_CONTEXT": Route("answer", Continuation.END),

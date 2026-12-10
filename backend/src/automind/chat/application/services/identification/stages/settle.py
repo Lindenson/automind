@@ -17,8 +17,10 @@ def key_of(car: CaseCar) -> str:
 
 
 def needs_identify(car: CaseCar) -> bool:
-    """Run the identify step for this car? Not for a car identified with the same facts, nor for a car confirmed
-    before spec 005 (no outcome recorded)."""
+    """Run the identify step for this car? Not for a car whose version the person named or picked exactly, a car
+    identified with the same facts, nor a car confirmed before spec 005 (no outcome recorded)."""
+    if car.said_version is not None:
+        return False  # the person said exactly which version: nothing to look for (the core takes it, 3b)
     o = car.identify
     if o is None:
         return not (car.variant_id and car.resolution in ("CONFIRMED", "AUTO_OK"))
@@ -28,6 +30,18 @@ def needs_identify(car: CaseCar) -> bool:
 def has_version(car: CaseCar) -> bool:
     """A version is set (found earlier, confirmed or proposed): nothing to ask about the identity."""
     return bool(car.variant_id) and car.resolution in SETTLED
+
+
+def found_now(car: CaseCar) -> str | None:
+    """The version the ladder found for the car's current facts (its memo still holds), else None."""
+    found = car.ladder.found if car.ladder else None
+    return found.variant_id if found is not None and found.key == key_of(car) else None
+
+
+def forget(car: CaseCar) -> None:
+    """The ladder's find is not the car's version after all (it contradicts what the person said)."""
+    if car.ladder is not None:
+        car.ladder.found = None
 
 
 def remember(car: CaseCar, variant_id: str, *, sure: bool) -> None:

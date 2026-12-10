@@ -5,7 +5,10 @@ which exit leads where, and `assemble` checks them at start-up. The board is a c
 (`board`, merged section by section) while the legacy nodes stay; `TurnGraph` is the turn entry: a new turn starts
 from a fresh board holding only the turn entry's sections, a resume leaves the board as the pause left it.
 
-Step 1a: no core node runs live yet (the versions fragment joins in 1b); the legacy graph is the whole turn."""
+Step 1b: the versions fragment runs live (slice S0). The legacy graph enters it through the seams
+(`adapters/legacy/seams.py`): the policy's CONFIRM_VARIANTS, a typed answer to its card, the intake card's yes; it
+comes back at legacy `assess`, `interpret` (typed words read again) or `variants_skipped`. The dependencies are bound
+once and resolve the running turn (`adapters/legacy/turn.py`)."""
 
 from __future__ import annotations
 
@@ -19,13 +22,21 @@ from automind.core.adapters.langgraph import add_assembly, merge_board
 from automind.core.adapters.legacy.graph import (
     DEFAULT_LANGUAGE,
     LEGACY,
+    LegacyExit,
     TurnContext,
     TurnState,
     install_legacy,
 )
-from automind.core.adapters.legacy.seams import OUTSIDE
+from automind.core.adapters.legacy.seams import FRAGMENTS as SEAMS
+from automind.core.adapters.legacy.seams import NODES as SEAM_NODES
+from automind.core.adapters.legacy.seams import OUTSIDE, POLICY, REREAD, TYPED_ANSWER, Go
+from automind.core.adapters.legacy.turn import OpenQuestion, TurnCases, TurnCatalogue, TurnWait
+from automind.core.adapters.zen import ZenDecisionEngine
 from automind.core.app.board import TurnBoard
+from automind.core.app.wiring import container
 from automind.core.board import Fragment, Node, Opaque, Pipeline, Place, TurnInput, assemble
+from automind.core.features.version_confirmation import routes as versions
+from automind.core.features.version_confirmation.nodes import NODES as VERSION_NODES
 from automind.core.kernel import CaseId
 
 BOARD = "board"  # the state key of the board channel
@@ -35,16 +46,29 @@ class TurnGraphState(TurnState, total=False):
     board: Annotated[TurnBoard, merge_board]
 
 
-NODES: tuple[Node, ...] = ()  # the core nodes of the live graph
-FRAGMENTS: tuple[Fragment[TurnBoard, StrEnum] | Opaque[StrEnum], ...] = (LEGACY,)
-CONNECTIONS: Mapping[tuple[str, StrEnum], Place | None] = {}
+NODES: tuple[Node, ...] = (*VERSION_NODES, *SEAM_NODES)  # the core nodes of the live graph
+FRAGMENTS: tuple[Fragment[TurnBoard, StrEnum] | Opaque[StrEnum], ...] = (LEGACY, versions.FRAGMENT, *SEAMS)
+V = versions.FRAGMENT.name
+CONNECTIONS: Mapping[tuple[str, StrEnum], Place | None] = {
+    (LEGACY.name, LegacyExit.VERSIONS): (POLICY.name, "start"),
+    (POLICY.name, Go.ON): (V, "start"),
+    (LEGACY.name, LegacyExit.TYPED): (TYPED_ANSWER.name, "start"),
+    (TYPED_ANSWER.name, Go.ON): (V, "typed"),
+    (LEGACY.name, LegacyExit.CONFIRM): (V, "confirm"),
+    (V, versions.Exit.ASSESS): (LEGACY.name, "assess"),
+    (V, versions.Exit.REREAD): (REREAD.name, "start"),
+    (REREAD.name, Go.ON): (LEGACY.name, "interpret"),
+    (V, versions.Exit.END): None,
+    (V, versions.Exit.SKIPPED): (LEGACY.name, "skipped"),
+}
 TURN_START: Place = (LEGACY.name, "turn")
 TURN_ENTRY_WRITES = ("turn",)  # written by `TurnGraph` before the graph runs (step 2 adds `guarded_input`)
 
 
 def turn_pipeline() -> Pipeline:
     """Every core node of the live graph bound to the board, the legacy seams to the `TurnState` fields they use."""
-    return Pipeline(TurnBoard, NODES, {}, OUTSIDE)
+    deps = container(TurnCases(), TurnCatalogue(), ZenDecisionEngine(), TurnWait())
+    return Pipeline(TurnBoard, NODES, {**deps, OpenQuestion: OpenQuestion()}, OUTSIDE)
 
 
 def build_graph(checkpointer: Any = None) -> TurnGraph:

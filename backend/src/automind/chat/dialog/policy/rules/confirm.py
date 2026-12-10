@@ -1,13 +1,13 @@
 """Stage CONFIRM: what the person confirms before research — the intake card (cars, profile, research cost; spec 005
-R7), then any variant that is ambiguous, used or new to the catalogue."""
+R7), then any version not settled or only proposed (the core's versions fragment decides whether to ask)."""
 
 from __future__ import annotations
 
 from decimal import Decimal
 from typing import ClassVar, assert_never
 
-from automind.chat.dialog.policy.contracts import CarFacts, RuleOutcome, Situation, Stage, fire, skip
-from automind.chat.domain.case import CaseCar, CaseFile
+from automind.chat.dialog.policy.contracts import RuleOutcome, Situation, Stage, fire, skip
+from automind.chat.domain.case import CaseFile
 from automind.chat.domain.decision import Action, PolicyConfig, ResearchStatus
 from automind.core.adapters.legacy.identities import identification_key
 
@@ -40,36 +40,11 @@ class IntakeCard:
                                                 reason="confirm the cars, the profile and the research"))  # fmt: skip
 
 
-class Variants:
-    """Variants to confirm: proposed, ambiguous, used or new to the catalogue."""
-
-    name: ClassVar[str] = "variants"
-    stage: ClassVar[Stage] = Stage.CONFIRM
-    requirement: ClassVar[str | None] = "spec 005"
-
-    def check(self, s: Situation, cfg: PolicyConfig) -> RuleOutcome:
-        to_confirm = [c.key for c in s.case.cars if needs_confirmation(c, s.car(c.key))]
-        if not to_confirm:
-            return skip(self, "every version is settled")
-        return fire(self, Action.confirm_variants(to_confirm, "ambiguous, used or new-to-catalog variant"))
-
-
-def needs_confirmation(car: CaseCar, facts: CarFacts) -> bool:
-    """A version the person confirms: proposed, or not settled and ambiguous, used or new to the catalogue."""
-    if car.resolution in ("CONFIRMED", "AUTO_OK"):
-        return False
-    if car.resolution == "UNKNOWN_MODEL":
-        return False  # asked as a question, never proposed
-    if car.resolution == "PROPOSED":
-        return True  # a proposed variant (catalog or resolver) is confirmed by the person, never silently (spec 005)
-    return facts.ambiguous or car.condition == "USED" or not facts.in_catalog
-
-
 class Versions:
     """The versions fragment of the core (spec 019 plan-1b §4): every car whose version is not settled or only
     proposed goes to it; the core's table decides whether the person is asked. Once per identification key and turn
     (`Situation.versions_done`): a verdict without a card (`keep`, `ask_generation`) leaves the car unresolved, and
-    the policy would send it again and again. Takes the place of `Variants` at the cut-over of slice S0."""
+    the policy would send it again and again. Took the place of the legacy `Variants` (slice S0)."""
 
     name: ClassVar[str] = "versions"
     stage: ClassVar[Stage] = Stage.CONFIRM

@@ -1,5 +1,6 @@
-"""Spec 013 T012: on the intake card and the variants proposal only a button confirms; typed words — "нет",
-"нет, другую", "да, но дизель" — go to the interpreter, and no car is confirmed by them."""
+"""Spec 013 T012: on the intake card only a button confirms; typed words — "нет", "нет, другую", "да, но дизель" — go
+to the interpreter, and no car is confirmed by them. (The versions card is the core's: `versions_answer` reads typed
+words as free text, spec 019.)"""
 
 from __future__ import annotations
 
@@ -19,11 +20,6 @@ def _card_case() -> CaseFile:
                     pending=Pending(kind="CONFIRM_INTAKE", items=[{"car": "car#1"}]))  # fmt: skip
 
 
-def _variants_case() -> CaseFile:
-    return CaseFile(cars=[_car(variant_id="v1", label="S9 Cx", resolution="PROPOSED")],
-                    pending=Pending(kind="CONFIRM_VARIANTS", items=[{"car": "car#1"}]))  # fmt: skip
-
-
 @pytest.mark.parametrize("words", TYPED)
 async def test_typed_words_on_the_card_are_read_never_confirm(words: str) -> None:
     store = Store()
@@ -33,28 +29,15 @@ async def test_typed_words_on_the_card_are_read_never_confirm(words: str) -> Non
     assert case.car("car#1").resolution == "PROPOSED" and not case.intake.card_confirmed
 
 
-@pytest.mark.parametrize("words", TYPED)
-async def test_typed_words_on_the_proposal_are_read_never_confirm(words: str) -> None:
-    store = Store()
-    out = await confirm.apply_variants({"resume": {"choice": "text", "text": words}}, _runtime(store, _variants_case()))  # type: ignore[arg-type]
-    assert (out["route"], out["user_text"]) == ("interpret", words)
-    assert _case(store).car("car#1").resolution == "PROPOSED"
-
-
-async def test_an_unknown_button_id_never_confirms() -> None:
-    store = Store()
-    out = await confirm.apply_variants({"resume": {"choice": "maybe"}}, _runtime(store, _variants_case()))  # type: ignore[arg-type]
-    assert out["route"] == "interpret" and _case(store).car("car#1").resolution == "PROPOSED"
-
-
 async def test_the_yes_button_confirms_and_not_now_keeps_the_cars() -> None:
+    """The versions are confirmed by the core (route `confirm`: the versions fragment's entry, spec 019 3c)."""
     store = Store()
     out = await confirm.apply_intake({"resume": {"choice": "yes"}, "language": "en"}, _runtime(store, _card_case()))  # type: ignore[arg-type]
-    assert _case(store).approval is not None and _case(store).car("car#1").resolution == "CONFIRMED"
+    assert _case(store).approval is not None and out["route"] == "confirm"
     store = Store()
     out = await confirm.apply_intake({"resume": {"choice": "stop"}, "language": "en"}, _runtime(store, _card_case()))  # type: ignore[arg-type]
     assert _case(store).intake.card_confirmed
-    assert _case(store).approval is None and out["route"] == "assess"
+    assert _case(store).approval is None and out["route"] == "confirm"
 
 
 @pytest.mark.parametrize(("resume", "kind"), [

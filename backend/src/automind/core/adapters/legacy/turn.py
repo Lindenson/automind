@@ -4,10 +4,11 @@ The pipeline is bound once, at start-up, while the legacy ports are per chat and
 its lock live in the run's `TurnContext`. The dependencies below are bound once and resolve the run's context on
 every call from LangGraph's runtime, so a use case built with them serves whichever turn calls it:
 
-- `TurnCases` — `LegacyCases` over the run's case file (`LIVE`: the core owns the versions);
+- `TurnCases` — `LegacyCases` over the run's case file (the core owns the versions);
 - `TurnCatalogue` — `legacy_catalogue` over the run's case file, at its comparison level;
 - `TurnWait` — the versions card as a LangGraph interrupt; the client's reply (`choice` / `text`) is read by
-  `replies.reply`.
+  `replies.reply`;
+- `OpenQuestion` — the versions question open in the run's case file.
 
 Outside a graph run (no runtime) they raise ContractError."""
 
@@ -22,13 +23,14 @@ from automind.chat.application.services.identification import catalogue
 from automind.chat.application.services.identification.contracts import VariantRow
 from automind.chat.dialog.context import current_year
 from automind.chat.dialog.turn.context import TurnContext
+from automind.chat.domain.case import core_projection
 from automind.core.adapters.legacy.agreeing import Agreeing
-from automind.core.adapters.legacy.cases import LegacyCases, Mode
+from automind.core.adapters.legacy.cases import LegacyCases
 from automind.core.adapters.legacy.catalogue import legacy_catalogue
 from automind.core.adapters.legacy.replies import LeaveCard, reply
 from automind.core.board import Card, UserAnswer
 from automind.core.domain.case import Car, Case, DomainEvent, Lookup
-from automind.core.kernel import CaseId, ContractError
+from automind.core.kernel import CaseId, ContractError, QuestionId
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +61,28 @@ class TurnWait:
         return answer_of(interrupt(card.model_dump(mode="json")), card)
 
 
+class OpenQuestion:
+    """The versions question open in the run's case file (the projection's pending): the question a typed answer to
+    the card answers (plan-1b 3a). Legacy leaves that pending to the projection, so it is the one the interpreter saw.
+    Raises ContractError when none is open."""
+
+    async def __call__(self) -> QuestionId:
+        pending = (await _context().case()).pending
+        if pending is None or pending.kind != core_projection.PENDING_KIND or not pending.items:
+            raise ContractError("typed_answer", "a typed answer to the versions card, but no versions question is open")
+        return QuestionId(str(pending.items[0]["question"]))
+
+
+async def sync_cars(context: TurnContext) -> None:
+    """The core case synced with the legacy reading of the cars and saved when that changed it: a car the person
+    changed loses its version (`Case.sync_cars`, 3f) and the projection shows it to legacy at once. Legacy runs this
+    before it identifies the cars, in place of the resets it wrote itself before 1b."""
+    cases = _cases(context)
+    case = await cases.load(CaseId(context.chat_id))
+    if case.events:
+        await cases.save(case)
+
+
 def answer_of(resumed: object, card: Card) -> UserAnswer:
     """The person's answer to `card` in the resume value: the client's dict, or typed words as they are. A chip edit
     (`LeaveCard`, the versions card shows none) is read as the words it carries."""
@@ -79,7 +103,7 @@ def _context() -> TurnContext:
 
 
 def _cases(c: TurnContext) -> LegacyCases:
-    return LegacyCases(CaseId(c.chat_id), c, Mode.LIVE, _published, Agreeing(_variant_by_id))
+    return LegacyCases(CaseId(c.chat_id), c, _published, Agreeing(_variant_by_id))
 
 
 async def _variant_by_id(variant_id: str) -> VariantRow | None:

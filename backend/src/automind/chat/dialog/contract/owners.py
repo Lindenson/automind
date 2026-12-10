@@ -51,9 +51,9 @@ class Owner:
 
 
 TERMINALS = ("general", "ask", "answer", "report", "alternatives", "answer_and_reask", "stop")
-APPLIES = ("apply_intake", "apply_variants", "apply_cost", "apply_feasibility", "apply_limit")
-PREPARES = ("prepare_intake", "prepare_variants", "prepare_cost", "prepare_feasibility", "prepare_limit")
-WAITS = ("wait_intake", "wait_variants", "wait_cost", "wait_feasibility", "wait_limit")
+APPLIES = ("apply_intake", "apply_cost", "apply_feasibility", "apply_limit")
+PREPARES = ("prepare_intake", "prepare_cost", "prepare_feasibility", "prepare_limit")
+WAITS = ("wait_intake", "wait_cost", "wait_feasibility", "wait_limit")
 
 OWNERS: Final[Mapping[str, Owner]] = {
     # input: the runner (load_case repeats the ids)
@@ -61,7 +61,7 @@ OWNERS: Final[Mapping[str, Owner]] = {
     "turn_id": Owner(frozenset({RUNNER, RESET_NODE})),
     "preset": Owner.one(RUNNER),
     "provider_down": Owner.one(RUNNER),  # the turn ended on a provider failure (turn/execution.py)
-    "user_text": Owner.shared("C3: input; typed answers become a new input", RUNNER, *APPLIES),
+    "user_text": Owner.shared("C3: input; typed answers become a new input", RUNNER, *APPLIES),  # + the core seam
     # understanding and applying
     "interpretation": Owner.one("interpret"),
     "intent": Owner.one("interpret"),  # spec 013 T041: the understanding's Intent (typed words it decided)
@@ -74,9 +74,7 @@ OWNERS: Final[Mapping[str, Owner]] = {
     "persona_changed": Owner.one("apply_delta"),
     "not_understood": Owner.shared("C3: applied (identify narrows it)", "apply_delta", "identify"),
     "done": Owner.shared("C4: Out.next() instead of a router flag", "interpret", "apply_delta"),
-    "route": Owner.shared(
-        "C4: Out.next() instead of a router flag", "select_candidates", "prepare_variants", *APPLIES
-    ),  # fmt: skip
+    "route": Owner.shared("C4: Out.next() instead of a router flag", "select_candidates", *APPLIES),  # fmt: skip
     # C2: the case and its version live in the run's context (TurnContext.case / save_case); the key is only the
     # version the turn started from
     "case_version": Owner.one(RESET_NODE),
@@ -103,9 +101,9 @@ OWNERS: Final[Mapping[str, Owner]] = {
     "research_results": Owner(
         frozenset({"plan_research", "research_job"}), Merge.APPEND_DELTA, restarters=frozenset({"plan_research"})
     ),  # fmt: skip
-    "notices": Owner(frozenset({"identify", "assess", "prepare_variants", "after_research"}), Merge.APPEND_ALL),
+    "notices": Owner(frozenset({"identify", "assess", "after_research"}), Merge.APPEND_ALL),
     # reply
-    "reply_text": Owner.shared("C3: reply section", "interpret", "apply_delta", "apply_variants", *TERMINALS),
+    "reply_text": Owner.shared("C3: reply section", "interpret", "apply_delta", "variants_skipped", *TERMINALS),
     "blocks": Owner.shared("C3: reply section", *TERMINALS),
     "action": Owner.shared(
         "C3: reply section (the only action)",
@@ -113,7 +111,7 @@ OWNERS: Final[Mapping[str, Owner]] = {
         "apply_delta",
         "policy",
         "prepare_feasibility",
-        "apply_variants",
+        "variants_skipped",
         *TERMINALS,
     ),  # fmt: skip
     "fingerprint": Owner.one("report"),

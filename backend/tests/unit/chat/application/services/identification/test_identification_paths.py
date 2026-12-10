@@ -16,7 +16,6 @@ from automind.chat.application.services.identification import (
     IdentifyRequest,
     catalogue,
     resolver,
-    revalidation,
 )
 from automind.chat.application.services.identification.contracts import GenerationMismatch, NotOnSale, VariantIdentity
 from automind.chat.dialog.prompts import load_all
@@ -203,28 +202,3 @@ async def test_a_used_car_without_a_year_is_asked_once_then_assumed() -> None:
 
 
 # --- the gearbox of a catalogued variant -----------------------------------------------------------------------
-
-
-async def test_a_named_gearbox_of_a_variant_without_one_makes_its_own_variant() -> None:
-    make = "S7Gearbox"
-    ref = _ref(make, [("G1", 2015, None)])
-    v = await catalogue.upsert_variant(_ident(make, generation_years_to=None), ref)
-    car = _car(make, condition="USED", year=2020, variant_id=v.id, label=v.label, resolution="PROPOSED",
-               constraints=Constraints(gearbox_hint="automatic"))  # fmt: skip
-    note = await revalidation.split_by_gearbox(car, ref)
-    assert note is not None and note.endswith("(the gearbox you named)")
-    new = await catalogue.get_variant(car.variant_id or "")
-    assert new is not None and new.id != v.id and new.transmission == "automatic"
-    assert car.resolution == "CONFIRMED"
-    assert await revalidation.split_by_gearbox(car, ref) is None  # the variant has the gearbox named now
-
-
-async def test_another_gearbox_than_the_variants_identifies_again() -> None:
-    make = "S7Othergearbox"
-    ref = _ref(make, [("G1", 2015, None)])
-    v = await catalogue.upsert_variant(_ident(make, generation_years_to=None, transmission="manual"), ref)
-    car = _car(make, condition="USED", year=2020, variant_id=v.id, label=v.label, resolution="PROPOSED",
-               constraints=Constraints(gearbox_hint="automatic"))  # fmt: skip
-    note = await revalidation.split_by_gearbox(car, ref)
-    assert note == f"car#1: {v.label} is another gearbox or drive; identified again"
-    assert (car.variant_id, car.resolution) == (None, "UNRESOLVED")

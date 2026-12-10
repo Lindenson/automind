@@ -23,7 +23,6 @@ from automind.chat.application.services.identification.contracts import (
     LineupLookup,
     Placed,
 )
-from automind.chat.application.services.identification.revalidation import drop_wrong_variant
 from automind.chat.application.services.identification.stages.ask_model import ask_model, did_you_mean
 from automind.chat.application.services.identification.stages.catalogue_lookup import catalogue_lookup
 from automind.chat.application.services.identification.stages.change_tactic import change_tactic
@@ -97,12 +96,9 @@ class IdentificationService:
     async def identify_case(
         self, case: CaseFile, current_year: int, progress: Progress | None = None
     ) -> CaseIdentified:
-        """Every car whose facts changed since it was identified, identified again; a stored version of another
-        model than the one named is dropped first (spec 005)."""
+        """Every car whose facts changed since it was identified, identified again."""
         done = CaseIdentified(before={x.key: (x.identify.outcome if x.identify else None) for x in case.cars})
         for car in case.cars:
-            if await drop_wrong_variant(car):
-                done.changes.append(f"{car.key}: {car.previous_label} is not a {car.model} — identified again")
             if not needs_identify(car):
                 continue
             if progress is not None:

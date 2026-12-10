@@ -19,6 +19,7 @@ from automind.chat.application.services.identification.contracts import KnownMod
 from automind.chat.application.services.identification.stages.ask_model import ask_model
 from automind.chat.application.services.identification.stages.narrow_ladder import asked
 from automind.chat.application.services.identification.stages.offer_engines import close_lineup
+from automind.chat.application.services.identification.stages.settle import found_now, remember
 from automind.chat.application.services.identification.stages.verify_proposal import verify_proposal
 from automind.chat.application.services.identification.strategies.sourced_versions import SourcedVersions
 from automind.chat.application.services.interpretation.contracts import Interpretation
@@ -78,6 +79,13 @@ async def _identify(ports: Any, car: CaseCar) -> IdentifyOutcome:
     return await IdentificationService(ports).run(IdentifyRequest(CaseFile(cars=[car]), car, NOW))
 
 
+async def _found_label(car: CaseCar) -> str:
+    """The label of the version the ladder found for the car (spec 019 3g: the core takes or proposes it)."""
+    variant = found_now(car)
+    row = await catalogue.get_variant(variant) if variant else None
+    return row.label if row is not None else ""
+
+
 async def _seed(make: str, model: str = "Rav") -> None:
     ref = _ref(make, model)
     for name, cc, kw in (("1.0 TSI 110 CV", 999, 81), ("2.0 TSI 190 CV", 1984, 140)):
@@ -96,7 +104,7 @@ async def test_catalogue_rows_never_propose_the_rejected_row() -> None:
     no_small = Rejection(level=RejectLevel.VERSION, value=f"{make} Rav G1 1.0 TSI 110 CV", evidence="не 1.0")
     car = _car(make, no_small, condition="NEW")
     o = await _identify(_ports(_ref(make)), car)
-    assert o.outcome == "IDENTIFIED" and car.label == f"{make} Rav G1 2.0 TSI 190 CV"
+    assert o.outcome == "IDENTIFIED" and await _found_label(car) == f"{make} Rav G1 2.0 TSI 190 CV"
 
 
 async def test_the_open_world_never_proposes_a_rejected_answer() -> None:
@@ -122,7 +130,7 @@ async def test_sourced_versions_skip_the_rejected_version_and_generation(monkeyp
     ports = SimpleNamespace(ref=_ref(make), llm=LLM(), acquisition=None, versions=object())
     car = _car(make, Rejection(level=RejectLevel.ENGINE, value="1.5 TSI 150 CV"), condition="NEW")
     o = await SourcedVersions(ports).identify(Placed(CaseFile(cars=[car]), car, NOW, None))
-    assert o is not None and o.outcome == "IDENTIFIED" and "2.0 TDI" in (car.label or "")
+    assert o is not None and o.outcome == "IDENTIFIED" and "2.0 TDI" in await _found_label(car)
     other = _car(make, Rejection(level=RejectLevel.GENERATION, value="G1"), condition="NEW")
     assert await SourcedVersions(ports).identify(Placed(CaseFile(cars=[other]), other, NOW, None)) is None
 
@@ -156,13 +164,14 @@ async def test_a_version_of_another_model_is_asked_with_the_contradiction_named(
     async def by_id(_: str) -> CatalogueVariant:
         return row
 
-    car = _car("Mercedes-Benz", model="C-Class", variant_id="v1", label=row.label, resolution="PROPOSED")
+    car = _car("Mercedes-Benz", model="C-Class")
+    remember(car, "v1", sure=False)  # the ladder just found it
     o = await verify_proposal(car, IdentifyOutcome(outcome="IDENTIFIED"), by_id)
-    assert (o.outcome, o.need, car.variant_id, car.resolution) == ("CHOICES", "MODEL", None, "UNRESOLVED")
+    assert (o.outcome, o.need, found_now(car)) == ("CHOICES", "MODEL", None)  # the find is forgotten
     assert [c.model for c in o.choices] == ["C-Class", "E-Class"] and o.choices[0].reason == "your_words"
     assert o.events[-1] == {"kind": "contradiction", "fact": "model", "said": "C-Class", "found": "E-Class"}
-    no_e = _car("Mercedes-Benz", Rejection(level=RejectLevel.MODEL, value="E-Class"), model="C-Class",
-                variant_id="v1", label=row.label, resolution="PROPOSED")  # fmt: skip
+    no_e = _car("Mercedes-Benz", Rejection(level=RejectLevel.MODEL, value="E-Class"), model="C-Class")
+    remember(no_e, "v1", sure=False)
     o = await verify_proposal(no_e, IdentifyOutcome(outcome="IDENTIFIED"), by_id)
     assert [c.model for c in o.choices] == ["C-Class"]  # the rejected one is not offered back
 
@@ -184,11 +193,12 @@ async def test_c_class_rejected_e_class_never_proposed_again() -> None:
                         "evidence": "ты не нашел мерседес класс C"}]}})  # fmt: skip
     case, _ = apply(case, heard_rejections(case, read, text).delta, current_year=NOW)
     car = case.cars[0]
-    assert car.model == "C-Class" and car.variant_id is None
+    assert car.model == "C-Class" and car.identify is None  # identified again; the core drops the version
+    car.variant_id, car.label, car.resolution = None, None, "UNRESOLVED"  # as the core's sync projects it (3f)
     e_class = _ident(make, model="E-Class", variant_name="1.0 TSI 110 CV", engine_cc=999, power_kw=81)
     ports = _ports(_ref(make, "C-Class"), e_class, e_class)  # the resolver insists on the E-Class
     o = await IdentificationService(ports).run(IdentifyRequest(case, car, NOW))
-    assert car.model == "C-Class" and car.label is None
+    assert car.model == "C-Class" and found_now(car) is None
     assert "E-Class" not in " ".join(c.label for c in o.choices)
     assert [c.model for c in o.choices] == ["GLC"]  # widened: the make's other models, not the rejected one
     assert o.events[-1]["kind"] in ("not_found_checked", "not_found_wider") and o.events[-1]["wanted"] == "C-Class"

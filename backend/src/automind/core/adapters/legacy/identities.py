@@ -6,8 +6,8 @@ from __future__ import annotations
 import hashlib
 
 from automind.chat.domain.case import CaseCar, CaseFile
-from automind.core.domain.case import Aspect, CarIdentity, Condition, NamedVersion, Rejected
-from automind.core.kernel import CarKey
+from automind.core.domain.case import Aspect, CarIdentity, Condition, NamedVersion, Rejected, Said, Stated
+from automind.core.kernel import CarKey, VariantId
 
 
 def identities(file: CaseFile) -> tuple[CarIdentity, ...]:
@@ -17,7 +17,7 @@ def identities(file: CaseFile) -> tuple[CarIdentity, ...]:
 
 def identity(car: CaseCar) -> CarIdentity:
     """One legacy car's identity: make, model, condition, what was named about the version (with
-    the year it gave; an assumed year is not named), what was rejected."""
+    the year it gave; an assumed year is not named), what was rejected, what was said exactly."""
     k = car.constraints
     named = NamedVersion(
         generation=k.generation_hint,
@@ -35,7 +35,16 @@ def identity(car: CaseCar) -> CarIdentity:
         condition=Condition(car.condition.lower()),
         named=named,
         rejected=tuple(Rejected(aspect=Aspect[r.level.name], value=r.value) for r in car.identity_rejected),
+        stated=stated(car),
     )
+
+
+def stated(car: CaseCar) -> Stated:
+    """What the person said exactly about the version (plan-1b 3b): the version named or picked, else "choose for
+    me", else nothing."""
+    if car.said_version is not None:
+        return Stated(said=Said(car.said_version.said), variant=VariantId(car.said_version.variant_id))
+    return Stated(said=Said.DELEGATED) if car.chosen_for_me else Stated()
 
 
 def identification_key(car: CaseCar) -> str:

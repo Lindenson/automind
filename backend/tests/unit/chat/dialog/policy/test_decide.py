@@ -9,6 +9,7 @@ from typing import Any, get_args
 import pytest
 from hypothesis import HealthCheck, given, settings
 
+from automind.chat.dialog.graph import EXITS
 from automind.chat.dialog.policy import (
     ROUTES,
     RULES,
@@ -129,7 +130,7 @@ def test_every_action_kind_has_a_route():
 
 
 def test_every_route_leads_to_a_node_of_the_graph():
-    nodes = set(graph.build_graph().get_graph().nodes)
+    nodes = set(graph.build_graph().get_graph().nodes) | set(EXITS)  # a legacy exit leads to a node of the core
     assert {r.node for r in ROUTES.values()} <= nodes
     assert set(policy_targets()) == {r.node for r in ROUTES.values()}
 
