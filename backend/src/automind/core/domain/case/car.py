@@ -30,7 +30,8 @@ class Aspect(StrEnum):
 
 
 class NamedVersion(BaseModel):
-    """What the person named about the version (each None: not named). Compared without case."""
+    """What the person named about the version (each None: not named), and the year they gave (an assumed year is
+    not named). Compared without case."""
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -40,6 +41,7 @@ class NamedVersion(BaseModel):
     gearbox: str | None = None
     drive: str | None = None
     version: str | None = None
+    year: int | None = None
 
     @property
     def stated(self) -> bool:
@@ -48,7 +50,7 @@ class NamedVersion(BaseModel):
 
     def fingerprint(self) -> tuple[str, ...]:
         """Every named value, without case: two names of the same version give the same fingerprint."""
-        return tuple((x or "").casefold() for x in dict(self).values())
+        return tuple(str(x or "").casefold() for x in dict(self).values())
 
 
 class Said(StrEnum):
@@ -123,14 +125,18 @@ class CarIdentity(BaseModel):
     stated: Stated = Stated()
 
     def resets(self, car: Car) -> bool:
-        """Is this another car than `car`, so its version must be found again? Yes when the make or the model
-        changed (without case), new ↔ used flipped (unknown → new or used only makes it precise), or the
-        fingerprint of the version changed: what was named, what was rejected, or what was said exactly."""
+        """Is this another car than `car`, so its version must be found again whatever it is? Yes when the make or
+        the model changed (without case), new ↔ used flipped (unknown → new or used only makes it precise), or what
+        was rejected or said exactly changed. A change of what was named is `renames`."""
         return (
             (self.make.casefold(), self.model.casefold()) != (car.make.casefold(), car.model.casefold())
             or {self.condition, car.condition} == {Condition.NEW, Condition.USED}
-            or self.named.fingerprint() != car.named.fingerprint()
             or self.stated != car.stated
             or frozenset((r.aspect, r.value.casefold()) for r in self.rejected)
             != frozenset((r.aspect, r.value.casefold()) for r in car.rejected)
         )
+
+    def renames(self, car: Car) -> bool:
+        """Did what was named about the version change (without case)? The version found stays when the catalogue
+        finds it fits the new words (spec 019 plan-1b 3f, `Case.sync_cars`), else it is found again."""
+        return self.named.fingerprint() != car.named.fingerprint()

@@ -13,7 +13,7 @@ from automind.chat.application.services.identification.catalogue import (
     variant_dict,
 )
 from automind.chat.application.services.identification.contracts import Assessment
-from automind.chat.domain.case import CaseCar, version_writes
+from automind.chat.domain.case import CaseCar
 from automind.chat.domain.decision import CarState
 from automind.chat.domain.identification.variant_match import (
     bought_now,
@@ -57,17 +57,6 @@ async def assess_car(car: CaseCar, ref: Reference, current_year: int, level: str
         candidates=[variant_dict(v) for v in ranked[:8]],
         generations=plausible,
     )
-
-
-def auto_resolve(car: CaseCar, a: Assessment) -> bool:
-    """Unambiguous, catalogued, not used: resolve without asking (FR-006). Returns True if set."""
-    if car.resolution in ("CONFIRMED", "AUTO_OK", "PROPOSED") or car.condition == "USED":
-        return False  # a proposal waits for the user (spec 005)
-    if a.state.in_catalog and not a.state.ambiguous and a.candidates:
-        best = a.candidates[0]
-        version_writes.take(car, best["id"], best["label"])
-        return True
-    return False
 
 
 async def gearbox_mixed(variant_id: str) -> bool:

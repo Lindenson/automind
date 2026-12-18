@@ -1,4 +1,5 @@
-"""The live turn graph (spec 019 §3.1, §3.2, step 1a): the legacy graph assembled as an opaque fragment, unchanged;
+"""The live turn graph (spec 019 §3.1, §3.2, steps 1a, 1b): the legacy graph assembled as an opaque fragment beside
+the core's versions fragment;
 the turn entry writes a fresh board; a resume leaves it alone."""
 
 from __future__ import annotations
@@ -10,16 +11,17 @@ from langgraph.types import Command
 
 from automind.chat.dialog.graph import NODES, TERMINALS, contracted_nodes
 from automind.core.app.board import TurnBoard
-from automind.core.app.graph import BOARD, TurnGraph, build_graph
+from automind.core.app.graph import BOARD, TurnGraph, build_graph, turn_pipeline
 from automind.core.board import TurnInput
 from automind.core.domain import case as domain_case
 from automind.core.kernel import CaseId
 
 
-def test_the_live_graph_has_every_legacy_node_and_starts_at_load_case() -> None:
+def test_the_live_graph_has_every_legacy_node_and_the_cores_and_starts_at_load_case() -> None:
     g = build_graph().get_graph()
     legacy = {n.name for n in (*NODES, *contracted_nodes())}
-    assert set(g.nodes) - {"__start__", "__end__"} == legacy
+    core = set(turn_pipeline().writers.values())  # the versions fragment and its seams (spec 019 1b)
+    assert set(g.nodes) - {"__start__", "__end__"} == legacy | core and not legacy & core
     assert [e.target for e in g.edges if e.source == "__start__"] == ["load_case"]
     assert {e.source for e in g.edges if e.target == "__end__"} >= set(TERMINALS)
 

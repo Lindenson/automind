@@ -15,11 +15,13 @@ from automind.core.domain.case import (
     Condition,
     ConfirmAll,
     Confirmed,
+    Declined,
     NamedVersion,
     NotFound,
     PickVariant,
     Proposed,
     Rejected,
+    Skip,
     TooManyCars,
     UnknownModel,
     Unresolved,
@@ -155,6 +157,57 @@ def test_basis_survives_a_sync() -> None:
     picked, _ = case.answer_versions(case.question.id, PickVariant(car=TUCSON, variant=VariantId("t1")))
     done, _ = picked.sync_cars((TUCSON_ID, SPORTAGE_ID))
     assert done.car(TUCSON).version == Confirmed(variant=found("t1").best, basis=Basis.STATED)
+
+
+# --- 3f: a renamed car keeps a version the catalogue finds fits the new words ------------------------------------
+AUTOMATIC = sportage(NamedVersion(gearbox="automatic"))
+
+
+def test_a_renamed_car_keeps_a_version_that_fits_the_new_words() -> None:
+    case = proposed()
+    done, outcome = case.sync_cars((TUCSON_ID, AUTOMATIC), agrees=frozenset({SPORTAGE}))
+    assert outcome == CarsSynced()
+    assert done.car(SPORTAGE).version == case.car(SPORTAGE).version and done.question == case.question
+    assert done.car(SPORTAGE).named == AUTOMATIC.named  # the words follow, the version stays
+
+
+def test_a_confirmed_version_that_fits_the_new_words_stays_confirmed() -> None:
+    case = proposed()
+    assert case.question is not None
+    confirmed, _ = case.answer_versions(case.question.id, ConfirmAll())
+    done, outcome = confirmed.sync_cars((TUCSON_ID, AUTOMATIC), agrees=frozenset({SPORTAGE}))
+    assert outcome == CarsSynced()
+    assert isinstance(done.car(SPORTAGE).version, Confirmed)
+
+
+def test_a_renamed_car_the_catalogue_did_not_agree_on_is_found_again() -> None:
+    done, outcome = proposed().sync_cars((TUCSON_ID, AUTOMATIC), agrees=frozenset({TUCSON}))
+    assert isinstance(outcome, CarsSynced) and outcome.reidentified == (SPORTAGE,)
+    assert done.car(SPORTAGE).version == Unresolved()
+
+
+def test_another_car_is_found_again_whatever_the_catalogue_says() -> None:
+    sorento = ident(SPORTAGE, "Kia", "Sorento", Condition.NEW)
+    done, outcome = proposed().sync_cars((TUCSON_ID, sorento), agrees=frozenset({SPORTAGE}))
+    assert isinstance(outcome, CarsSynced) and outcome.reidentified == (SPORTAGE,)
+    assert done.car(SPORTAGE).version == Unresolved()
+
+
+def test_a_declined_car_renamed_is_looked_up_again() -> None:
+    case = proposed()
+    assert case.question is not None
+    skipped, _ = case.answer_versions(case.question.id, Skip())
+    assert isinstance(skipped.car(SPORTAGE).version, Declined)
+    done, outcome = skipped.sync_cars((TUCSON_ID, AUTOMATIC), agrees=frozenset({SPORTAGE}))
+    assert isinstance(outcome, CarsSynced) and SPORTAGE in outcome.reidentified
+    assert done.car(SPORTAGE).version == Unresolved()
+
+
+def test_the_year_named_is_part_of_what_was_named() -> None:
+    year = sportage(NamedVersion(year=2019))
+    assert year.renames(proposed().car(SPORTAGE)) and not year.resets(proposed().car(SPORTAGE))
+    _, outcome = proposed().sync_cars((TUCSON_ID, year))
+    assert isinstance(outcome, CarsSynced) and outcome.reidentified == (SPORTAGE,)
 
 
 # --- Case.confirm_cars ---------------------------------------------------------------------------------------------

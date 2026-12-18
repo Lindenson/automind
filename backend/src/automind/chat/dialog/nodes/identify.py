@@ -10,12 +10,15 @@ from automind.chat.dialog.identification_notes import car_notices, still_not_und
 from automind.chat.dialog.nodes.identify_io import IdentifyIn, IdentifyOut
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.domain.case import MAX_CARS
+from automind.core.adapters.legacy.turn import sync_cars
 from automind.shared.messages import say
 
 
 @node("identify", reads=IdentifyIn, writes=IdentifyOut)
 async def identify_node(inp: IdentifyIn, c: TurnContext) -> IdentifyOut:
-    """Every unsettled or changed car identified again from its current facts; the notices about each."""
+    """Every unsettled or changed car identified again from its current facts; the notices about each. The core
+    first drops the version of every car the person changed (spec 019 1b)."""
+    await sync_cars(c)
     case = await c.case()
     if len(case.cars) > MAX_CARS:  # which 3 to compare is asked first; nothing is looked up for a 4th car
         return IdentifyOut(not_understood=inp.not_understood or [])

@@ -71,6 +71,26 @@ class IdentifyOutcome(BaseModel):
     events: list[dict[str, str]] = Field(default_factory=list)  # spec 008: notices to show ({"kind": …, …})
 
 
+class LadderFound(BaseModel):
+    """The version the ladder found, with the key of the facts it was found for (`settle.key_of`): it holds only while
+    the car's facts keep that key, so a find for an earlier car never surfaces for a changed one (spec 019 plan-1b
+    3g). Written only by `identification.stages.settle.remember`."""
+
+    key: str
+    variant_id: str
+    sure: bool  # the only fitting version of a new car, taken without asking; else the person confirms it
+
+
+class SaidVersion(BaseModel):
+    """What the person said exactly about the version (spec 019 plan-1b 3b): named one catalogue version (`version`:
+    a version chip, still offered to confirm) or picked one the identification ladder offered (`picked`:
+    confirmed). "Choose for me" is `CaseCar.chosen_for_me`. Cleared when the car changes; the core reads it as
+    `CarIdentity.stated`."""
+
+    said: Literal["version", "picked"]
+    variant_id: str
+
+
 class LadderMemo(BaseModel):
     """Where the identification ladder stood at the last identify (spec 008): the value of each level, who settled
     it (the user, "choose for me" or the ask limit) and whether the version comes from a sourced list."""
@@ -85,6 +105,7 @@ class LadderMemo(BaseModel):
     source_name: str | None = None  # the list's source when not a web page ("EU registrations (EEA CO2 / RDW)")
     others: list[str] = Field(default_factory=list)  # other versions of this generation and year (card chips)
     looked_for: list[str] = Field(default_factory=list)  # named versions searched for on their own (spec 017 V2)
+    found: LadderFound | None = None  # the version the ladder found, keyed (spec 019 plan-1b 3g)
 
 
 class CaseCar(BaseModel):
@@ -108,6 +129,7 @@ class CaseCar(BaseModel):
     previous_label: str | None = None  # spec 005: the label before the last correction ("before → after")
     identify: IdentifyOutcome | None = None  # spec 005 R1
     chosen_for_me: bool = False  # the user said "choose for me": the version found is taken without asking again
+    said_version: SaidVersion | None = None  # the version named or picked exactly (plan-1b 3b)
     year_assumed: bool = False  # spec 008 FR-022: a used car's year assumed from mileage or generation
     ladder: LadderMemo | None = None  # spec 008
     replaced: bool = False  # 009 FR-022: the user's own car that the purchase replaces (compared, not a candidate)

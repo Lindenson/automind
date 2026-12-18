@@ -37,3 +37,16 @@ hypothesis already cover invariants).
 (off-sale regression accepted until S1, metric `automind_core_offsale_kept_total`; threshold not given yet — ask),
 Q3 numbers confirmed (3 used, 5 narrow winner, 3 resolver). Next session: move the Desktop draft into
 `specs/019-flexibility/spec.md`, do section 6 doc changes, prepare owner patches (board/fragment.py first).
+
+2026-12-04 (session after #211): D23 threshold given — **5 % of new cars** (confirmed/taken versions of new cars
+whose generation the catalogue counts as off sale) per week; above it → fact `on_sale` + `version_decision` row,
+owner's PR. T403b split into two PRs: 1b-i (versions fragment live, seams, card render, legacy S0 + SHADOW deleted)
+and 1b-ii (ladder → CarIdentity, gearbox/drive/trim D21, revalidation re-check deleted, metric D23).
+2026-12-04: second pass of a fragment in one turn → owner chose "a fragment's sections live one pass" (reset at its
+entry node, in protected assembly + langgraph adapter). Patch `~/Desktop/owner-019-passes.patch` + README prepared
+(applies on main be8fa08 and on 1a); 1b-i waits for it to be merged.
+2026-12-04 correction: the 1b-i/1b-ii split was wrong — 13 legacy places write a car's version (ladder, assess
+auto_resolve, revalidation, understood yes/no, intake card chips, pick, confirm nodes); LIVE fails on any of them.
+Owner chose: PR 1b-0 = funnel (all writes through one legacy module with named intents + AST test, no behaviour
+change) + cut-over plan for review; then PR 1b = every intent → Case method / CarIdentity fact, versions live,
+SHADOW and funnel deleted.

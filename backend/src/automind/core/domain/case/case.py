@@ -37,9 +37,9 @@ from automind.core.domain.case.outcomes import (
     VersionsSkipped,
 )
 from automind.core.domain.case.question import OpenQuestion, VersionsQuestion
-from automind.core.domain.case.syncing import confirmable, confirmed_car, sync_events, synced
+from automind.core.domain.case.syncing import Keys, confirmable, confirmed_car, sync_events, synced
 from automind.core.domain.case.variant import Lookup
-from automind.core.domain.case.version import Proposed, confirm, decline, pick
+from automind.core.domain.case.version import confirm, decline, pick
 from automind.core.domain.case.versioning import Sorted, apply_verdict, facts, offered, same_cars, variant_of
 from automind.core.kernel import CarKey, CaseId, InvariantViolated, QuestionId
 
@@ -55,6 +55,7 @@ class Case(BaseModel):
     revision: int = Field(default=0, ge=0)  # the stored revision this case was loaded at (optimistic locking)
     cars: tuple[Car, ...] = ()
     question: OpenQuestion | None = None
+    cars_card_open: bool = False  # legacy's intake card waits for a yes (until S2): it shows the proposed versions
     events: tuple[DomainEvent, ...] = ()  # recorded since load; the repository publishes and clears them
 
     # --- invariants: checked on every new case ----------------------------------------------------------------
@@ -66,14 +67,8 @@ class Case(BaseModel):
         if len(keys) > MAX_CARS:
             raise InvariantViolated(f"at most {MAX_CARS} cars, got {len(keys)}")
         if self.question is not None:
-            self._check_question(self.question)
+            self.question.check_offers(lambda key: self.car(key).version)
         return self
-
-    def _check_question(self, q: VersionsQuestion) -> None:
-        for choice in q.choices:
-            state = self.car(choice.car).version
-            if not isinstance(state, Proposed) or state.variant != choice.proposed:
-                raise InvariantViolated(f"question {q.id} offers {choice.car}, whose version is {state.kind}")
 
     # --- creation and reading ---------------------------------------------------------------------------------
     @classmethod
@@ -88,17 +83,17 @@ class Case(BaseModel):
         raise InvariantViolated(f"no car {key} in case {self.id}")
 
     def committed(self) -> tuple[Case, tuple[DomainEvent, ...]]:
-        """The case as stored after a save (next revision, no recorded events), and the events to publish.
-        Called by the repository only, after its revision check passed."""
+        """The case as stored (next revision, no events) and the events to publish, after the repository's check."""
         return self._next(revision=self.revision + 1, events=()), self.events
 
     # --- cars from the reading (legacy until S3); the intake card's yes (legacy until S2, through app) --------
-    def sync_cars(self, identities: tuple[CarIdentity, ...]) -> tuple[Case, SyncOutcome]:
-        """The cars as the reading has them (`syncing.synced`; a car that `resets` is reidentified). The open question
-        closes when it offers a car that left or was reidentified. More than MAX_CARS: TooManyCars, nothing changed."""
+    def sync_cars(self, identities: tuple[CarIdentity, ...], agrees: Keys = frozenset()) -> tuple[Case, SyncOutcome]:
+        """The cars as the reading has them (`syncing.synced`: a renamed car keeps a version in `agrees`, the cars the
+        catalogue found to fit what is named now). The open question closes when it offers a car that left or was
+        reidentified. More than MAX_CARS: TooManyCars, nothing changed."""
         if len(identities) > MAX_CARS:
             return self, TooManyCars(count=len(identities), limit=MAX_CARS)
-        cars, change = synced(self.cars, identities)
+        cars, change = synced(self.cars, identities, agrees)
         if cars == self.cars:
             return self, CarsSynced()
         q = self.question
@@ -106,6 +101,10 @@ class Case(BaseModel):
         events = [*sync_events(change), *([QuestionClosed(question=closed)] if closed else [])]
         nxt = self._next(cars=cars, question=None if closed else q, events=(*self.events, *events))
         return nxt, change.model_copy(update={"closed": closed})
+
+    def await_cars_card(self, open_: bool) -> Case:
+        """The case with the cars card open (`open_`: the person has not said yes to the cars yet) or not."""
+        return self if self.cars_card_open == open_ else self._next(cars_card_open=open_)
 
     def confirm_cars(self) -> tuple[Case, VersionsConfirmed]:
         """Every Proposed and AutoMatched version confirmed (basis kept), no other; an open question closes."""
@@ -125,7 +124,7 @@ class Case(BaseModel):
     def propose_versions(
         self, lookups: Mapping[CarKey, Lookup], verdicts: Verdicts, alternatives: AlternativesByCar
     ) -> tuple[Case, ProposeOutcome]:
-        """Apply the tables' verdicts to each car; open a versions question when any car is proposed."""
+        """Apply the tables' verdicts; a proposed car opens a versions question, unless the open cars card shows it."""
         same_cars(lookups, verdicts, alternatives)
         cars = {c.key: c for c in self.cars}
         events: list[DomainEvent] = [QuestionClosed(question=self.question.id)] if self.question else []
@@ -134,8 +133,9 @@ class Case(BaseModel):
             cars[key], changed = apply_verdict(cars[key], lookups[key], verdict, alternatives[key], sorted_out)
             events.extend(changed)
         nxt = self._next(cars=tuple(cars.values()), question=None, events=(*self.events, *events))
-        if not sorted_out.choices:
-            return nxt, sorted_out.nothing()
+        if not sorted_out.choices or self.cars_card_open:
+            on_card = tuple(c.car for c in sorted_out.choices)
+            return nxt, sorted_out.nothing().model_copy(update={"on_cars_card": on_card})
         question = VersionsQuestion(id=self._question_id("versions"), choices=tuple(sorted_out.choices))
         opened = nxt._next(question=question, events=(*nxt.events, QuestionOpened(question=question.id)))
         return opened, VersionsProposed(

@@ -4,7 +4,8 @@ valid situations — the whole `Action` but its free-text `reason`. `check.sh` r
 
 Spec 013 T041 changed two outcomes on purpose, and only these (`_changed_on_purpose`): a message that only talks
 (general question, chitchat) while the intake still asks about the cars is answered and asked again
-(`ANSWER_AND_REASK`), and a correction before any report is never "nothing new" (live miss eb81dd90 t2)."""
+(`ANSWER_AND_REASK`), and a correction before any report is never "nothing new" (live miss eb81dd90 t2). Spec 019 1b
+gave the versions to the core (`_changed_on_purpose`)."""
 
 from __future__ import annotations
 
@@ -39,7 +40,10 @@ def test_new_policy_decides_as_the_old_chain(args: dict[str, Any]) -> None:
 
 
 def _changed_on_purpose(d: Decision, old: Action, request: str, args: dict[str, Any]) -> bool:
-    """The outcomes spec 013 T041 changed (module doc)."""
+    """The outcomes spec 013 T041 changed (module doc), and spec 019 1b: the versions of the cars are the core's
+    (rule `versions` in place of `variants`: every version not settled or only proposed goes to the core's table)."""
+    if d.decided_by == "versions" or old.kind == "CONFIRM_VARIANTS":
+        return True
     if d.decided_by == "answer_and_reask":
         return request in ("general_question", "chitchat") and old.kind == "ANSWER_GENERAL"
     correction_before_report = request == "correction" and args["last_fingerprint"] is None

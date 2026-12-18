@@ -20,7 +20,8 @@ from automind.shared.infrastructure.metrics import policy as metrics
 
 from .builder import config
 
-CASE = CaseFile(cars=[CaseCar(key="car#1", request_text="Golf", make="Volkswagen", model="Golf")])
+CASE = CaseFile(cars=[CaseCar(key="car#1", request_text="Golf", make="Volkswagen", model="Golf", variant_id="g1",
+                              resolution="AUTO_OK")])  # fmt: skip
 FRESH = {"state": CarState(in_catalog=True, data_fresh=True).model_dump()}
 
 
@@ -84,7 +85,7 @@ async def test_a_broken_invariant_is_logged_and_counted_otherwise(caplog: pytest
     counted = metrics.INPUT_ERRORS.labels(field="cars")
     before = counted._value.get()  # noqa: SLF001
     out = await policy_node(_state(assessments={}), _runtime(Store(), strict=False))
-    assert out["action"] == "CONFIRM_VARIANTS"  # decided as before PL2: an unassessed car is not in the catalogue
+    assert out["action"] == "RESEARCH"  # decided as before PL2: an unassessed car's data is not fresh
     assert counted._value.get() == before + 1  # noqa: SLF001
     assert "policy.input_error" in caplog.text and "field=cars" in caplog.text
 

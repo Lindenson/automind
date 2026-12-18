@@ -78,6 +78,7 @@ class Situation(BaseModel):
     case_changed: bool
     feasibility_pending: bool
     pass_no: int = Field(ge=1)
+    versions_done: frozenset[str] = frozenset()  # identification keys the versions fragment ran for this turn (3d)
 
     def car(self, key: str) -> CarFacts:
         """The facts of car `key`; raises `PolicyInputError` when the case has a car the facts do not cover."""
