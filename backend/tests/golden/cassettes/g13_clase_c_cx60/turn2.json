@@ -1,31 +1,45 @@
 {
   "interpreter": [
     {
-      "request": "correction",
+      "request": "critique",
       "language": "ru",
-      "relation": "correction",
+      "relation": "complaint",
       "delta": {
-        "replace_cars": [
-          {
-            "target_key": "car#1",
-            "request_text": "Mercedes C-Class Berlina",
-            "make": "Mercedes-Benz",
-            "model": "C-Class",
-            "constraints": {
-              "body_hint": "Berlina"
-            }
-          }
-        ],
-        "rejections": [
-          {
-            "target_key": "car#1",
-            "level": "MODEL",
-            "value": "E-Class",
-            "wanted": "C-Class",
-            "evidence": "ты не нашел мерседес класс C"
-          }
-        ]
-      }
+        "set_persona": null,
+        "profile_basis": {},
+        "set_ownership_years": null,
+        "set_profile": null,
+        "set_usage": null,
+        "set_budget": null,
+        "set_running_cost_limit": null,
+        "set_needs": null,
+        "set_annual_km": null,
+        "set_depth": null,
+        "set_rates_override": null,
+        "add_priorities": [],
+        "remove_priorities": [],
+        "add_cars": [],
+        "replace_cars": [],
+        "remove_cars": [],
+        "set_car_context": [],
+        "unmapped_wishes": [],
+        "set_race_settings": null,
+        "set_prediction": null,
+        "choose_from_make": null,
+        "rejections": []
+      },
+      "persona_evidence": null,
+      "focus_cars": [
+        "car#1"
+      ],
+      "focus_areas": [],
+      "constraints_evidence": [
+        "ты не нашел мерседес класс C"
+      ],
+      "option_id": null
     }
+  ],
+  "asker": [
+    "Вы выбираете между седаном Mercedes-Benz C-класса и кроссовером Mazda CX-60."
   ]
 }

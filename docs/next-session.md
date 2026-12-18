@@ -1,4 +1,4 @@
-# Next session: start here (2026-12-10: 1b cut-over done on `019-1b-cutover`, one paid re-record and a PR left)
+# Next session: start here (2026-12-18: 1b cut-over done on `019-1b-cutover`, PR open, pre-prod needs Gemini credits)
 
 **State.** Main = `d3d6637` (#215 seams + their lock). Branch `019-1b-cutover` (pushed): plan-1b items 1–7 done —
 `a6b66fc` per-turn ports (`TurnCases` / `TurnCatalogue` / `TurnWait` from the LangGraph runtime's `TurnContext`,
@@ -13,16 +13,17 @@ legacy's intake card is open (`Case.cars_card_open`), a proposed version is show
   §5.1/5.3/5.4/5.5/5.6/5.7/5.8/5.10 through the intake card; §5.2 (skip) and §5.9 (loop) only reachable on the
   versions card alone, pinned below the graph (`test_case_sync.py`, `test_versions_done.py`, `test_legacy_catalogue.py`).
 
-**Gate:** all green but golden `g13_clase_c_cx60`: its turn 2 now asks about the unsettled CX-60 (its `later`
-known bug "CX-60 settled silently" is fixed) and the cassette has no `asker` output → **paid re-record, ask first**.
+**Gate (2026-12-18): green.** g13 re-recorded live with a free Gemini key (the paid project's prepayment is
+depleted; the key file `~/.config/automind/gemini-free.key` is read by a one-off wrapper, never by `.env.docker`).
+Turn 2 now reads "отменяй поиск. пошел в жопу" as a complaint without a change; the CX-60 stays unsettled (bug 8
+moved into `expect`); the bot asks the intake questions again — a new `later` known bug (owner, option "а"):
+"a complaint re-asks the intake questions (S4, bug 10)", hidden by bug 8 before the cut-over.
 
 **Do next:**
-1. g13 re-record approved by the owner (2026-12-10) but blocked: Gemini prepayment credits depleted (402
-   RESOURCE_EXHAUSTED, all fallbacks Gemini). After top-up: `tests/golden -m live --record -k g13` (a failed run
-   overwrites the cassettes partly: `git checkout` them), replay, move g13's `later` CX-60 item into `expect`.
-2. Done: "one card" accepted by the owner, recorded in plan-1b §4.
-3. PR 1b with the list of intended differences (3d, 3e, 3f automatic keeps, D23, `drop_wrong_variant`, one card,
-   g13 turn 2, g14 known bugs gone); after merge redeploy pre-prod, replay the owner's chats (paid = ask).
+1. PR 1b review and merge (the list of intended differences is in the PR); then redeploy pre-prod — **the paid Gemini
+   project has no credits: pre-prod's every turn fails with 402 until it is topped up** (or models switched).
+2. Replay the owner's chats on pre-prod (paid = ask).
+3. Then 1c (alternatives, T403c agent part).
 
 Still open: D23 threshold; `tests/core/app/test_constitution.py` → `tests/core/architecture/` (owner); T403c agent part.
 
