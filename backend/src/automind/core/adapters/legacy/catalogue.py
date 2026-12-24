@@ -16,13 +16,18 @@ and are applied on every aspect; a row that contradicts what the person said is 
 `fitting`). When every version is left out the lookup is `AllRejected`, and the resolver is not asked (it would name
 a rejected version again).
 
-The legacy ranking decides whether one row clearly wins (`Assessment.state.ambiguous`): every kept candidate is
-handed over with `Lead.CLEAR` when the first clearly wins, `Lead.NARROW` otherwise (spec 019 §3.5; the margin moves
-to `config/versions.yaml` in T403c). `siblings` are not filled yet (T403c)."""
+The legacy ranking decides whether one row clearly wins (`Assessment.state.ambiguous`, by the margin in
+`config/versions.yaml`): every kept candidate is handed over with `Lead.CLEAR` when the first clearly wins,
+`Lead.NARROW` otherwise (spec 019 §3.5). One version handed over (`Lead.SINGLE`: the resolver's, the ladder's, the
+one named, the only fitting row) comes with its `siblings`: the model's other catalogued versions, best first, with
+the same rejections and contradictions left out; the domain keeps those of the proposal's generation. Every lookup
+is logged with the hash of `config/versions.yaml` (C5)."""
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 
 from automind.chat.application.ports import Ports
 from automind.chat.application.services.identification import assessment, catalogue, resolver
@@ -53,41 +58,72 @@ from automind.core.kernel import VariantId
 Assess = Callable[[CaseCar], Awaitable[Assessment]]
 Resolve = Callable[[CaseCar], Awaitable[VariantRow]]
 VariantById = Callable[[str], Awaitable[VariantRow | None]]
+ModelVersions = Callable[[CaseCar], Awaitable[list[VariantRow]]]
+
+log = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LegacyServices:
+    """The legacy services a lookup uses: `assess` the catalogue lookup of a legacy car, `resolve` the resolver
+    (raises `UnknownModel` or `GenerationMismatch`), `variant_by_id` a catalogue row by id (None when it is gone),
+    `model_versions` every catalogued version of the car's model, best first."""
+
+    assess: Assess
+    resolve: Resolve
+    variant_by_id: VariantById
+    model_versions: ModelVersions
 
 
 class LegacyCatalogue:
-    """One turn's catalogue: `case` is the legacy case file of the chat, `assess` the catalogue lookup of a legacy
-    car, `resolve` the resolver (raises `UnknownModel` or `GenerationMismatch`), `variant_by_id` a catalogue row by
-    id (None when it is gone)."""
+    """One turn's catalogue: `case` is the legacy case file of the chat, `legacy` the services it looks up with,
+    `params` the hash of `config/versions.yaml` for the log."""
 
-    def __init__(self, case: CaseFile, assess: Assess, resolve: Resolve, variant_by_id: VariantById) -> None:
-        self._case, self._assess, self._resolve, self._variant_by_id = case, assess, resolve, variant_by_id
+    def __init__(self, case: CaseFile, legacy: LegacyServices, params: str) -> None:
+        self._case, self._legacy, self._params = case, legacy, params
 
     async def lookup(self, car: Car) -> Lookup:
         legacy = self._case.car(car.key)
-        said = await self._said(legacy, car.rejected)
+        lookup = await self._with_siblings(legacy, car.rejected, await self._find(legacy, car.rejected))
+        lead, siblings = _counts(lookup)
+        line = "core.catalogue car=%s lookup=%s lead=%s siblings=%s versions_yaml=%s"
+        log.info(line, car.key, lookup.kind, lead, siblings, self._params)
+        return lookup
+
+    async def _find(self, legacy: CaseCar, rejected: tuple[Rejected, ...]) -> Lookup:
+        """The said version, else the ladder's find, else the catalogue's rows, else the resolver's version."""
+        said = await self._said(legacy, rejected)
         if said is not None:
             return said
-        ladders = await self._ladders(legacy, car.rejected)
+        ladders = await self._ladders(legacy, rejected)
         if ladders is not None:
             return ladders
-        assessment = await self._assess(legacy)
+        assessment = await self._legacy.assess(legacy)
         if assessment.candidates:
-            return _from_catalogue(assessment, fitting(assessment.candidates, legacy, car.rejected))
+            return _from_catalogue(assessment, fitting(assessment.candidates, legacy, rejected))
         try:
-            row = await self._resolve(legacy)
+            row = await self._legacy.resolve(legacy)
         except UnknownModel as e:
             return NotFound(closest=tuple(e.closest))
         except GenerationMismatch as e:
             return WrongGeneration(detail=str(e))
-        return _found(fitting([row], legacy, car.rejected), Source.RESOLVER)
+        return _found(fitting([row], legacy, rejected), Source.RESOLVER)
+
+    async def _with_siblings(self, legacy: CaseCar, rejected: tuple[Rejected, ...], lookup: Lookup) -> Lookup:
+        """One version found comes with the model's other versions, neither rejected nor contradicting the person's
+        words (the pool of its alternatives); several versions are their own pool."""
+        if not isinstance(lookup, Found) or lookup.lead is not Lead.SINGLE:
+            return lookup
+        rows = fitting(await self._legacy.model_versions(legacy), legacy, rejected)
+        siblings = tuple(_ref(r) for r in rows if r["id"] != lookup.best.id)
+        return Found(variants=lookup.variants, source=lookup.source, lead=lookup.lead, siblings=siblings)
 
     async def _said(self, legacy: CaseCar, rejected: tuple[Rejected, ...]) -> Lookup | None:
         """The version the person named or picked exactly (plan-1b 3b), the one version, unless it is gone or rejected
         since; None: look it up."""
         if legacy.said_version is None:
             return None
-        row = await self._variant_by_id(legacy.said_version.variant_id)
+        row = await self._legacy.variant_by_id(legacy.said_version.variant_id)
         kept = without_rejected([row], rejected) if row is not None else []
         return _found(kept, Source.CATALOGUE) if kept else None
 
@@ -96,7 +132,7 @@ class LegacyCatalogue:
         found = legacy.ladder.found if legacy.ladder else None
         if found is None or found.key != key_of(legacy):
             return None
-        row = await self._variant_by_id(found.variant_id)
+        row = await self._legacy.variant_by_id(found.variant_id)
         kept = without_rejected([row], rejected) if row is not None else []
         return _found(kept, Source.CATALOGUE if found.sure else Source.RESOLVER) if kept else None
 
@@ -115,7 +151,12 @@ def legacy_catalogue(ports: Ports, case: CaseFile, current_year: int) -> LegacyC
         row = await catalogue.get_variant(variant_id)
         return catalogue.variant_dict(row) if row is not None else None
 
-    return LegacyCatalogue(case, assess, resolve, variant_by_id)
+    async def model_versions(car: CaseCar) -> list[VariantRow]:
+        return await assessment.model_versions(car, ports.ref, case.compare_level)
+
+    return LegacyCatalogue(
+        case, LegacyServices(assess, resolve, variant_by_id, model_versions), ports.ref.versions.digest
+    )
 
 
 def _from_catalogue(a: Assessment, kept: list[VariantRow]) -> Lookup:
@@ -128,6 +169,11 @@ def _found(rows: list[VariantRow], source: Source, several: Lead = Lead.NARROW) 
         return AllRejected()
     lead = Lead.SINGLE if len(rows) == 1 else several
     return Found(variants=tuple(_ref(r) for r in rows), source=source, lead=lead)
+
+
+def _counts(lookup: Lookup) -> tuple[str, int]:
+    """The lead and the number of siblings, for the log."""
+    return (lookup.lead.value, len(lookup.siblings)) if isinstance(lookup, Found) else ("none", 0)
 
 
 def _ref(row: VariantRow) -> VariantRef:

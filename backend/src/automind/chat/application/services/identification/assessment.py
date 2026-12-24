@@ -12,7 +12,7 @@ from automind.chat.application.services.identification.catalogue import (
     stale_areas,
     variant_dict,
 )
-from automind.chat.application.services.identification.contracts import Assessment
+from automind.chat.application.services.identification.contracts import Assessment, VariantRow
 from automind.chat.domain.case import CaseCar
 from automind.chat.domain.decision import CarState
 from automind.chat.domain.identification.variant_match import (
@@ -31,8 +31,7 @@ async def assess_car(car: CaseCar, ref: Reference, current_year: int, level: str
     `level`), whether the words leave them ambiguous, its plausible generations and whether its data is fresh."""
     if not (car.make and car.model):
         return Assessment(state=CarState(identity_known=False))
-    make, model = identity.normalize_make_model(car.make, car.model, ref.aliases)
-    model, _trim = model_line(model, await known_models(make, ref))
+    make, model = await _model_of(car.make, car.model, ref)
     gen_hint = identity.normalize_generation(make, model, car.constraints.generation_hint, ref.aliases)
     catalog = await find_variants(make, model)
     gens = known_generations(ref, make, model, catalog)
@@ -42,7 +41,7 @@ async def assess_car(car: CaseCar, ref: Reference, current_year: int, level: str
     if gen_hint:
         plausible = [g for g in plausible if g.lower() == gen_hint.lower()] or [gen_hint]
     fitting = [v for v in catalog if fits_case(v, car, gen_hint, current_year, ref, level)]
-    ranked, ambiguous = rank(car, fitting, level)
+    ranked, ambiguous = rank(car, fitting, ref.versions.lead.clear_margin, level)
     fresh = bool(car.variant_id) and not await stale_areas(car.variant_id or "")
     mixed = bool(car.variant_id) and await gearbox_mixed(car.variant_id or "")
     return Assessment(
@@ -59,6 +58,16 @@ async def assess_car(car: CaseCar, ref: Reference, current_year: int, level: str
     )
 
 
+async def model_versions(car: CaseCar, ref: Reference, level: str | None = None) -> list[VariantRow]:
+    """Every catalogued version of the car's model, of any generation, best first by the person's words: the
+    siblings a single proposal offers as alternatives (spec 019 §3.5; the domain keeps the proposal's generation)."""
+    if not (car.make and car.model):
+        return []
+    make, model = await _model_of(car.make, car.model, ref)
+    ranked, _ = rank(car, await find_variants(make, model), ref.versions.lead.clear_margin, level)
+    return [variant_dict(v) for v in ranked]
+
+
 async def gearbox_mixed(variant_id: str) -> bool:
     """Accepted values of several gearboxes for one variant without a known gearbox (the CX-5 had manual and
     automatic): the user is asked which one (spec 004 FR-028)."""
@@ -66,3 +75,10 @@ async def gearbox_mixed(variant_id: str) -> bool:
     if v is None or v.transmission:
         return False
     return await acquisition.gearbox_families_mixed(variant_id)
+
+
+async def _model_of(make: str, model: str, ref: Reference) -> tuple[str, str]:
+    """The make and the model line as the catalogue names them ("golf gti" → "Volkswagen", "Golf")."""
+    make, model = identity.normalize_make_model(make, model, ref.aliases)
+    line, _trim = model_line(model, await known_models(make, ref))
+    return make, line

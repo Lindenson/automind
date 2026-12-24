@@ -30,6 +30,7 @@ from automind.shared.infrastructure.config.loader import (
     rates,
     search_config,
     source_policy,
+    versions_config,
 )
 from automind.shared.vehicle.identity import Aliases
 from automind.shared.vehicle.makes import MakeRegistry
@@ -63,6 +64,7 @@ def reference(prompts: dict[str, str]) -> Reference:
         questions=questions(),
         prompts=LayeredPrompts(prompts),  # spec 011 T104: gated prompt versions of the extractor roles
         queries=open_queries(),
+        versions=versions_config(),
         favourite_queries=favourite_queries(),
         search=search_config(),
         favourites=favourites(),

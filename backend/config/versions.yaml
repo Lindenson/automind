@@ -1,0 +1,8 @@
+# The fact `lead` of the version tables (spec 019 §3.5): how clearly the best catalogue version leads the next.
+# A parameter of a fact (spec 019 §1.2): it decides nothing, the tables `version_decision` and
+# `version_alternatives` do. Checked at load (`VersionsConfig`); its hash goes with every lookup into the log (C5).
+lead:
+  # Points of similarity between the person's words and a version's name (0–100) the first version must lead the
+  # second by for the lead to be `clear` (a new car takes it without asking); less is `narrow` (the person picks).
+  # A version at the comparison's equipment level gets twice this as a bonus, so it leads clearly.
+  clear_margin: 5.0
