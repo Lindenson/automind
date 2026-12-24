@@ -41,7 +41,6 @@ class VariantFacts(Protocol):
 V = TypeVar("V", bound=VariantFacts)
 Span = tuple[str, Any, Any]  # (generation, first year, last year or None)
 
-UNIQUE_MARGIN = 5.0  # a fuzzy winner must beat the runner-up by this many points
 POWERTRAIN_WORDS = frozenset({"dmi", "dmp", "phev", "hev", "mhev", "ev", "hybrid", "electric", "electrico", "ehev",
                               "etech"})  # a powertrain word after a model name ("Seal U DM-i")  # fmt: skip
 _NOT_ALNUM = re.compile(r"[^a-z0-9]")  # "seal u dm-i" -> "sealudmi"
@@ -104,16 +103,16 @@ def engine_of_fits(v: VariantFacts, hint: Any) -> bool:
     return identity.engine_fits(hint, cc, kw, fuel)
 
 
-def rank(car: CaseCar, cands: list[V], level: str | None = None) -> tuple[list[V], bool]:
+def rank(car: CaseCar, cands: list[V], margin: float, level: str | None = None) -> tuple[list[V], bool]:
     """Order candidates by fuzzy match of the request text (a variant at the comparison's level first);
-    ambiguous unless one clearly wins."""
+    ambiguous unless the first leads the second by `margin` points (config/versions.yaml `lead.clear_margin`)."""
     if len(cands) <= 1:
         return cands, False
-    bonus = {v.id: (UNIQUE_MARGIN * 2 if level and v.trim_level == level else 0.0) for v in cands}
+    bonus = {v.id: (margin * 2 if level and v.trim_level == level else 0.0) for v in cands}
     # equal scores in a fixed order (the least power first, then the label), never the database's row order
     scored = sorted(((fuzz.token_set_ratio(car.request_text.lower(), v.label.lower()) + bonus[v.id], v)
                      for v in cands), key=lambda x: (-x[0], x[1].power_kw or 10**6, x[1].label))  # fmt: skip
-    ambiguous = scored[0][0] - scored[1][0] < UNIQUE_MARGIN
+    ambiguous = scored[0][0] - scored[1][0] < margin
     return [v for _, v in scored], ambiguous
 
 

@@ -6,6 +6,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from automind.shared.vehicle.identity import Aliases
 
 
@@ -65,6 +67,21 @@ class MakeNames(Protocol):
         ...
 
 
+class LeadBounds(BaseModel):
+    """Where the fact `lead` turns from `narrow` to `clear` (config/versions.yaml `lead`)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    clear_margin: float = Field(gt=0, le=100)  # similarity points the first version leads the second by
+
+
+class VersionsConfig(BaseModel):
+    """config/versions.yaml (spec 019 §3.5), checked at load; `digest` is the hash of the file's text (C5)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    lead: LeadBounds
+    digest: str = Field(pattern=r"^[0-9a-f]{12}$")
+
+
 @dataclass(frozen=True)
 class Reference:
     """Static reference data from config/*.yaml, loaded by infrastructure and passed in."""
@@ -74,6 +91,7 @@ class Reference:
     questions: dict[str, str]
     prompts: dict[str, str]
     queries: dict[str, list[str]]
+    versions: VersionsConfig  # config/versions.yaml (spec 019 §3.5)
     criteria: Any = None  # domain.criteria.CriteriaModel (config/criteria.yaml)
     rates: dict[str, Any] | None = None  # config/rates.yaml (TCO)
     favourite_queries: dict[str, str] = field(default_factory=dict)  # area -> template with {sites}

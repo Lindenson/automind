@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 import yaml
 
 from automind.shared import evidence
+from automind.shared.contracts.config import VersionsConfig
 from automind.shared.infrastructure.config.settings import settings
 
 
@@ -24,6 +26,13 @@ def load_yaml(name: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ValueError(f"{path}: top level must be a mapping")
     return data
+
+
+def versions_config() -> VersionsConfig:
+    """config/versions.yaml checked at load, with the hash of its text for the trace (spec 019 §3.5, C4, C5)."""
+    text = (config_dir() / "versions.yaml").read_text(encoding="utf-8")
+    data = yaml.safe_load(text) or {}
+    return VersionsConfig.model_validate({**data, "digest": hashlib.sha256(text.encode()).hexdigest()[:12]})
 
 
 def _official_domains(d: dict[str, Any]) -> tuple[str, ...]:

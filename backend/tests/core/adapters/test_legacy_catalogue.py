@@ -1,10 +1,12 @@
 """`LegacyCatalogue`, the real `VersionCatalogue` (spec 018 T402): the catalogue rows of the legacy assessment, else
 the resolver; the person's rejections left out on every aspect, one test per aspect, and the rows that contradict
 what the person said (plan-1b 3h); every version left out is `AllRejected` and the resolver is not asked then. What
-the identification ladder found is handed over while the car's facts keep the key it was found for (plan-1b 3g)."""
+the identification ladder found is handed over while the car's facts keep the key it was found for (plan-1b 3g).
+One version handed over comes with the model's other versions as `siblings` (spec 019 §3.5, T403c)."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from types import SimpleNamespace
 from typing import cast
 
@@ -22,6 +24,7 @@ from automind.chat.application.services.identification.stages.settle import key_
 from automind.chat.domain.case import CaseCar, CaseFile
 from automind.chat.domain.decision import CarState
 from automind.core.adapters.legacy import LegacyCatalogue, legacy_catalogue
+from automind.core.adapters.legacy.catalogue import LegacyServices
 from automind.core.domain.case import (
     AllRejected,
     Aspect,
@@ -35,6 +38,7 @@ from automind.core.domain.case import (
     WrongGeneration,
 )
 from automind.core.kernel import CarKey
+from automind.shared.contracts.config import LeadBounds, VersionsConfig
 
 KEY = "car#1"
 CASE = CaseFile(cars=[CaseCar(key=KEY, request_text="kia sportage 2021", make="Kia", model="Sportage", year=2021)])
@@ -64,22 +68,19 @@ def row(name: str, **facts: str) -> VariantRow:
     )
 
 
+@dataclass
 class Legacy:
-    """The legacy services of one lookup: the assessment's rows; the resolver names version "r" or raises `resolved`."""
+    """The legacy services of one lookup: the assessment's `rows`; the resolver names version "r" or raises
+    `resolved`; `catalogued` the rows found by id; `model` every version of the model (the siblings' source)."""
 
-    def __init__(
-        self,
-        rows: list[VariantRow],
-        *,
-        ambiguous: bool = True,
-        resolved: Exception | None = None,
-        case: CaseFile = CASE,
-        catalogued: tuple[VariantRow, ...] = (),
-    ) -> None:
-        self.rows, self.ambiguous, self.resolved, self.case = rows, ambiguous, resolved, case
-        self.catalogued = {r["id"]: r for r in catalogued}
-        self.cars: list[CaseCar] = []
-        self.resolver_asked = False
+    rows: list[VariantRow]
+    ambiguous: bool = True
+    resolved: Exception | None = None
+    case: CaseFile = field(default_factory=lambda: CASE)
+    catalogued: tuple[VariantRow, ...] = ()
+    model: tuple[VariantRow, ...] = ()
+    cars: list[CaseCar] = field(default_factory=list)
+    resolver_asked: bool = False
 
     async def assess(self, car: CaseCar) -> Assessment:
         self.cars.append(car)
@@ -93,11 +94,18 @@ class Legacy:
         return row("r")
 
     async def variant_by_id(self, variant_id: str) -> VariantRow | None:
-        return self.catalogued.get(variant_id)
+        return next((r for r in self.catalogued if r["id"] == variant_id), None)
+
+    async def model_versions(self, car: CaseCar) -> list[VariantRow]:
+        return list(self.model)
+
+    def catalogue(self) -> LegacyCatalogue:
+        services = LegacyServices(self.assess, self.resolve, self.variant_by_id, self.model_versions)
+        return LegacyCatalogue(self.case, services, "0" * 12)
 
     async def lookup(self, *rejected: Rejected) -> Lookup:
         car = Car(key=CarKey(KEY), make="Kia", model="Sportage", rejected=rejected)
-        return await LegacyCatalogue(self.case, self.assess, self.resolve, self.variant_by_id).lookup(car)
+        return await self.catalogue().lookup(car)
 
 
 def ids(lookup: Lookup) -> list[str]:
@@ -188,6 +196,38 @@ async def test_a_generation_outside_the_year_is_wrong_generation() -> None:
     assert lookup == WrongGeneration(detail="QL is 2015–2021")
 
 
+def siblings(lookup: Lookup) -> list[str]:
+    assert isinstance(lookup, Found), lookup
+    return [v.id for v in lookup.siblings]
+
+
+MODEL = (row("a"), row("b"), row("r"), row("old", generation="QL"))
+
+
+async def test_the_resolvers_version_comes_with_the_models_other_versions() -> None:
+    lookup = await Legacy([], model=MODEL).lookup()
+    assert (ids(lookup), siblings(lookup)) == (["id-r"], ["id-a", "id-b", "id-old"])  # the domain keeps the generation
+
+
+async def test_the_only_fitting_row_comes_with_its_siblings() -> None:
+    assert siblings(await Legacy([row("a")], model=MODEL).lookup()) == ["id-b", "id-r", "id-old"]
+
+
+async def test_siblings_leave_out_the_rejected_and_the_contradicted() -> None:
+    legacy = Legacy([row("a")], case=said(generation_hint="NQ5"), model=MODEL)
+    assert siblings(await legacy.lookup(Rejected(aspect=Aspect.VERSION, value="id-b"))) == ["id-r"]
+
+
+async def test_several_rows_are_their_own_pool_without_siblings() -> None:
+    legacy = Legacy([row("a"), row("b")], ambiguous=False, model=MODEL)
+    assert siblings(await legacy.lookup()) == []
+
+
+async def test_nothing_found_has_no_siblings_to_look_for() -> None:
+    legacy = Legacy([], resolved=UnknownModel("Kia Sportsage", []), model=MODEL)
+    assert isinstance(await legacy.lookup(), NotFound)
+
+
 def found_by_the_ladder(variant: VariantRow, *, sure: bool) -> CaseFile:
     """The case after the ladder found `variant` for the car's current facts."""
     case = CASE.model_copy(deep=True)
@@ -250,11 +290,17 @@ async def test_the_factory_uses_the_live_services_at_the_comparison_level(monkey
         seen.append(("resolve", year, level))
         return "variant", None
 
+    async def model_versions(car: CaseCar, ref: object, level: str | None = None) -> list[VariantRow]:
+        seen.append(("model", 0, level))
+        return [row("r"), row("b")]
+
     monkeypatch.setattr(assessment, "assess_car", assess_car)
+    monkeypatch.setattr(assessment, "model_versions", model_versions)
     monkeypatch.setattr(resolver, "resolve_with_llm", resolve_with_llm)
     monkeypatch.setattr(catalogue, "variant_dict", lambda v: row("r"))
     case = CASE.model_copy(update={"compare_level": "TOP"})
     car = Car(key=CarKey(KEY), make="Kia", model="Sportage")
-    lookup = await legacy_catalogue(cast(Ports, SimpleNamespace(ref=None)), case, 2026).lookup(car)
-    assert ids(lookup) == ["id-r"]
-    assert seen == [("assess", 2026, "TOP"), ("resolve", 2026, "TOP")]
+    ref = SimpleNamespace(versions=VersionsConfig(lead=LeadBounds(clear_margin=5.0), digest="0" * 12))
+    lookup = await legacy_catalogue(cast(Ports, SimpleNamespace(ref=ref)), case, 2026).lookup(car)
+    assert (ids(lookup), siblings(lookup)) == (["id-r"], ["id-b"])
+    assert seen == [("assess", 2026, "TOP"), ("resolve", 2026, "TOP"), ("model", 0, "TOP")]

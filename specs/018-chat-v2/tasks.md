@@ -215,10 +215,16 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
     `variant.py`, `versioning.py`, table `version_alternatives` + golden per row, `version_decision` rows
     `ambiguous` (`lead = narrow`) and `only-fit` (`lead ∈ {single, clear}`), the shared-grid test of both tables,
     `etalon.lock`. Numbers 3 / 5 / 3 (Q3, confirmed).
-  - [ ] T403c **1c — alternatives live**: the catalogue adapter returns all non-rejected candidates and fills
+  - [x] T403c **1c — alternatives live**: the catalogue adapter returns all non-rejected candidates and fills
     `siblings`; `lead` boundaries in `config/versions.yaml` (schema at load, hash in the trace); the domain shows
     `min(alternatives, source size in the circle)`; the comparison with legacy on the grid lists the one intended
     difference (alternatives for a used car with a clear winner and for the resolver).
+    Done 2026-12-24: `config/versions.yaml` `lead.clear_margin` (was `UNIQUE_MARGIN`), `VersionsConfig` checked at
+    load; one version handed over (`Lead.SINGLE`) carries the model's other versions as `siblings`
+    (`assessment.model_versions`, rejections and contradictions left out); the file's hash is logged with every
+    lookup (`core.catalogue … versions_yaml=`; `RuleTrace` has no parameter slot — owner, protected);
+    `tests/core/adapters/test_alternatives_live.py` compares 1b and 1c on 8 lookup shapes: only `used-one`,
+    `resolver-new`, `resolver-used` differ (the used car with a clear winner already got its list in 1b).
 - [ ] ~~T404 S0 legacy path deleted 14 days after 100 % of new chats~~ — **cancelled 2026-12-04** (ADR-049): the
   legacy S0 path is deleted in T403b.
 - [ ] T410 S1 `clarification` (B23: a clarifying question when every version is
