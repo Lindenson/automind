@@ -11,10 +11,12 @@
   "apply_feasibility",
   "apply_intake",
   "apply_limit",
+  "apply_typed",
   "apply_variants",
   "ask",
   "assess",
   "collect_round",
+  "confirm_cars",
   "general",
   "identify",
   "interpret",
@@ -28,14 +30,18 @@
   "prepare_limit",
   "prepare_variants",
   "report",
+  "reread_answer",
   "research_job",
   "select_candidates",
   "stop",
+  "typed_answer",
+  "variants_skipped",
+  "versions_action",
   "wait_cost",
   "wait_feasibility",
   "wait_intake",
   "wait_limit",
-  "wait_variants"
+  "wait_versions"
  ],
  "edges": [
   [
@@ -105,6 +111,11 @@
   ],
   [
    "apply_intake",
+   "confirm_cars",
+   true
+  ],
+  [
+   "apply_intake",
    "identify",
    true
   ],
@@ -134,6 +145,16 @@
    true
   ],
   [
+   "apply_typed",
+   "assess",
+   true
+  ],
+  [
+   "apply_typed",
+   "variants_skipped",
+   true
+  ],
+  [
    "apply_variants",
    "__end__",
    true
@@ -145,7 +166,12 @@
   ],
   [
    "apply_variants",
-   "interpret",
+   "reread_answer",
+   true
+  ],
+  [
+   "apply_variants",
+   "variants_skipped",
    true
   ],
   [
@@ -174,6 +200,11 @@
    true
   ],
   [
+   "confirm_cars",
+   "assess",
+   true
+  ],
+  [
    "general",
    "__end__",
    false
@@ -181,7 +212,12 @@
   [
    "identify",
    "assess",
-   false
+   true
+  ],
+  [
+   "identify",
+   "typed_answer",
+   true
   ],
   [
    "interpret",
@@ -260,11 +296,6 @@
   ],
   [
    "policy",
-   "prepare_variants",
-   true
-  ],
-  [
-   "policy",
    "report",
    true
   ],
@@ -276,6 +307,11 @@
   [
    "policy",
    "stop",
+   true
+  ],
+  [
+   "policy",
+   "versions_action",
    true
   ],
   [
@@ -305,13 +341,18 @@
   ],
   [
    "prepare_variants",
-   "wait_variants",
+   "wait_versions",
    true
   ],
   [
    "report",
    "__end__",
    false
+  ],
+  [
+   "reread_answer",
+   "interpret",
+   true
   ],
   [
    "research_job",
@@ -334,6 +375,21 @@
    false
   ],
   [
+   "typed_answer",
+   "apply_typed",
+   true
+  ],
+  [
+   "variants_skipped",
+   "__end__",
+   false
+  ],
+  [
+   "versions_action",
+   "prepare_variants",
+   true
+  ],
+  [
    "wait_cost",
    "apply_cost",
    false
@@ -354,7 +410,7 @@
    false
   ],
   [
-   "wait_variants",
+   "wait_versions",
    "apply_variants",
    false
   ]

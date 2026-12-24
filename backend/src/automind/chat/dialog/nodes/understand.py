@@ -3,10 +3,12 @@ assess (the assessment service: catalogue, research plan, cost); the policy foll
 
 from __future__ import annotations
 
+from langgraph.runtime import get_runtime
+
 from automind.chat.application.services.assessment import AssessmentService, CarsAssessed, PlanRequest
 from automind.chat.application.services.interpretation.contracts import Interpretation
 from automind.chat.application.services.interpretation.service import ApplyRequest, InterpretationService
-from automind.chat.dialog.context import current_year, history, intake_log
+from automind.chat.dialog.context import ctx, current_year, history, intake_log
 from automind.chat.dialog.contract import Retry, node
 from automind.chat.dialog.nodes.understand_io import (
     ApplyDeltaIn,
@@ -23,7 +25,8 @@ from automind.chat.dialog.report_wording import WORDING
 from automind.chat.dialog.state import PER_TURN_RESET, TurnState
 from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.dialog.understanding_shadow import read_with_shadow
-from automind.chat.domain.case import CaseFile
+from automind.chat.domain.case import CaseFile, core_projection
+from automind.chat.domain.decision import RequestKind
 from automind.shared.messages import say
 
 
@@ -82,6 +85,18 @@ def route_after_interpret(state: TurnState) -> str:
 
 def route_after_apply(state: TurnState) -> str:
     return "end" if state.get("done") else "assess"
+
+
+TYPED_ANSWERS: frozenset[RequestKind] = frozenset({"confirm_yes", "choose_for_me", "confirm_no"})
+
+
+async def route_after_identify(state: TurnState) -> str:
+    """`typed` when the words answer the open versions card (the interpreter named them a yes, a "choose for me" or
+    a no, and the projection's versions question is pending): the core takes the answer (spec 019 3a); else assess."""
+    if state.get("request_kind") not in TYPED_ANSWERS:
+        return "assess"
+    pending = (await ctx(get_runtime(TurnContext)).case()).pending
+    return "typed" if pending is not None and pending.kind == core_projection.PENDING_KIND else "assess"
 
 
 def _service(c: TurnContext) -> InterpretationService:

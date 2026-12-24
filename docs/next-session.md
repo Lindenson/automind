@@ -1,3 +1,75 @@
+# Next session: start here (2026-12-18: 1b cut-over done on `019-1b-cutover`, PR open, pre-prod needs Gemini credits)
+
+**State.** Main = `d3d6637` (#215 seams + their lock). Branch `019-1b-cutover` (pushed): plan-1b items 1–7 done —
+`a6b66fc` per-turn ports (`TurnCases` / `TurnCatalogue` / `TurnWait` from the LangGraph runtime's `TurnContext`,
+`LegacyCases(..., Agreeing)` built per turn) and the core `Card` → client `confirm_request` (locales `versions.*`);
+`893c966` seams live (`versions_action`, `typed_answer`, `reread_answer`), policy `Versions` replaces `Variants`
+(`versions_done` loop guard), legacy prepare/apply/wait_variants, `version_writes`, `auto_resolve`, revalidation
+drops, `drop_wrong_variant`, `SHADOW` deleted; `identify` first syncs the core's cars (`turn.sync_cars`);
+counters `automind_core_offsale_kept_total` / `automind_core_level_kept_total`; `fe58298` **one card**: while
+legacy's intake card is open (`Case.cars_card_open`), a proposed version is shown and confirmed on it
+(`confirm_cars`), no versions card beside it; g14's two known bugs pass now.
+- 2026-12-10: `backend/tests/graph/test_versions_live.py` — plan §5 end to end (LangGraph + Postgres checkpointer):
+  §5.1/5.3/5.4/5.5/5.6/5.7/5.8/5.10 through the intake card; §5.2 (skip) and §5.9 (loop) only reachable on the
+  versions card alone, pinned below the graph (`test_case_sync.py`, `test_versions_done.py`, `test_legacy_catalogue.py`).
+
+**Gate (2026-12-18): green.** g13 re-recorded live with a free Gemini key (the paid project's prepayment is
+depleted; the key file `~/.config/automind/gemini-free.key` is read by a one-off wrapper, never by `.env.docker`).
+Turn 2 now reads "отменяй поиск. пошел в жопу" as a complaint without a change; the CX-60 stays unsettled (bug 8
+moved into `expect`); the bot asks the intake questions again — a new `later` known bug (owner, option "а"):
+"a complaint re-asks the intake questions (S4, bug 10)", hidden by bug 8 before the cut-over.
+
+**Do next:**
+1. PR 1b review and merge (the list of intended differences is in the PR); then redeploy pre-prod — **the paid Gemini
+   project has no credits: pre-prod's every turn fails with 402 until it is topped up** (or models switched).
+2. Replay the owner's chats on pre-prod (paid = ask).
+3. Then 1c (alternatives, T403c agent part).
+
+Still open: D23 threshold; `tests/core/app/test_constitution.py` → `tests/core/architecture/` (owner); T403c agent part.
+
+
+# Next session: start here (2026-12-04 late: S0 decisions merged (#214); 1b in progress on `019-1b-cutover`)
+
+**State.** Main = `32ab5d9` (#213 version writes behind `version_writes` + plan-1b v2; #214 owner patch, decisions
+3a–3d: typed answer `versions_typed`, `ConfirmCars`, `Stated(said, variant)` on `Car`/`CarIdentity`, `Declined`
+replaces `reject`, exit `SKIPPED`, table rows declined/picked/delegated/named-version). Plan:
+`specs/019-flexibility/plan-1b.md` v2 (sections 3–7 are the to-do list; 3f has a "Сделано" note).
+
+**Branch `019-1b-cutover`** (pushed, no PR yet, check.sh green, main merged in):
+- `b828eda` 3g + 3h: `LadderMemo.found = LadderFound(key, variant_id, sure)`, written only by `settle.remember`;
+  `LegacyCatalogue` hands it over while `key == key_of(car)` (CATALOGUE if sure, else RESOLVER);
+  `adapters/legacy/fitting.py` leaves out rejected *and* contradicted rows (all left out → `AllRejected`).
+- `8421b52` 3f: `CarIdentity.resets` (another car) / `renames` (named changed, now with `year`; assumed year not
+  named); `Case.sync_cars(identities, agrees)` — inverted vs the plan text: `agrees` = cars whose held version fits
+  the new words, empty = reidentify as before. Bridge judgement `adapters/legacy/agreeing.py` (`Agreeing`: verify +
+  gearbox + drive via `fitting.fits`; trim / named version never judged → always reidentify). `LegacyCases` takes it
+  as a 5th constructor argument; **nothing in src builds `LegacyCases` yet** (wired with per-turn deps).
+
+**Do next (1b, in this order, same branch → one PR):**
+1. Seams `core/adapters/legacy/seams.py`: legacy → `action`, legacy → `versions_typed`; confirm entry from
+   `apply_intake`; exits ASSESS → `assess`, REREAD → `interpret`, END → turn end; `VersionsSkipped` phrase only when
+   the message holds nothing else (decision 2 of the review).
+2. `stated` from the ladder (picked / delegated) and the version chip (`version`) into `CarIdentity`.
+3. `TurnState.versions_done` (loop guard, plan 3d: key = car, CarIdentity fingerprint, ladder memo key).
+4. Per-turn deps: `CaseRepository` / `VersionCatalogue` proxies through `TurnContext` from the LangGraph runtime;
+   build `LegacyCases(..., Agreeing(variant_by_id))` there.
+5. `Card` → client `confirm_request`, texts from `locales/{ru,en,es}.yaml`; reply → `UserAnswer` via `replies.reply`.
+6. Delete: `prepare_variants` / `apply_variants` / `wait_variants`, `needs_confirmation`, `SHADOW` + metric,
+   `version_writes.py` (and legacy `delta._forget_variant`'s version write — the core decides via 3f now),
+   `revalidation` (except what D21 took), `drop_wrong_variant`. AST check stays: only the projection writes.
+7. Metrics `automind_core_offsale_kept_total`, `automind_core_level_kept_total`; tests of plan §5 (LangGraph +
+   Postgres checkpointer); golden replay before/after, every difference in the PR's list of intended differences
+   (3d, 3e, 3f "automatic" keeps, D23, `drop_wrong_variant`; review: 212 grid points, 49 differ).
+8. After merge: redeploy pre-prod, replay the owner's chats (paid replay = ask each time).
+
+**Gate quirk (again bit #214):** `protected-change-gate` reads labels from the `pull_request` event payload and is
+not re-run by `labeled`; a re-run reuses the old payload. Fix: `gh pr close N && gh pr reopen N`. Even
+`gh pr create --label` failed before (label lands after `opened`). Owner may add `labeled` to the workflow types.
+
+Still open: D23 threshold not given; owner to move `tests/core/app/test_constitution.py` into
+`tests/core/architecture/`; T403c agent part (`siblings`, `UNIQUE_MARGIN` → `config/versions.yaml`).
+
+
 # Next session: start here (2026-12-04 evening: 019 owner patches merged (#210), docs (#209); step 1a = PR #211)
 
 **State.** Main = `be8fa08` (#209 docs: ADR-049, 018 amendments, tasks, constitution 2.0.0; #210 owner patches: graph

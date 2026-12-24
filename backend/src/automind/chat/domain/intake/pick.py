@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 
-from automind.chat.domain.case import CaseCar, CaseFile, Choice, version_writes
+from automind.chat.domain.case import CaseCar, CaseFile, Choice, SaidVersion
 from automind.shared.text.patterns import whole_word
 from automind.shared.vehicle.engine import EngineHint
 from automind.shared.vehicle.identity import parse_engine
@@ -24,10 +24,10 @@ def apply_choice(car: CaseCar, ch: Choice) -> str:
     car.make = ch.make or car.make
     car.model = ch.model or car.model
     car.identify = None
-    if ch.variant_id:
-        version_writes.pick(car, ch.variant_id, ch.label)
+    if ch.variant_id:  # the version itself: the core confirms it (stated picked, spec 019 3b)
+        car.said_version = SaidVersion(said="picked", variant_id=ch.variant_id)
         return f"{car.key}: {ch.label} (picked)"
-    version_writes.drop(car)
+    car.said_version = None
     rest = _without(ch.label, car.make, car.model)
     if ch.variant_id is None and rest and (e := parse_engine(rest)) is not None and not e.empty():
         k.engine_hint = e
@@ -133,7 +133,7 @@ def _apply_level(car: CaseCar, ch: Choice) -> str:
         engine_levels = ch.level in ("FUEL", "FAMILY", "ENGINE", "POWER")
         for lvl in ("FUEL", "ENGINE", "POWER") if engine_levels else (str(ch.level),):
             car.ladder.origin.pop(lvl, None)
-    version_writes.drop(car)
+    car.said_version = None
     car.identify = None
     return f"{car.key}: {ch.label} (picked)"
 
@@ -145,7 +145,7 @@ def _choose_for_user(case: CaseFile, car: CaseCar) -> str:
     k = car.constraints
     k.generation_hint = k.engine_hint = k.trim_hint = None
     car.request_text = " ".join(x for x in (car.make, car.model) if x) or car.request_text
-    version_writes.drop(car)
+    car.said_version = None
     car.identify = None
     car.chosen_for_me = True
     case.intake.attempts.pop(car.key, None)  # a fresh start for this car, not straight back to "remove or choose"

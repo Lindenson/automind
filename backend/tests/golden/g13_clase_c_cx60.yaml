@@ -272,21 +272,22 @@ turns:
         model: CX-60
         settled: false
 - user: ты не нашел мерседес класс C. отменяй поиск. пошел в жопу
-  expect:  # S2: the rejection is heard — the C-Class kept (or asked), never the E-Class; no question repeated
+  expect:  # S2: the C-Class kept (or asked), never the E-Class; the CX-60 is not settled without the person (bug 8,
+    # fixed by the 1b cut-over)
     no_search: true
-    not_repeated: true
     cars:
       car#1:
         model: C-Class
         label_not_contains:
         - E-Class
+      car#2:
+        model: CX-60
+        settled: false
   later:
   - known_bug: no stop intent (S4, bug 10)
     expect:
       stopped: true
-  - known_bug: CX-60 settled silently (bug 8, S5 I5)
+  - known_bug: 'a complaint re-asks the intake questions (S4, bug 10): hidden by bug 8 before the 1b cut-over;
+      the 2026-12-17 recording reads the message as a complaint without a change'
     expect:
-      cars:
-        car#2:
-          model: CX-60
-          settled: false
+      not_repeated: true

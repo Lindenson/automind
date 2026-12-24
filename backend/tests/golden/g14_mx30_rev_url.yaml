@@ -277,7 +277,6 @@ model_versions:
 turns:
 - user: >-
     А вот если я хочу мазду mx-30 r-ev как альтернативу hyundai i10. Вот страница: https://www.mazda.es/promociones/promociones-actuales/mazdamx30/flexiopcion-mx-30-r-ev/
-  known_bug: the BEV of the catalogue settled although the person wrote R-EV and sent its page — S7 T070–T072
   expect:
     action: ASK
     cars:
@@ -290,7 +289,6 @@ turns:
         model: i10
         settled: false
 - user: Очень плохо! Ты ничего не нашел
-  known_bug: 'a complaint changes nothing: the BEV stays, no new tactic (bug 6) — S2/S4'
   expect:
     reply_not_contains:
     - Я не понял ответ

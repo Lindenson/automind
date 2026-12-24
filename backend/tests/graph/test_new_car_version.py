@@ -18,6 +18,7 @@ from automind.acquisition.engine import Engine
 from automind.chat.application.services.identification import versions
 from automind.chat.application.services.identification.catalogue import upsert_variant
 from automind.chat.application.services.identification.contracts import Placed, VariantIdentity
+from automind.chat.application.services.identification.stages.settle import found_now
 from automind.chat.application.services.identification.strategies.catalogue_rows import CatalogueRows
 from automind.chat.application.services.identification.strategies.open_world import OpenWorld
 from automind.chat.application.services.identification.strategies.sourced_versions import SourcedVersions
@@ -25,6 +26,7 @@ from automind.chat.dialog.prompts import load_all
 from automind.chat.domain.case import CaseCar, CaseFile, Constraints
 from automind.delivery.bootstrap import reference
 from automind.shared.vehicle.identity import parse_engine
+from tests.fakes.ladder_found import found_label
 
 NOW = 2026
 RANGE_2026 = "https://www.km77.com/coches/firstkia/sorento/2026/gama"
@@ -117,7 +119,7 @@ async def test_new_sorento_phev_identified_from_the_current_range_not_an_old_row
                   condition="NEW", constraints=hint)  # fmt: skip
     o = await SourcedVersions(ports).identify(Placed(CaseFile(cars=[car]), car, NOW, None))  # type: ignore[arg-type]
     assert o is not None and o.outcome == "IDENTIFIED", o
-    assert "288" in (car.label or "") and car.ladder is not None and car.ladder.certainty == "SOURCED"
+    assert "288" in await found_label(car) and car.ladder is not None and car.ladder.certainty == "SOURCED"
 
 
 async def _rows(make: str, rows: list[tuple[str, str, int, int]]) -> None:
@@ -144,7 +146,7 @@ async def test_fallback_never_takes_a_row_a_newer_row_of_the_same_engine_superse
     car = _new_sorento(make)
     o = await _fallback(ports, CaseFile(cars=[car]), car, NOW, None)  # type: ignore[arg-type]
     assert o.outcome == "IDENTIFIED", o
-    assert "288" in (car.label or "") and "265" not in (car.label or "")
+    assert "288" in await found_label(car) and "265" not in await found_label(car)
     assert car.ladder is not None and car.ladder.certainty == "LESS_CERTAIN"
 
 
@@ -156,10 +158,11 @@ async def test_fallback_with_only_a_stale_row_asks_once_instead_of_taking_it(mig
     case = CaseFile(cars=[car])
     o = await _fallback(ports, case, car, NOW, None)  # type: ignore[arg-type]
     assert o.outcome == "CHOICES" and o.need == "POWER", o  # one question, never silently the 2020 row
-    assert car.variant_id is None
+    assert found_now(car) is None
     assert [c.label for c in o.choices] == ["1.6 T-GDi PHEV 265 CV"]
     assert any(e["kind"] == "version_uncertain" for e in o.events), o.events
     case.intake.bump(car.key, "POWER")  # asked once: the row is taken, less certain, never asked again
     o = await _fallback(ports, case, car, NOW, None)  # type: ignore[arg-type]
-    assert o.outcome == "IDENTIFIED" and "265" in (car.label or ""), o
-    assert car.resolution == "PROPOSED" and {"kind": "identity_less_certain"} in o.events
+    assert o.outcome == "IDENTIFIED" and "265" in await found_label(car), o
+    assert car.ladder is not None and car.ladder.found is not None and not car.ladder.found.sure
+    assert {"kind": "identity_less_certain"} in o.events  # the core proposes it, never takes it

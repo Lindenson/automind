@@ -5,28 +5,78 @@
       "language": "ru",
       "relation": "continues",
       "delta": {
+        "set_persona": null,
+        "profile_basis": {},
+        "set_ownership_years": null,
+        "set_profile": null,
+        "set_usage": null,
+        "set_budget": null,
+        "set_running_cost_limit": null,
+        "set_needs": null,
+        "set_annual_km": null,
+        "set_depth": null,
+        "set_rates_override": null,
+        "add_priorities": [],
+        "remove_priorities": [],
         "add_cars": [
           {
             "request_text": "Clase C Berlina мерседесом",
             "make": "Mercedes-Benz",
             "model": "C-Class",
             "condition": "UNKNOWN",
+            "year": null,
+            "age_years": null,
+            "mileage_km": null,
             "constraints": {
-              "body_hint": "Berlina"
-            }
+              "generation_hint": null,
+              "fuel_hint": null,
+              "body_hint": "Berlina",
+              "trim_hint": null,
+              "gearbox_hint": null,
+              "drive_hint": null,
+              "version_hint": null,
+              "url": null,
+              "engine_hint": null
+            },
+            "replaced": false
           },
           {
             "request_text": "Маздой CX-60",
             "make": "Mazda",
             "model": "CX-60",
-            "condition": "UNKNOWN"
+            "condition": "UNKNOWN",
+            "year": null,
+            "age_years": null,
+            "mileage_km": null,
+            "constraints": {
+              "generation_hint": null,
+              "fuel_hint": null,
+              "body_hint": null,
+              "trim_hint": null,
+              "gearbox_hint": null,
+              "drive_hint": null,
+              "version_hint": null,
+              "url": null,
+              "engine_hint": null
+            },
+            "replaced": false
           }
-        ]
-      }
+        ],
+        "replace_cars": [],
+        "remove_cars": [],
+        "set_car_context": [],
+        "unmapped_wishes": [],
+        "set_race_settings": null,
+        "set_prediction": null,
+        "choose_from_make": null,
+        "rejections": []
+      },
+      "persona_evidence": null,
+      "focus_cars": [],
+      "focus_areas": [],
+      "constraints_evidence": [],
+      "option_id": null
     }
-  ],
-  "asker": [
-    "Вы рассматриваете седан Mercedes-Benz C-класса и кроссовер Mazda CX-60.\n\n1. Вы рассматриваете новые машины или подержанные?"
   ],
   "resolver": [
     {
@@ -35,15 +85,29 @@
       "generation": "W206",
       "generation_years_from": 2021,
       "generation_years_to": null,
-      "variant_name": "C 200",
+      "variant_name": "C 180 Berlina 9G-TRONIC",
       "powertrain": "MHEV",
       "body_class": "SEDAN",
+      "vehicle_class": "mid_large",
+      "segment": "D",
+      "transmission": "automatic",
+      "drive": "RWD",
+      "trim": "Base",
+      "trim_level": "BASE",
+      "price_eur": null,
       "engine_cc": 1496,
-      "power_kw": 150,
+      "power_kw": 125,
       "fuel": "mhev",
-      "price_eur": 51000,
       "known_model": true,
-      "certainty": "likely"
+      "certainty": "likely",
+      "alternatives": [
+        "C 200 d Berlina 9G-TRONIC",
+        "C 200 Berlina 9G-TRONIC"
+      ],
+      "note": "Base entry-level model for the W206 generation sedan in Spain."
     }
+  ],
+  "asker": [
+    "Вы рассматриваете седан Mercedes-Benz C-класса и кроссовер Mazda CX-60."
   ]
 }

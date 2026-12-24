@@ -134,9 +134,9 @@ TABLE: list[tuple[type, str, Callable[[], Situation], bool, str | None, str]] = 
      lambda: stale(identified(NEW_GOLF, cost_estimate_eur=0.5)), True, "CONFIRM_INTAKE", "confirm"),
     (confirm.IntakeCard, "research declined", lambda: stale(identified(NEW_GOLF, cost_estimate_eur=0.5,
      research=ResearchStatus.DECLINED)), False, None, "nothing to confirm"),
-    (confirm.Variants, "every version settled", lambda: settled(NEW_GOLF), False, None, "settled"),
-    (confirm.Variants, "used car", lambda: situation(case(USED_PRADO), "compare", {"car#1": CarState(in_catalog=True)}),
-     True, "CONFIRM_VARIANTS", "used"),
+    (confirm.Versions, "every version settled", lambda: settled(NEW_GOLF), False, None, "settled"),
+    (confirm.Versions, "used car", lambda: situation(case(USED_PRADO), "compare", {"car#1": CarState(in_catalog=True)}),
+     True, "CONFIRM_VARIANTS", "not settled"),
     (research.StaleData, "fresh", lambda: settled(NEW_GOLF), False, None, "fresh"),
     (research.StaleData, "declined", lambda: stale(settled(NEW_GOLF, research=ResearchStatus.DECLINED)), False, None,
      "declined"),
@@ -203,7 +203,7 @@ def test_every_rule_has_a_fired_and_a_skipped_row():
 def test_rule_names_are_unique_and_stable():
     assert [r.name for r in RULES] == [
         "pass_limit", "report_after_timeout", "panel_edit", "stop", "candidates", "answer_and_reask",
-        "general_answer", "intake_step", "missing_essentials", "intake_card", "variants", "stale_data",
+        "general_answer", "intake_step", "missing_essentials", "intake_card", "versions", "stale_data",
         "research_more", "critique", "nothing_to_correct", "feasibility", "follow_up", "unchanged", "report",
     ]  # fmt: skip
 

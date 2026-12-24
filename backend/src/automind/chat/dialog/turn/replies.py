@@ -9,8 +9,9 @@ checkpoint).
 from __future__ import annotations
 
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, cast
 
 from automind.chat.application.ports import MessageRepo
 from automind.chat.dialog.phrases import t
@@ -18,6 +19,7 @@ from automind.chat.dialog.turn.context import TurnContext
 from automind.chat.dialog.turn.journal import LiveTurn, TurnJournal
 from automind.chat.dialog.turn.outcome import OutcomeRecorder
 from automind.chat.domain.turn import Role, TurnStatus
+from automind.core.adapters.legacy.cards import confirm_request, is_card
 
 
 @dataclass
@@ -66,14 +68,21 @@ class TurnReplies:
                           limits_reached=list(ctx.budget.limits_reached), state=dict(final))  # fmt: skip
 
     async def question(self, ctx: TurnContext, turn: LiveTurn, question: object, final: dict[str, Any]) -> TurnResult:
-        """WAITING: the graph paused at `question` (an interrupt's value); the next answer resumes it."""
-        payload = dict(question) if isinstance(question, dict) else {"text": str(question)}
+        """WAITING: the graph paused at `question` (an interrupt's value: a legacy confirmation's payload, or a core
+        card rendered here in the turn's language); the next answer resumes it."""
+        payload = _payload(question, final.get("language"))
         await self.journal.move(turn, TurnStatus.WAITING, usage=ctx.budget.snapshot(), action=payload.get("action"))
         await ctx.emit("confirm_request", payload)
         await ctx.emit("usage", ctx.budget.snapshot())
         await self.outcomes.record(ctx, TurnStatus.WAITING, final, time.monotonic())
         return TurnResult(ctx.turn_id, TurnStatus.WAITING, action=payload.get("action"), confirm=payload,
                           usage=ctx.budget.snapshot(), state=final)  # fmt: skip
+
+
+def _payload(question: object, language: str | None) -> dict[str, Any]:
+    if is_card(question):
+        return confirm_request(cast(Mapping[str, object], question), language)
+    return dict(question) if isinstance(question, dict) else {"text": str(question)}
 
 
 def _with_limits_notice(blocks: list[dict[str, Any]], limits: list[str], lang: str | None) -> list[dict[str, Any]]:

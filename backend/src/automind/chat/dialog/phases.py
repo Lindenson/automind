@@ -18,7 +18,6 @@ class Phase(StrEnum):
 
 class ConfirmKind(StrEnum):
     INTAKE = "intake"  # the card: cars, profile, research cost (spec 005)
-    VARIANTS = "variants"  # ambiguous, used or new variants
     COST = "cost"  # research above the cost threshold
     FEASIBILITY = "feasibility"  # the request does not fit the budget or needs (spec 003)
     LIMIT = "limit"  # research paused at a limit: go on or stop
@@ -30,6 +29,10 @@ PHASE_OF: dict[str, Phase] = {
     "policy": Phase.DECIDE,
     "ask": Phase.ASK, "answer_and_reask": Phase.ASK,
     **{f"{step}_{kind}": Phase.CONFIRM for kind in ConfirmKind for step in ("prepare", "wait", "apply")},
+    # the core's versions fragment and its seams (spec 019 1b): versions not settled, ambiguous, used or new
+    **dict.fromkeys(("versions_action", "prepare_variants", "wait_versions", "apply_variants", "typed_answer",
+                     "apply_typed", "confirm_cars", "reread_answer"), Phase.CONFIRM),
+    "variants_skipped": Phase.ANSWER,
     "plan_research": Phase.RESEARCH, "research_job": Phase.RESEARCH, "collect_round": Phase.RESEARCH,
     "next_round": Phase.RESEARCH, "after_research": Phase.RESEARCH,
     "general": Phase.ANSWER, "answer": Phase.ANSWER, "report": Phase.ANSWER, "alternatives": Phase.ANSWER,

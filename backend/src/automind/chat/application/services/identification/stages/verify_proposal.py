@@ -9,8 +9,8 @@ from typing import Protocol
 
 from automind.acquisition.api import CatalogueVariant
 from automind.chat.application.services.identification.rejected import without_rejected_choices
-from automind.chat.application.services.identification.stages.settle import has_version, settle
-from automind.chat.domain.case import CaseCar, Choice, IdentifyOutcome, IntakeItem, version_writes
+from automind.chat.application.services.identification.stages.settle import forget, found_now, settle
+from automind.chat.domain.case import CaseCar, Choice, IdentifyOutcome, IntakeItem
 from automind.chat.domain.identification.verify import Contradiction, Fact, verify
 
 NEED_OF: dict[Fact, IntakeItem] = {Fact.MAKE: "MODEL", Fact.MODEL: "MODEL", Fact.GENERATION: "YEAR",
@@ -25,18 +25,20 @@ class VariantById(Protocol):
 
 
 async def verify_proposal(car: CaseCar, found: IdentifyOutcome, variant_by_id: VariantById) -> IdentifyOutcome:
-    """`found` unchanged when no version was set, the version is gone, or nothing the person said contradicts it;
-    otherwise the person is asked (CHOICES naming the contradiction) and the car keeps no version. An engine the
-    ladder already said does not exist (`found.missing`, the "ladder_missing" notice) is not asked twice."""
-    if not (has_version(car) and car.variant_id):
+    """`found` unchanged when the ladder found no version for the car's facts, the version is gone, or nothing the
+    person said contradicts it; otherwise the person is asked (CHOICES naming the contradiction) and the find is
+    forgotten. An engine the ladder already said does not exist (`found.missing`, the "ladder_missing" notice) is
+    not asked twice. A version the case already holds is the core's to check (spec 019 3f)."""
+    candidate = found_now(car)
+    if candidate is None:
         return found
-    row = await variant_by_id(car.variant_id)
+    row = await variant_by_id(candidate)
     if row is None:
         return found
     c = verify(row, car).contradiction
     if c is None or (c.fact is Fact.ENGINE and found.missing):
         return found
-    version_writes.drop(car)
+    forget(car)
     event = {"kind": CONTRADICTION_EVENT, "fact": c.fact.lower(), "said": c.person_said, "found": c.candidate_has}
     return settle(car, IdentifyOutcome(outcome="CHOICES", need=NEED_OF[c.fact], choices=_options(car, c, row),
                                        checked=found.checked, note=found.note,

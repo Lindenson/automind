@@ -1,7 +1,8 @@
-"""The projection of the core's case for legacy code (spec 018 §G5): in a chat flagged for slice S0 the core owns the
-versions, and legacy code reads them from the fields it always read — a car's `resolution`, `variant_id`, `label`,
-`alternatives`, `chosen_for_me`, and a `CONFIRM_VARIANTS` pending. Only the bridge (`core.adapters.legacy`) writes
-them, through `project`; `differences` tells the bridge, on the next load, whether a legacy writer changed them."""
+"""The projection of the core's case for legacy code (spec 018 §G5): since slice S0 the core owns the versions, and
+legacy code reads them from the fields it always read — a car's `resolution`, `variant_id`, `label`, `alternatives`,
+and a `CONFIRM_VARIANTS` pending (`chosen_for_me` is the person's word in the ladder, legacy's own). Only the bridge
+(`core.adapters.legacy`) writes them, through `project`; `differences` tells the bridge, on the next load, whether a
+legacy writer changed them."""
 
 from __future__ import annotations
 
@@ -11,7 +12,6 @@ from automind.chat.domain.case.casefile import CaseFile, Pending
 from automind.chat.domain.case.enums import Resolution
 from automind.core.domain.case import (
     AutoMatched,
-    Basis,
     Case,
     Confirmed,
     Proposed,
@@ -34,12 +34,11 @@ def project(file: CaseFile, case: Case) -> None:
             legacy.resolution, legacy.variant_id = resolution(state), variant_id(state)
             legacy.label = state.variant.label if isinstance(state, Proposed | AutoMatched | Confirmed) else None
             legacy.alternatives = [{"model": m} for m in state.closest] if isinstance(state, UnknownModel) else []
-            legacy.chosen_for_me = legacy.chosen_for_me or _assumed(state)
     if case.question is not None:
         file.pending = Pending(kind=PENDING_KIND, items=pending_items(case.question))
     elif file.pending is not None and file.pending.kind == PENDING_KIND:
         file.pending = None
-    keep(file, case)
+    file.case_v2 = case
 
 
 def differences(file: CaseFile, case: Case, keys: frozenset[str]) -> list[str]:
@@ -60,11 +59,6 @@ def differences(file: CaseFile, case: Case, keys: frozenset[str]) -> list[str]:
     if asked != (q is not None):
         found.append(f"pending {PENDING_KIND}: {asked} ≠ {q is not None}")
     return found
-
-
-def keep(file: CaseFile, case: Case) -> None:
-    """Store `case` as `case_v2` only, the version fields untouched (shadow mode: legacy still writes them)."""
-    file.case_v2 = case
 
 
 def resolution(state: VersionState) -> Resolution:
@@ -95,7 +89,3 @@ def pending_items(q: VersionsQuestion) -> list[dict[str, object]]:
 
 def _options(c: VersionChoice) -> list[dict[str, str]]:
     return [{"id": f"option:{c.car}:{v.id}", "label": v.label, "car": c.car} for v in (c.proposed, *c.alternatives)]
-
-
-def _assumed(state: VersionState) -> bool:
-    return isinstance(state, Confirmed) and state.basis is Basis.ASSUMED
