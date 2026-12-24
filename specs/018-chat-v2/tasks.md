@@ -200,7 +200,7 @@ to, stop and write which rule blocks, for the owner's `architecture-change` PR).
     turn entry to `turn` + `guarded_input` (written by the turn entry), no section of a `domain/case` type; legacy
     nodes as a fragment, seams in `core/adapters/legacy/seams.py` (listed in an AST test, the only core nodes that
     write `TurnState` fields); route totality test and AST tests of routes and business modules (C8).
-  - [ ] T403b **1b — S0 live** (019 §3.4): fragment `versions` (`prepare` STEP → `wait` WAIT → `apply` STEP) in
+  - [x] T403b **1b — S0 live** (019 §3.4; merged #216 2026-12-18, pre-prod redeployed 2026-12-24, live replay blocked by Gemini 402): fragment `versions` (`prepare` STEP → `wait` WAIT → `apply` STEP) in
     place of the legacy nodes; deleted in the same PR: `needs_confirmation` (`chat/dialog/policy/rules/confirm.py`),
     legacy `prepare_variants` / `apply_variants`, `CaseCar.resolution` writes by legacy code, the version re-check of
     `revalidation`; `LegacyCases` `LIVE` only (`SHADOW` and its metric deleted; `case_v2` + projection stay until
