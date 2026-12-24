@@ -1,3 +1,24 @@
+# Next session: start here (2026-12-24: parked — 1b merged and deployed, live chat blocked by Gemini credits)
+
+**State.** Main = `03962a6` (#216 1b merged 2026-12-18). Nothing open of ours: no PR, every branch merged
+(`owner-019-seams`, `origin/arch/s0-transition-domain` are the owner's). `scripts/check.sh` green on main.
+Pre-prod redeployed 2026-12-24 on main (backup `backups/automind-20261224-113958.sql.gz`, no new migrations),
+app + worker healthy, monitoring up. **But every model call fails:** the paid Gemini key returns
+`402 Your prepayment credits are depleted` (checked 2026-12-24 with a 5-token call). Until it is topped up in
+AI Studio (or models switched in `backend/config/models.yaml`), pre-prod accepts a chat but cannot answer it.
+
+**Do next (when resumed):**
+1. Owner tops up Gemini → a live replay of the owner's chats on pre-prod (paid: owner's yes per run).
+2. 1c — alternatives live (T403c agent part, spec 019 §3.5): the catalogue adapter returns all non-rejected
+   candidates, `siblings`, `UNIQUE_MARGIN` → `config/versions.yaml`.
+3. Step 2 — guardrails as one module (spec 019 §4; T460–T464).
+4. Step 3 — search pyramid (spec 019 §5; T470–T474).
+5. Then T410+ (S1 and further slices of spec 018).
+
+Still open: D23 threshold (owner); `tests/core/app/test_constitution.py` → `tests/core/architecture/` (owner);
+known bug 10 (a complaint re-asks the intake questions, S4).
+
+
 # Next session: start here (2026-12-18: 1b cut-over done on `019-1b-cutover`, PR open, pre-prod needs Gemini credits)
 
 **State.** Main = `d3d6637` (#215 seams + their lock). Branch `019-1b-cutover` (pushed): plan-1b items 1–7 done —
